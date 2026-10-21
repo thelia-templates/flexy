@@ -22,6 +22,7 @@ use FlexyBundle\Service\CheckoutStepRouteResolver;
 use FlexyBundle\Service\CheckoutStockRefusal;
 use FlexyBundle\Service\CheckoutTrail;
 use FlexyBundle\Service\GuestCheckoutGate;
+use FlexyBundle\Service\GuestDeliveryAddress;
 use FlexyBundle\Service\GuestOrderTracking;
 use FlexyBundle\Service\GuestOrderView;
 use FlexyBundle\Service\InstantPaymentParts;
@@ -108,6 +109,7 @@ class CheckoutController extends FlexyController
         CheckoutTrail $trail,
         QuoteCartInspector $quoteCartInspector,
         CartPageCheckoutReset $cartPageReset,
+        GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
         $cart = $cartFacade->getOrCreateFromSession();
 
@@ -124,7 +126,7 @@ class CheckoutController extends FlexyController
         $identifiesNext = !$guestCheckoutGate->mayEnterCheckout() && $guestCheckoutGate->isOfferedForCurrentCart();
 
         if ($routes->isOnePage()) {
-            return $this->renderTheWholeTunnel($cart, $cartGuard, $checkoutFacade, $stockRefusal, $routes);
+            return $this->renderTheWholeTunnel($cart, $cartGuard, $checkoutFacade, $stockRefusal, $routes, $guestDeliveryAddress);
         }
 
         // A page fetched ahead of a click (hovering "Previous step" on the payment step) is not a visit to the
@@ -213,6 +215,7 @@ class CheckoutController extends FlexyController
         CheckoutStepRouteResolver $routes,
         CheckoutTrail $trail,
         QuoteCartGuard $quoteCartGuard,
+        GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
         $this->checkCheckoutAccess($guestCheckoutGate);
 
@@ -226,6 +229,8 @@ class CheckoutController extends FlexyController
             return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);
         }
 
+        // A guest's own address first: the core would put the default one of the guest row.
+        $guestDeliveryAddress->beforeAVirtualDelivery($cart);
         $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
         // A payment on account the core no longer lets this buyer use (their account was blocked, the order
@@ -419,6 +424,7 @@ class CheckoutController extends FlexyController
         CheckoutStepRouteResolver $routes,
         InstantPaymentParts $paymentParts,
         QuoteCartInspector $quoteCartInspector,
+        GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
         $cart = $cartFacade->getCartFromSession();
 
@@ -439,6 +445,7 @@ class CheckoutController extends FlexyController
             // sections above were settled, and the delivery step it was asked about is
             // gone by the time the order is placed. The carrier the order is refused
             // without is nobody else's job from here on.
+            $guestDeliveryAddress->beforeAVirtualDelivery($cart);
             $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
             // The total can have changed with the delivery just settled: what the instant
@@ -729,7 +736,9 @@ class CheckoutController extends FlexyController
         CheckoutFacade $checkoutFacade,
         CheckoutStockRefusal $stockRefusal,
         CheckoutStepRouteResolver $routes,
+        GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
+        $guestDeliveryAddress->beforeAVirtualDelivery($cart);
         $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
         $emptyCart = false;
