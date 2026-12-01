@@ -53,6 +53,7 @@ use Thelia\Domain\Checkout\Exception\InvalidPaymentException;
 use Thelia\Domain\Checkout\Exception\MissingAddressException;
 use Thelia\Domain\Checkout\Exception\MissingConsentException;
 use Thelia\Domain\Checkout\Service\CheckoutProgressionService;
+use Thelia\Domain\Credit\Checkout\Exception\CreditOrderRefusedException;
 use Thelia\Domain\Customer\Service\AuthenticationReturnUrl;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Order\Exception\BundleLineNotOrderableException;
@@ -204,6 +205,15 @@ class CheckoutController extends FlexyController
 
         $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
+        // A payment on account the core no longer lets this buyer use (their account was blocked, the order
+        // outgrew their limit) is dropped from the cart: left on it, the step that judges the credit would
+        // turn the buyer back before this screen, which is where the other ways to pay are. The reason is
+        // told here, once, by the list of payment methods.
+        if (CheckoutTrail::CREDIT_ON_ACCOUNT_STEP === BundleLines::firstViolationOf($progression, $cart)?->stepCode) {
+            $this->releaseThePaymentModule($cart);
+            $progression->forget();
+        }
+
         // Deliberately not guarded on the legal identifiers here: the billing address form
         // lives on this very page, so refusing to render it would leave the buyer with no
         // way to supply what is missing. Asking whether the step is reachable is exactly
@@ -253,6 +263,19 @@ class CheckoutController extends FlexyController
         }
 
         return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
+    }
+
+    /**
+     * Lets the buyer choose again: the payment module the cart names is dropped, so that the step that judges
+     * the credit (it only judges a cart paid on account) no longer turns the buyer back before the payment
+     * screen, which is where the other ways to pay are.
+     *
+     * @throws PropelException
+     */
+    private function releaseThePaymentModule(Cart $cart): void
+    {
+        // The core's entry casts a missing module to 0: the model is where null is written.
+        $cart->setPaymentModuleId(null)->setCustomerPaymentMethodId(null)->save();
     }
 
     private function isEmptyCartViolation(CheckoutViolation $violation): bool
@@ -452,6 +475,17 @@ class CheckoutController extends FlexyController
             $this->addFlash('error', $message);
 
             throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND, $message);
+        } catch (CreditOrderRefusedException) {
+            // The payment on account was refused for the credit of the buyer: the balance moved between the
+            // payment step and the click, or an order placed at the same time used it up. The buyer goes back to
+            // the payment step with the module dropped from the cart; the one reason is told there, by the list
+            // of payment methods, and neither the core's wording nor a flash repeats it. Before the generic
+            // refusal below, which it is a case of. (A core without the credit account never raises it.)
+            if (null !== $cart) {
+                $this->releaseThePaymentModule($cart);
+            }
+
+            throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND);
         } catch (InvalidPaymentException $e) {
             // The payment mode chosen cannot take this order any more (a module that went unavailable, a
             // mode a module refuses for the cart, a gift card that can no longer pay its share): the buyer
