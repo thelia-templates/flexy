@@ -796,3 +796,5 @@ Year: Jahr
 'Payment on account is not available for this order: choose another payment method.': 'Der Kauf auf Rechnung ist für diese Bestellung nicht verfügbar: Wählen Sie eine andere Zahlungsart.'
 'Payment due %days% days from the invoice date': 'Zahlbar innerhalb von %days% Tagen ab Rechnungsdatum'
 'Payment due %days% days end of month': 'Zahlbar %days% Tage zum Monatsende'
+'Payment due at the end of the month': 'Zahlbar zum Monatsende'
+'Payment due on receipt of the invoice': 'Zahlbar bei Erhalt der Rechnung'
