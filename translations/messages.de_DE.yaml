@@ -793,3 +793,6 @@ Year: Jahr
 'Placed by': 'Aufgegeben von'
 'Shared with the company': 'Mit dem Unternehmen geteilt'
 'Share this address with my company': 'Diese Adresse mit meinem Unternehmen teilen'
+'Payment on account is not available for this order: choose another payment method.': 'Der Kauf auf Rechnung ist für diese Bestellung nicht verfügbar: Wählen Sie eine andere Zahlungsart.'
+'Payment due %days% days from the invoice date': 'Zahlbar innerhalb von %days% Tagen ab Rechnungsdatum'
+'Payment due %days% days end of month': 'Zahlbar %days% Tage zum Monatsende'

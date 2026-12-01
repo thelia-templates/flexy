@@ -816,3 +816,6 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "Placed by": "Placed by"
 "Shared with the company": "Shared with the company"
 "Share this address with my company": "Share this address with my company"
+"Payment on account is not available for this order: choose another payment method.": "Payment on account is not available for this order: choose another payment method."
+"Payment due %days% days from the invoice date": "Payment due %days% days from the invoice date"
+"Payment due %days% days end of month": "Payment due %days% days end of month"

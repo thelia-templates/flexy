@@ -15,6 +15,16 @@
                     {{ this.module.i18ns.chapo }}
                 </small>
             {% endif %}
+            {% set delay = this.onAccountDelay %}
+            {% if delay %}
+                <small class="PaymentCard-desc" data-testid="payment-on-account-delay">
+                    {% if delay.start == 'end_of_month' %}
+                        {{ 'Payment due %days% days end of month'|trans({'%days%': delay.days}) }}
+                    {% else %}
+                        {{ 'Payment due %days% days from the invoice date'|trans({'%days%': delay.days}) }}
+                    {% endif %}
+                </small>
+            {% endif %}
         </span>
     </label>
     {% if this.checked %}
