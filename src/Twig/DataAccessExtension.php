@@ -30,6 +30,7 @@ class DataAccessExtension extends AbstractExtension
     {
         return [
             new TwigFunction('resources', [$this, 'resources']),
+            new TwigFunction('resourcesCount', [$this, 'resourcesCount']),
             new TwigFunction('attr', [$this, 'attribute']),
         ];
     }
@@ -37,6 +38,17 @@ class DataAccessExtension extends AbstractExtension
     public function resources(string $path, array $params = []): array|object|null
     {
         return $this->dataAccessService->resources($path, $params);
+    }
+
+    /**
+     * The total of an API collection, read off a page of one item: a heading shows the number of
+     * products of the listing below it, counted the way the listing counts them.
+     */
+    public function resourcesCount(string $path, array $params = []): int
+    {
+        $collection = $this->dataAccessService->resources($path, ['itemsPerPage' => 1, 'page' => 1] + $params, 'jsonld');
+
+        return \is_array($collection) ? (int) ($collection['hydra:totalItems'] ?? 0) : 0;
     }
 
     public function attribute(string $type, string $attributeName): mixed

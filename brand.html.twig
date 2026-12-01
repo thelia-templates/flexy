@@ -56,7 +56,7 @@
         :breadcrumb="breadcrumb"
         container="large"
         filtersId="product-listing"
-        :productCount="loopCount('product', {brand: brandId, visible: 1})"
+        :productCount="resourcesCount('/api/front/products', {visible: true, 'brand.id': brandId})"
     />
 
     <twig:Layouts:ProductListing:Base :brandId="brandId" />

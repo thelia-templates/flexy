@@ -41,7 +41,7 @@
         :breadcrumb="breadcrumb"
         container="{{ childCategories|length ? 'large' : 'double-2' }}"
         filtersId="{{ childCategories|length ? null : 'product-listing' }}"
-        :productCount="childCategories|length ? null : loopCount('product', {category: categoryId, visible: 1})"
+        :productCount="childCategories|length ? null : resourcesCount('/api/front/products', {visible: true, 'productCategories.category.id': categoryId})"
     />
 
     {% if childCategories|length %}
