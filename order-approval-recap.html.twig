@@ -1,0 +1,60 @@
+{# The request as it was frozen: the lines at the price the buyer saw, the totals and the addresses. #}
+{# @param approval OrderApprovalView, forApprover bool shows what the catalog says of each line now #}
+{% set currency = approval.currencyCode %}
+<div data-testid="approval-recap" class="flex flex-col gap-6">
+    <ul class="flex flex-col gap-4 list-none p-0 m-0">
+        {% for line in approval.lines %}
+            <li class="flex flex-col gap-1 pb-4 border-b border-lighter" data-testid="approval-line" data-availability="{{ line.availability }}">
+                <div class="flex flex-wrap justify-between gap-2">
+                    <span class="paragraph-2 font-medium"><bdi>{{ line.title }}</bdi>{% if line.productSaleElementsRef %} <span class="paragraph-4">({{ line.productSaleElementsRef }})</span>{% endif %}</span>
+                    <span dir="ltr" class="paragraph-2">{{ line.frozenTaxedTotal|format_currency(currency, locale: lang_code) }}</span>
+                </div>
+                <div class="paragraph-3">
+                    {{ 'Quantity'|trans }} : {{ line.quantity|round(2) }} &times; <span dir="ltr">{{ line.frozenTaxedUnitPrice|format_currency(currency, locale: lang_code) }}</span>
+                </div>
+                {% if forApprover %}
+                    {% if line.hasPriceGap %}
+                        <p class="paragraph-3" data-testid="approval-price-gap">
+                            {{ 'The price of this product changed since the request: %gap% without taxes (now %current%).'|trans({
+                                '%gap%': line.priceGap|format_currency(currency, locale: lang_code),
+                                '%current%': line.currentUnitPrice|format_currency(currency, locale: lang_code),
+                            }) }}
+                        </p>
+                    {% endif %}
+                    {% if not line.available %}
+                        <p class="paragraph-3 text-error" data-testid="approval-line-unavailable">
+                            {% if line.availability == 'out_of_stock' %}{{ 'This product is out of stock.'|trans }}
+                            {% elseif line.availability == 'not_visible' %}{{ 'This product is no longer offered.'|trans }}
+                            {% else %}{{ 'This product no longer exists.'|trans }}{% endif %}
+                        </p>
+                    {% endif %}
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
+
+    <dl class="flex flex-col gap-2">
+        {% if approval.postage|number_format(2) != '0.00' %}
+            <div class="flex justify-between"><dt>{{ 'Delivery'|trans }}</dt><dd dir="ltr">{{ approval.postage|format_currency(currency, locale: lang_code) }}</dd></div>
+        {% endif %}
+        <div class="flex justify-between"><dt class="font-medium">{{ 'Total'|trans }}</dt><dd dir="ltr" class="font-medium" data-testid="approval-total">{{ approval.totalAmount|format_currency(currency, locale: lang_code) }}</dd></div>
+    </dl>
+
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+        {% for title, address in {('Delivery address'|trans): approval.deliveryAddress, ('Billing address'|trans): approval.invoiceAddress} %}
+            {% if address %}
+                <div data-testid="approval-address">
+                    <h3 class="h6 mb-2">{{ title }}</h3>
+                    <address class="not-italic paragraph-3">
+                        {% if address.company|default %}<bdi>{{ address.company }}</bdi><br>{% endif %}
+                        <bdi>{{ address.firstname|default }} {{ address.lastname|default }}</bdi><br>
+                        <bdi>{{ address.address1|default }}</bdi><br>
+                        {% if address.address2|default %}<bdi>{{ address.address2 }}</bdi><br>{% endif %}
+                        {% if address.address3|default %}<bdi>{{ address.address3 }}</bdi><br>{% endif %}
+                        <bdi>{{ address.zipcode|default }} {{ address.city|default }}</bdi>
+                    </address>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
