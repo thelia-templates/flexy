@@ -18,7 +18,11 @@
             {% set delay = this.onAccountDelay %}
             {% if delay %}
                 <small class="PaymentCard-desc" data-testid="payment-on-account-delay">
-                    {% if delay.start == 'end_of_month' %}
+                    {% if delay.days == 0 and delay.start == 'end_of_month' %}
+                        {{ 'Payment due at the end of the month'|trans }}
+                    {% elseif delay.days == 0 %}
+                        {{ 'Payment due on receipt of the invoice'|trans }}
+                    {% elseif delay.start == 'end_of_month' %}
                         {{ 'Payment due %days% days end of month'|trans({'%days%': delay.days}) }}
                     {% else %}
                         {{ 'Payment due %days% days from the invoice date'|trans({'%days%': delay.days}) }}

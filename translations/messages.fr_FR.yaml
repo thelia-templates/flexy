@@ -828,3 +828,5 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Payment on account is not available for this order: choose another payment method.": "Le paiement sur compte n'est pas disponible pour cette commande : choisissez un autre moyen de paiement."
 "Payment due %days% days from the invoice date": "Paiement à %days% jours à compter de la date de facture"
 "Payment due %days% days end of month": "Paiement à %days% jours fin de mois"
+"Payment due at the end of the month": "Paiement à la fin du mois"
+"Payment due on receipt of the invoice": "Paiement à réception de la facture"

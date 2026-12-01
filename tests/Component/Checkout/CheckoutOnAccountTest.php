@@ -137,6 +137,15 @@ final class CheckoutOnAccountTest extends WebIntegrationTestCase
         self::assertSame('Payment due 30 days end of month', $this->squash($crawler->filter('[data-testid="payment-on-account-delay"]')->text()));
     }
 
+    public function testANilDelayIsRecalledWithoutADayCount(): void
+    {
+        $this->readyCart('4321.00', '100.00', ['PaymentDelayStart' => 'invoice_date', 'PaymentDelayDays' => 0]);
+        self::assertSame('Payment due on receipt of the invoice', $this->squash($this->requestThePaymentStep()->filter('[data-testid="payment-on-account-delay"]')->text()));
+
+        $this->readyCart('4321.00', '100.00', ['PaymentDelayStart' => 'end_of_month', 'PaymentDelayDays' => 0]);
+        self::assertSame('Payment due at the end of the month', $this->squash($this->requestThePaymentStep()->filter('[data-testid="payment-on-account-delay"]')->text()));
+    }
+
     public function testNoDelayIsRecalledOnceThePaymentOnAccountIsWithheld(): void
     {
         $this->readyCart('4321.00', '5000.00', ['PaymentDelayStart' => 'end_of_month']);

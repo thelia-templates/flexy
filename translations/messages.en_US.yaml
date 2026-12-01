@@ -819,3 +819,5 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "Payment on account is not available for this order: choose another payment method.": "Payment on account is not available for this order: choose another payment method."
 "Payment due %days% days from the invoice date": "Payment due %days% days from the invoice date"
 "Payment due %days% days end of month": "Payment due %days% days end of month"
+"Payment due at the end of the month": "Payment due at the end of the month"
+"Payment due on receipt of the invoice": "Payment due on receipt of the invoice"
