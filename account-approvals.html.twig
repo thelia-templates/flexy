@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Approvals'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+    <twig:Layouts:Subheader:Account
+        title="{{ 'Approvals'|trans }}"
+        selected="approvals"
+        :breadcrumb="[
+            {title: 'My account'|trans, url: path('account_index')},
+            {title: 'Approvals'|trans},
+        ]"
+    />
+
+    <div class="container-l pt-6 pb-20 md:pt-11 md:pb-30">
+        <div class="max-w-4xl mx-auto">
+            {% set statusLabels = {
+                pending: 'Waiting for a decision'|trans,
+                accepted: 'Approved'|trans,
+                rejected: 'Rejected'|trans,
+                expired: 'Expired'|trans,
+                cancelled: 'Cancelled'|trans,
+            } %}
+            <nav aria-label="{{ 'Approvals'|trans }}" class="mb-8">
+                <ul class="flex flex-wrap gap-3">
+                    {% for code in statuses %}
+                        <li>
+                            <twig:Molecules:Button:Base
+                                text="{{ statusLabels[code] }}"
+                                href="{{ path('account_approvals', {status: code}) }}"
+                                size="small"
+                                color="{{ status == code ? 'base' : 'secondary' }}"
+                                {{ ...(status == code ? {'aria-current': 'page'} : {}) }}
+                            />
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+
+            {% for message in app.session ? app.session.flashBag.get('error') : [] %}
+                <div class="SnackBar bg-error-lightest border-error SnackBar--error mb-6">
+                    <div class="SnackBar-content"><div class="SnackBar-message">{{ message }}</div></div>
+                </div>
+            {% endfor %}
+
+            {% if requests|length %}
+                <ul class="flex flex-col gap-3 list-none p-0 m-0" data-testid="approval-list">
+                    {% for request in requests %}
+                        <li class="flex flex-wrap items-center justify-between gap-3 p-4 border border-lighter rounded" data-testid="approval-list-item">
+                            <div class="flex flex-col gap-1">
+                                <a href="{{ path('account.approval.show', {approvalRequestId: request.id}) }}" class="h6">{{ 'Request'|trans }} #{{ request.id }}</a>
+                                <span class="paragraph-3"><bdi>{{ request.requesterName|default('-') }}</bdi> · {{ request.createdAt|format_date('medium', locale: lang_code) }}</span>
+                            </div>
+                            <div class="flex flex-col items-end gap-1">
+                                <span dir="ltr" class="paragraph-2">{{ request.totalAmount|format_currency(request.currencyCode, locale: lang_code) }}</span>
+                                <span class="paragraph-3">{{ statusLabels[request.status.value] }}</span>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+                <div class="flex justify-center mt-10">
+                    <twig:Molecules:Pagination:Base
+                        :totalItems="pagination.totalItems"
+                        :itemsPerPage="pagination.itemsPerPage"
+                        :currentPage="pagination.currentPage"
+                        baseUrl="{{ status ? '?status=' ~ status : null }}"
+                    />
+                </div>
+            {% else %}
+                <div class="flex flex-col items-center text-center" data-testid="approval-list-empty">
+                    <div class="w-36 h-auto lg:w-60">
+                        {{ source('assets/images/nothing.svg') }}
+                    </div>
+                    <h3 class="h3 mt-4 mb-6">{{ 'No request here'|trans }}</h3>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block footer %}
+    <twig:Layouts:Footer:Checkout />
+{% endblock %}

@@ -910,3 +910,7 @@ Year: Jahr
 'Payment due %days% days end of month': 'Zahlbar %days% Tage zum Monatsende'
 'Payment due at the end of the month': 'Zahlbar zum Monatsende'
 'Payment due on receipt of the invoice': 'Zahlbar bei Erhalt der Rechnung'
+'Approvals': 'Freigaben'
+'Some products of this order can no longer be ordered: %lines%': 'Einige Produkte dieser Bestellung können nicht mehr bestellt werden: %lines%'
+'This link is being followed at this very moment. Please try again in a few seconds.': 'Dieser Link wird gerade verwendet. Bitte versuchen Sie es in einigen Sekunden erneut.'
+'This link is no longer valid.': 'Dieser Link ist nicht mehr gültig.'

@@ -1,0 +1,61 @@
+{% extends 'checkout-base.html.twig' %}
+
+{% block title %}{{ 'Your order is waiting for approval'|trans }}{% endblock %}
+
+{% block checkoutSteps %}{% endblock %}
+
+{% block checkoutContent %}
+    <div class="flex flex-col gap-8" data-testid="approval-waiting">
+        <div class="text-center">
+            <h1 class="h3 mb-4">{{ 'Your order is waiting for approval'|trans }}</h1>
+            <p class="paragraph-2">{{ 'An approver of your company has to accept it before you can pay. You will receive an e-mail as soon as it is decided, with a link to pay at the prices below. Nothing has been charged and your cart is empty.'|trans }}</p>
+        </div>
+
+        {% include 'order-approval-notice.html.twig' with {notice: notice|default(null), error: null} %}
+
+        {% if approval.triggers|length %}
+            <section>
+                <h2 class="h5 mb-2">{{ 'Why your order needs an approval'|trans }}</h2>
+                <ul class="list-disc ps-6" data-testid="approval-triggers">
+                    {% for trigger in approval.triggers %}
+                        <li class="paragraph-2">{{ trigger.message }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+
+        <section>
+            <h2 class="h5 mb-4">{{ 'Your order'|trans }}</h2>
+            {% include 'order-approval-recap.html.twig' with {approval: approval, forApprover: false} %}
+        </section>
+
+        <section data-testid="approval-approvers">
+            <h2 class="h5 mb-2">{{ 'Approvers notified'|trans }}</h2>
+            {% if approvers|length %}
+                <ul class="list-disc ps-6">
+                    {% for name in approvers %}
+                        <li class="paragraph-2"><bdi>{{ name }}</bdi></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="paragraph-2">{{ 'No approver is registered for your company yet: please contact the shop.'|trans }}</p>
+            {% endif %}
+            <p class="paragraph-3 mt-2">{{ 'The request is valid until %date%.'|trans({'%date%': approval.expiresAt|format_date('long', locale: lang_code)}) }}</p>
+        </section>
+
+        <section>
+            <h2 class="h5 mb-2">{{ 'Leave a comment for the approvers'|trans }}</h2>
+            <form method="post" action="{{ path('account_approval_comment', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-comment-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
+                <twig:Fields:TextArea:Base label="{{ 'Your comment'|trans }}" name="comment" id="approval-comment" value="{{ approval.buyerComment|default('') }}" :rows="4" :required="true" />
+                <div>
+                    <twig:Molecules:Button:Base text="{{ 'Send the comment'|trans }}" type="submit" />
+                </div>
+            </form>
+        </section>
+
+        <div class="text-center">
+            <twig:Molecules:Button:Base text="{{ 'Back to the home page'|trans }}" color="secondary" href="{{ path('index') }}" />
+        </div>
+    </div>
+{% endblock %}

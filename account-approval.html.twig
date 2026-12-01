@@ -1,0 +1,130 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Order approval'|trans }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block body %}
+    <twig:Layouts:Subheader:Account
+        title="{{ 'Order approval'|trans }}"
+        selected="{{ mayDecide or not isRequester ? 'approvals' : 'orders' }}"
+        :breadcrumb="[
+            {title: 'My account'|trans, url: path('account_index')},
+            {title: 'Approvals'|trans, url: path('account_approvals')},
+            {title: 'Request'|trans ~ ' #' ~ approval.id},
+        ]"
+    />
+
+    <div class="container-l pt-6 pb-20 md:pt-11 md:pb-30">
+        <div class="max-w-4xl mx-auto flex flex-col gap-8" data-testid="approval-show" data-status="{{ approval.status.value }}">
+            {% include 'order-approval-notice.html.twig' with {notice: notice|default(null), error: error|default(null)} %}
+
+            {% if unavailableLines|default([])|length %}
+                <div class="SnackBar bg-error-lightest border-error SnackBar--error" data-testid="approval-lines-unavailable">
+                    <div class="SnackBar-content">
+                        <div class="SnackBar-message">
+                            <p class="mb-2">{{ 'This request cannot be accepted: some products can no longer be ordered.'|trans }}</p>
+                            <ul class="list-disc ps-6">
+                                {% for line in unavailableLines %}
+                                    <li><bdi>{{ line.title }}</bdi></li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <header class="flex flex-col gap-2">
+                <h2 class="h4">{{ 'Request'|trans }} #{{ approval.id }}</h2>
+                <p class="paragraph-2" data-testid="approval-status">
+                    {% set statusLabels = {
+                        pending: 'Waiting for a decision'|trans,
+                        accepted: 'Approved'|trans,
+                        rejected: 'Rejected'|trans,
+                        expired: 'Expired'|trans,
+                        cancelled: 'Cancelled'|trans,
+                    } %}
+                    {{ statusLabels[approval.status.value] }}
+                </p>
+                <p class="paragraph-3">
+                    {{ 'Asked by %name% on %date%'|trans({'%name%': approval.requesterName|default('-'), '%date%': approval.createdAt|format_date('long', locale: lang_code)}) }}
+                    · <bdi>{{ approval.companyName }}</bdi>
+                </p>
+                {% if approval.status.value == 'pending' %}
+                    <p class="paragraph-3">{{ 'The request is valid until %date%.'|trans({'%date%': approval.expiresAt|format_date('long', locale: lang_code)}) }}</p>
+                {% endif %}
+            </header>
+
+            {% if approval.status.value == 'rejected' and approval.decisionReason %}
+                <section data-testid="approval-reason">
+                    <h3 class="h6 mb-2">{{ 'Reason of the refusal'|trans }}</h3>
+                    <p class="paragraph-2"><bdi>{{ approval.decisionReason }}</bdi></p>
+                </section>
+            {% endif %}
+
+            {% if approval.triggers|length %}
+                <section>
+                    <h3 class="h6 mb-2">{{ 'Why this order needs an approval'|trans }}</h3>
+                    <ul class="list-disc ps-6">
+                        {% for trigger in approval.triggers %}
+                            <li class="paragraph-2">{{ trigger.message }}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+
+            {% if approval.buyerComment %}
+                <section data-testid="approval-buyer-comment">
+                    <h3 class="h6 mb-2">{{ 'Comment of the buyer'|trans }}</h3>
+                    <p class="paragraph-2"><bdi>{{ approval.buyerComment }}</bdi></p>
+                </section>
+            {% endif %}
+
+            <section>
+                <h3 class="h6 mb-4">{{ 'Frozen order'|trans }}</h3>
+                {% include 'order-approval-recap.html.twig' with {approval: approval, forApprover: mayDecide} %}
+            </section>
+
+            {% if mayDecide %}
+                <section class="grid grid-cols-1 gap-8 md:grid-cols-2" data-testid="approval-decision">
+                    <form method="post" action="{{ path('account_approval_accept', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-accept-form">
+                        <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
+                        <twig:Fields:TextArea:Base label="{{ 'Comment for the buyer'|trans }}" name="comment" id="approval-accept-comment" :optional="true" :rows="3" />
+                        <div>
+                            <twig:Molecules:Button:Base text="{{ 'Accept the order'|trans }}" type="submit" />
+                        </div>
+                    </form>
+                    <form method="post" action="{{ path('account_approval_reject', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-reject-form">
+                        <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
+                        <twig:Fields:TextArea:Base label="{{ 'Reason of the refusal'|trans }}" name="reason" id="approval-reject-reason" value="{{ typedReason|default('') }}" :required="true" :rows="3" :error="error|default(null) == 'reason_required'" />
+                        <div>
+                            <twig:Molecules:Button:Base text="{{ 'Reject the order'|trans }}" color="secondary" type="submit" />
+                        </div>
+                    </form>
+                </section>
+            {% endif %}
+
+            {% if resumeUrl %}
+                <div data-testid="approval-resume">
+                    <p class="paragraph-2 mb-4">{{ 'Your order has been accepted: you can pay it now, at the prices below.'|trans }}</p>
+                    <twig:Molecules:Button:Base text="{{ 'Pay my order'|trans }}" href="{{ resumeUrl }}" />
+                </div>
+            {% endif %}
+
+            {% if approval.events|length %}
+                <section>
+                    <h3 class="h6 mb-2">{{ 'History'|trans }}</h3>
+                    <ul class="flex flex-col gap-2 list-none p-0 m-0" data-testid="approval-history">
+                        {% for event in approval.events %}
+                            <li class="paragraph-3">{{ event.createdAt|format_datetime('short', 'short', locale: lang_code) }} · {{ event.action }}{% if event.actorName %} · <bdi>{{ event.actorName }}</bdi>{% endif %}{% if event.comment and event.action != 'extended' %} : <bdi>{{ event.comment }}</bdi>{% endif %}</li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block footer %}
+    <twig:Layouts:Footer:Checkout />
+{% endblock %}

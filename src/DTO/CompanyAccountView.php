@@ -27,6 +27,7 @@ final readonly class CompanyAccountView
         public bool $canEditCompany = false,
         public bool $canManageBuyers = false,
         public bool $canViewCompanyOrders = false,
+        public bool $canApproveOrders = false,
         public bool $canManageSharedAddresses = false,
     ) {
     }
