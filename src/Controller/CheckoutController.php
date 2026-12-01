@@ -52,6 +52,7 @@ use Thelia\Domain\Checkout\Exception\InvalidDeliveryException;
 use Thelia\Domain\Checkout\Exception\InvalidPaymentException;
 use Thelia\Domain\Checkout\Exception\MissingAddressException;
 use Thelia\Domain\Checkout\Exception\MissingConsentException;
+use Thelia\Domain\Checkout\Exception\OrderApprovalRequestedException;
 use Thelia\Domain\Checkout\Service\CheckoutProgressionService;
 use Thelia\Domain\Customer\Service\AuthenticationReturnUrl;
 use Thelia\Domain\Localization\Service\LangService;
@@ -424,6 +425,10 @@ class CheckoutController extends FlexyController
             // that page lets it go. Rendered here, the cart stayed full after the order,
             // and reloading the page placed the same order a second time.
             return $this->generateRedirect($this->generateUrl('checkout_confirm'));
+        } catch (OrderApprovalRequestedException $requested) {
+            // Not a refusal: a rule of the company sent the order to an approver. The core froze the cart and
+            // emptied it, so the buyer goes to the page that explains the wait, never back to the payment.
+            throw new RedirectException($this->generateUrl('checkout_approval_waiting', ['approvalRequestId' => (int) $requested->request->getId()]), Response::HTTP_FOUND);
         } catch (GuestCheckoutNotAllowedException) {
             // The shop's answer changed while the buyer was in the checkout: the setting
             // was turned off, or the cart gained a product that requires an account. Back
