@@ -19,11 +19,13 @@ use FlexyBundle\Form\Type\FieldsetType;
 use FlexyBundle\Service\CollectionPaginator;
 use FlexyBundle\Service\FormService;
 use FlexyBundle\Service\ProductImageResolver;
+use FlexyBundle\Service\ProductListingTotal;
 use FlexyBundle\Service\ProductSearch;
 use FlexyBundle\Service\ProductSort;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
 use Symfony\UX\LiveComponent\Attribute\LiveArg;
@@ -43,6 +45,8 @@ class Base extends AbstractController
     use DefaultActionTrait;
 
     public const ITEMS_PER_PAGE = 30;
+
+    private ?ProductListingTotal $productListingTotal = null;
 
     /**
      * Listed in config/packages/csrf.yaml: the filters of a category sit on a page a proxy may serve
@@ -111,6 +115,15 @@ class Base extends AbstractController
         private readonly ProductSearch $productSearch,
         private readonly ProductSort $productSort,
     ) {
+    }
+
+    /**
+     * Injected by a setter so that a theme extending the listing keeps the constructor it has.
+     */
+    #[Required]
+    public function setProductListingTotal(ProductListingTotal $productListingTotal): void
+    {
+        $this->productListingTotal = $productListingTotal;
     }
 
     public function mount(
@@ -272,6 +285,8 @@ class Base extends AbstractController
             $this->page = $lastPage;
             $totalItems = $this->fetchProducts();
         }
+
+        $this->productListingTotal?->remember($totalItems);
 
         // One call for the whole grid instead of one per card.
         $productIds = array_map(static fn (ProductDTO $product): int => $product->id, $this->products);

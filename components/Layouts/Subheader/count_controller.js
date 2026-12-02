@@ -14,9 +14,9 @@ export default class extends Controller {
     this.syncFromGrid();
   }
 
-  // On a directly-loaded filtered URL (url-bound tfilters), no save() fires, so the initial
-  // productCount prop is the unfiltered total. The re-rendered grid already carries the filtered
-  // total from postMount — adopt it on connect so the count matches the listing from the start.
+  // On a directly-loaded filtered URL (url-bound tfilters), no save() fires. The category and
+  // brand pages already print the total of the listing; a page passing another number gets the
+  // one the grid carries from postMount on connect, so the count matches the listing from the start.
   syncFromGrid() {
     const total = document.querySelector(".ProductListing-grid")?.dataset.listingTotal;
     if (total !== undefined) {
