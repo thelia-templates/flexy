@@ -91,6 +91,13 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
         run: composer install --no-progress --prefer-dist --optimize-autoloader
 
+      - name: Check that every translation keeps the variables of its reference
+        # A variable translated or misspelt in one locale is printed as is: the
+        # page goes out without the value it should carry. The YAML catalogues
+        # are read with the Yaml component of the checkout.
+        working-directory: thelia
+        run: php ../theme/.github/scripts/check-translation-variables.php vendor/autoload.php
+
       - name: Install the component showcase package the adapter implements
         if: matrix.showcase == 'with'
         # The theme only suggests openstudio/ux-showcase-bundle, and the unit tests of its adapter
