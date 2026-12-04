@@ -47,6 +47,33 @@ final class PriceDisplayModeTranslationsTest extends TestCase
         }
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function quantityTierSentences(): iterable
+    {
+        foreach (['en_US', 'fr_FR', 'de_DE', 'es_ES', 'it_IT'] as $locale) {
+            foreach (['Your price', 'next_price_tier', 'price_tier_saving', 'price_tier_announcement'] as $key) {
+                yield $locale.' '.$key => [$locale, $key];
+            }
+        }
+    }
+
+    #[DataProvider('quantityTierSentences')]
+    public function testTheQuantityTierSentencesAreInEveryCatalog(string $locale, string $key): void
+    {
+        $catalog = Yaml::parseFile(\dirname(__DIR__, 2).'/translations/messages.'.$locale.'.yaml');
+
+        self::assertArrayHasKey($key, $catalog);
+        self::assertNotSame('', trim((string) $catalog[$key]));
+
+        $placeholders = ['next_price_tier' => ['%quantity%', '%price%', '%count%'], 'price_tier_saving' => ['%percent%'], 'price_tier_announcement' => ['%price%']];
+
+        foreach ($placeholders[$key] ?? [] as $placeholder) {
+            self::assertStringContainsString($placeholder, (string) $catalog[$key]);
+        }
+    }
+
     #[DataProvider('sentences')]
     public function testEverySentenceIsTranslated(string $locale, string $sentence): void
     {

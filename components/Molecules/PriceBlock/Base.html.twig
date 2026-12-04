@@ -8,8 +8,9 @@
 {# @prop reference string|null Reference of the sale element, passed to the contact page by the request for a price #}
 {# @prop productReference string|null Reference of the product, same use #}
 {# @prop actions bool Whether the invitation to sign in and the request for a price come with their button; false inside a link (a suggestion row), where only the wording stays #}
+{# @prop quantityField string|null Name of the quantity field of the form the block sits in: given, the amount follows the quantity typed and the tier in force is marked, from the tiers already printed (no request) #}
 {# @prop returnUrl string|null The page to come back to after signing in; the page being served when not given #}
-{# Four ways to tell a price, one per answer of the core (see Base.php): the price, an invitation to sign in, an invitation to ask, an item that is not on sale to this buyer (its public price stays, with the mention that it cannot be bought here, and no table of tiers). Nothing is printed when the core has nothing to say. The component never chooses a figure and never calculates: the amounts arrive printed, with their mention. The meaning is carried by the text, which every assistive technology reads. #}
+{# Four ways to tell a price, one per answer of the core (see Base.php): the price, an invitation to sign in, an invitation to ask, an item that is not on sale to this buyer (its public price stays, with the mention that it cannot be bought here, and no table of tiers). Nothing is printed when the core has nothing to say. The component never chooses a figure and never calculates: the amounts arrive printed, with their mention. The amount that follows the quantity is also told to a screen reader, in a polite status region. #}
 {% set state = this.state %}
 {% if state == 'price' or state == 'unavailable' %}
     {% set stateClass = state == 'unavailable' ? 'PriceBlock--unavailable ' : '' %}
@@ -26,24 +27,35 @@
         </div>
     {% else %}
         {# Flex items are blockified: dir="ltr" goes on an inner inline span, so the box keeps resolving its own alignment against the page. #}
-        <div class="{{ ('PriceBlock PriceBlock--sheet ' ~ stateClass ~ 'flex flex-wrap items-baseline gap-x-4 gap-y-1 ' ~ attributes.render('class'))|tailwind_merge }}" data-price-state="{{ state }}" {{ attributes.without('class') }}>
+        {% set followsQuantity = state == 'price' and this.showsTiers and this.quantityField %}
+        {% set baseAmount = this.price.amount|format_currency(current_currency_code(), locale: lang_code) %}
+        <div class="{{ ('PriceBlock PriceBlock--sheet ' ~ stateClass ~ 'flex flex-wrap items-baseline gap-x-4 gap-y-1 ' ~ attributes.render('class'))|tailwind_merge }}" data-price-state="{{ state }}" {{ attributes.without('class') }}{% if followsQuantity %} {{ stimulus_controller('price-tiers', {quantityField: this.quantityField, baseAmount: baseAmount, activeLabel: 'Your price'|trans, announcement: 'price_tier_announcement'|trans({'%price%': '{price}'})}) }}{% endif %}>
             <strong class="h4">
-                <span dir="ltr">{{ this.price.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.price.display" />
+                <span dir="ltr"{% if followsQuantity %} data-price-tiers-target="amount"{% endif %}>{{ baseAmount }}</span><twig:Atoms:TaxMention:Base :display="this.price.display" />
             </strong>
+            {% if followsQuantity %}
+                {# Told once the quantity changes, not on load: the controller fills it, and the live component leaves it alone when it draws the block again. #}
+                <span class="sr-only" role="status" aria-live="polite" aria-atomic="true" data-live-ignore data-testid="price-tiers-status" data-price-tiers-target="status"></span>
+            {% endif %}
             {% if state == 'price' and this.originalPrice %}
-                <span class="{{ ('paragraph-4 ' ~ this.originalClass)|trim }}">
+                <span class="{{ ('paragraph-4 ' ~ this.originalClass)|trim }}"{% if followsQuantity %} data-price-tiers-target="original" data-original-amount="{{ this.originalPrice.amount }}"{% endif %}>
                     <span dir="ltr">{{ this.originalPrice.amount|format_currency(current_currency_code(), locale: lang_code) }}</span>
                 </span>
             {% endif %}
             {% if state == 'price' and this.showsTiers %}
-                {# The title is visible text above the table, read before it. #}
+                {# The title is text beside the list, and each row says its own saving in words. #}
                 <div class="PriceBlock-tiersBlock basis-full">
                     <p class="PriceBlock-tiersTitle paragraph-4 font-semibold" data-testid="price-tiers-title">{{ 'Price by quantity'|trans }}</p>
                     <ul class="PriceBlock-tiers paragraph-4 flex flex-col gap-0.5" data-testid="price-tiers">
+                        {% set savings = this.tierSavings %}
                         {% for tier in this.tiers %}
-                            <li class="PriceBlock-tier" data-min-quantity="{{ tier.minQuantity }}">
+                            {% set tierAmount = tier.price.amount|format_currency(current_currency_code(), locale: lang_code) %}
+                            <li class="PriceBlock-tier [&[data-active=true]]:font-bold" data-min-quantity="{{ tier.minQuantity }}" data-amount="{{ tierAmount }}" data-amount-number="{{ tier.price.amount }}" data-active="false"{% if followsQuantity %} data-price-tiers-target="tier"{% endif %}>
                                 <span class="PriceBlock-tierFrom font-semibold">{{ 'From %quantity%:'|trans({'%quantity%': tier.minQuantity}) }}</span>
-                                <span dir="ltr">{{ tier.price.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="tier.price.display" />
+                                <span dir="ltr">{{ tierAmount }}</span><twig:Atoms:TaxMention:Base :display="tier.price.display" />
+                                {% if savings[tier.minQuantity] > 0 %}
+                                    <span class="PriceBlock-tierSaving font-semibold" data-testid="price-tier-saving">{{ 'price_tier_saving'|trans({'%percent%': savings[tier.minQuantity]}) }}</span>
+                                {% endif %}
                             </li>
                         {% endfor %}
                     </ul>

@@ -145,7 +145,7 @@ final class PriceListPagesTest extends WebIntegrationTestCase
 
         $rows = $this->page('/'.$this->url('T'))->filter('[data-testid="price-tiers"] li')->each(fn (Crawler $row): string => $this->normalized($row->text()));
 
-        self::assertSame(['From 1: €10.00 excl. tax', 'From 10: €9.00 excl. tax'], $rows);
+        self::assertSame(['From 1: €10.00 excl. tax', 'From 10: €9.00 excl. tax −10%'], $rows);
     }
 
     public function testTheListingShowsTheFirstTierAndNoTable(): void

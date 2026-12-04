@@ -135,6 +135,14 @@
                    account order lines already declare in Layouts/OrderProducts. #}
                 {{ theme_hook('cart.item.bottom', {cartItem: this.cartItem}) }}
 
+                {% if this.nextTierMissing > 0 and this.nextTierPrice and not this.isOffered and this.unorderableMessage == '' %}
+                    {# Set apart from the attributes of the line: it is an offer to buy more, not a state of the line. The price comes with its tax mention, so the sentence is built from markup the template wrote itself. #}
+                    {% set nextTierAmount %}<span dir="ltr">{{ this.nextTierPrice.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.nextTierPrice.display" />{% endset %}
+                    <p class="CartItem-nextTier paragraph-6 my-1 self-start rounded border border-success bg-success-lightest px-2 py-1 text-grey-darker" data-cart-item-next-tier="{{ this.nextTierMissing }}">
+                        {{ 'next_price_tier'|trans({'%quantity%': (this.cartItem.quantity + this.nextTierMissing)|round|format_number({fraction_digit: 0}), '%price%': nextTierAmount, '%count%': this.nextTierMissing})|raw }}
+                    </p>
+                {% endif %}
+
                 <div class="CartItem-footer">
                     {# A gift is priced by the line and not by the unit: what the promotion
                        takes off covers the whole line. Given outright the line falls to zero,
