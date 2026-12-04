@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\DTO;
 
+use Thelia\Domain\Catalog\Quantity\PackagingCode;
 use Thelia\Domain\Catalog\Quantity\QuantityScale;
 use Thelia\Domain\Catalog\Quantity\UnitCode;
 
@@ -39,6 +40,10 @@ final readonly class QuantityRuleDTO
         public ?float $unitQuantity = null,
         public ?float $referenceUnitQuantity = null,
         public ?string $unitCode = null,
+        public ?float $maxQuantity = null,
+        public ?float $packagingQuantity = null,
+        public ?string $packagingCode = null,
+        public ?string $packagingLabel = null,
     ) {
     }
 
@@ -58,7 +63,11 @@ final readonly class QuantityRuleDTO
             decimals: max(0, min(QuantityScale::MAXIMUM_DECIMALS, $decimals)),
             unitQuantity: self::positive($data['unitQuantity'] ?? null),
             referenceUnitQuantity: self::positive($data['referenceUnitQuantity'] ?? null),
-            unitCode: \is_string($data['unitCode'] ?? null) && '' !== $data['unitCode'] ? $data['unitCode'] : null,
+            unitCode: self::text($data['unitCode'] ?? null),
+            maxQuantity: self::positive($data['maxQuantity'] ?? null),
+            packagingQuantity: self::positive($data['packagingQuantity'] ?? null),
+            packagingCode: self::text($data['packagingCode'] ?? null),
+            packagingLabel: self::text($data['packagingLabel'] ?? null),
         );
     }
 
@@ -66,7 +75,7 @@ final readonly class QuantityRuleDTO
      * The same keys fromArray() reads, so that a rule travels in a LiveProp array and comes
      * back unchanged.
      *
-     * @return array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}
+     * @return array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null, maxQuantity: float|null, packagingQuantity: float|null, packagingCode: string|null, packagingLabel: string|null}
      */
     public function toArray(): array
     {
@@ -77,6 +86,10 @@ final readonly class QuantityRuleDTO
             'unitQuantity' => $this->unitQuantity,
             'referenceUnitQuantity' => $this->referenceUnitQuantity,
             'unitCode' => $this->unitCode,
+            'maxQuantity' => $this->maxQuantity,
+            'packagingQuantity' => $this->packagingQuantity,
+            'packagingCode' => $this->packagingCode,
+            'packagingLabel' => $this->packagingLabel,
         ];
     }
 
@@ -114,7 +127,7 @@ final readonly class QuantityRuleDTO
     {
         $quantities = [];
         $step = $this->scaledStep();
-        $last = $this->scaledFloor($limit);
+        $last = $this->scaledFloor($this->capped($limit));
 
         for ($quantity = $this->smallestScaledQuantity(); $quantity <= $last && \count($quantities) < $count; $quantity += $step) {
             $quantities[] = $this->unscaled($quantity);
@@ -130,7 +143,7 @@ final readonly class QuantityRuleDTO
     public function largestValidQuantityUpTo(float $limit): ?float
     {
         $smallest = $this->smallestScaledQuantity();
-        $last = $this->scaledFloor($limit);
+        $last = $this->scaledFloor($this->capped($limit));
 
         if ($last < $smallest) {
             return null;
@@ -139,6 +152,114 @@ final readonly class QuantityRuleDTO
         $step = $this->scaledStep();
 
         return $this->unscaled($smallest + intdiv($last - $smallest, $step) * $step);
+    }
+
+    public function hasMaximum(): bool
+    {
+        return null !== $this->maxQuantity;
+    }
+
+    public function largestQuantity(): ?float
+    {
+        return null === $this->maxQuantity ? null : $this->largestValidQuantityUpTo($this->maxQuantity);
+    }
+
+    public function constrainsTheMinimum(): bool
+    {
+        return $this->smallestScaledQuantity() > $this->scaledStep();
+    }
+
+    public function constrainsTheStep(): bool
+    {
+        return $this->scaledStep() !== $this->scale();
+    }
+
+    public function hasPackaging(): bool
+    {
+        return null !== $this->scaledPackaging();
+    }
+
+    public function entersPackages(): bool
+    {
+        return null !== $this->scaledPackageStep();
+    }
+
+    public function packagesPerStep(): int
+    {
+        $packaging = $this->scaledPackaging();
+        $packageStep = $this->scaledPackageStep();
+
+        return null === $packaging || null === $packageStep ? 1 : intdiv($packageStep, $packaging);
+    }
+
+    public function smallestPackages(): ?int
+    {
+        $packageStep = $this->scaledPackageStep();
+
+        if (null === $packageStep) {
+            return null;
+        }
+
+        $smallest = $this->smallestScaledQuantity();
+
+        return intdiv($smallest + $packageStep - 1, $packageStep) * $this->packagesPerStep();
+    }
+
+    public function largestPackagesUpTo(float $limit): ?int
+    {
+        $packageStep = $this->scaledPackageStep();
+        $smallest = $this->smallestPackages();
+
+        if (null === $packageStep || null === $smallest) {
+            return null;
+        }
+
+        $largest = intdiv($this->scaledFloor($this->capped($limit)), $packageStep) * $this->packagesPerStep();
+
+        return $largest < $smallest ? null : $largest;
+    }
+
+    public function packagesIn(float $quantity): ?int
+    {
+        $packaging = $this->scaledPackaging();
+
+        if (null === $packaging) {
+            return null;
+        }
+
+        $scaled = (int) round($quantity * $this->scale());
+
+        return $scaled > 0 && 0 === $scaled % $packaging ? intdiv($scaled, $packaging) : null;
+    }
+
+    public function quantityOfPackages(int $packages): float
+    {
+        return $this->unscaled($packages * ($this->scaledPackaging() ?? $this->scale()));
+    }
+
+    public function initialQuantity(): float
+    {
+        $packages = $this->smallestPackages();
+
+        return null === $packages ? $this->smallestQuantity() : $this->quantityOfPackages($packages);
+    }
+
+    public function packagingName(): ?string
+    {
+        if (null !== $this->packagingLabel) {
+            return $this->packagingLabel;
+        }
+
+        if (null === $this->packagingCode || !enum_exists(PackagingCode::class)) {
+            return null;
+        }
+
+        return PackagingCode::tryFrom($this->packagingCode)?->label();
+    }
+
+    public function packagingInputValue(): ?string
+    {
+        return null === $this->packagingQuantity ? null : $this->inputValue($this->packagingQuantity);
     }
 
     /**
@@ -210,6 +331,35 @@ final readonly class QuantityRuleDTO
         return 10 ** $this->decimals;
     }
 
+    private function capped(float $limit): float
+    {
+        return null === $this->maxQuantity ? $limit : min($limit, $this->maxQuantity);
+    }
+
+    private function scaledPackaging(): ?int
+    {
+        if (null === $this->packagingQuantity) {
+            return null;
+        }
+
+        $scaled = (int) round($this->packagingQuantity * $this->scale());
+
+        return $scaled > 0 ? $scaled : null;
+    }
+
+    private function scaledPackageStep(): ?int
+    {
+        $packaging = $this->scaledPackaging();
+        $step = $this->scaledStep();
+
+        return match (true) {
+            null === $packaging => null,
+            0 === $packaging % $step => $packaging,
+            0 === $step % $packaging => $step,
+            default => null,
+        };
+    }
+
     private function scaledStep(): int
     {
         return max(1, (int) round($this->step * $this->scale()));
@@ -239,6 +389,11 @@ final readonly class QuantityRuleDTO
     private function unscaled(int $quantity): float
     {
         return round($quantity / $this->scale(), $this->decimals);
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        return \is_string($value) && '' !== $value ? $value : null;
     }
 
     private static function positive(mixed $value): ?float

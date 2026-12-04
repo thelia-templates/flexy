@@ -21,6 +21,7 @@ use Thelia\Domain\Catalog\DTO\ReferenceQuantityLines;
 use Thelia\Domain\QuickOrder\DTO\QuickOrderTable;
 use Thelia\Domain\QuickOrder\Exception\QuickOrderRateLimitedException;
 use Thelia\Domain\QuickOrder\QuickOrderFacade;
+use Thelia\Model\CartItemQuery;
 use Thelia\Model\Currency;
 use Thelia\Model\Customer;
 
@@ -67,6 +68,25 @@ final readonly class QuickOrderService
     public function addToCart(Customer $customer, ReferenceQuantityLines $lines): QuickOrderTable
     {
         return $this->quickOrderFacade->addToCart($customer, $this->cartFacade->getOrCreateForCustomer($customer), $lines);
+    }
+
+    public function heldOf(Customer $customer, int $saleElementsId): float
+    {
+        $cart = $this->cartFacade->getCartFromSession();
+
+        if (null === $cart || (int) $cart->getCustomerId() !== (int) $customer->getId()) {
+            return 0.0;
+        }
+
+        $held = 0.0;
+
+        foreach (CartItemQuery::create()->filterByCartId($cart->getId())->filterByProductSaleElementsId($saleElementsId)->find() as $item) {
+            if (1 !== (int) $item->getIsOffered()) {
+                $held += (float) $item->getQuantity();
+            }
+        }
+
+        return $held;
     }
 
     private function currency(): Currency

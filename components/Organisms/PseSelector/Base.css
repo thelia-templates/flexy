@@ -193,7 +193,7 @@
 }
 
 /* Where the stepper sits on its own line: below md, and at every width for a quantity sold by
-   measure (.PseSelector-addToCart--stacked). */
+   measure or entered in packages (.PseSelector-addToCart--stacked). */
 @custom-variant pse-stacked {
   @media not all and (width >= 48rem) {
     @slot;
@@ -238,7 +238,8 @@
  */
 .PseSelector-addToCart > .ButtonQuantity {
   @variant pse-stacked {
-    width: 12rem;
+    width: max-content;
+    min-width: 12rem;
     /* Matches the add-to-cart button below it, which is a `large` Button */
     min-height: 3.5rem;
     border: 1px solid var(--color-black);

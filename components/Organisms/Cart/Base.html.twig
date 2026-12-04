@@ -9,12 +9,20 @@
             restore: 'The product you removed could not be put back in your cart.'|trans,
         } %}
         {% set refusalText = refusalMessages[this.refusal] ~ (this.refusalReason ? ' ' ~ this.refusalReason : '') %}
+        {% set refusedRule = this.refusalIndex is not null and this.items[this.refusalIndex] is defined ? this.items[this.refusalIndex].rule : null %}
+        {% set suggestion = refusedRule and this.refusalSuggestion is not null ? this.refusalSuggestion : null %}
         <twig:Molecules:SnackBar:Base
             variant="error"
             withIcon
             role="alert"
             class="mb-6"
             text="{{ refusalText|escape('html') }}"
+            button="{{ suggestion is not null ? 'Change to %quantity%'|trans({'%quantity%': suggestion|format_quantity(refusedRule.decimals, refusedRule.unitCode)}) : null }}"
+            button:type="button"
+            button:data-action="live#action"
+            button:data-live-action-param="applySuggestion"
+            button:data-live-index-param="{{ this.refusalIndex }}"
+            button:data-live-quantity-param="{{ suggestion is not null ? refusedRule.inputValue(suggestion) : '' }}"
         />
     {% endif %}
 

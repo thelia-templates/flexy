@@ -17,6 +17,7 @@ namespace FlexyBundle\Controller;
 use FlexyBundle\Service\BundleLines;
 use FlexyBundle\Service\CartStockService;
 use FlexyBundle\Service\CheckoutModuleStepScreen;
+use FlexyBundle\Service\CheckoutQuantityAdjustments;
 use FlexyBundle\Service\CheckoutStepRouteResolver;
 use FlexyBundle\Service\CheckoutStockRefusal;
 use FlexyBundle\Service\CheckoutTrail;
@@ -367,6 +368,7 @@ class CheckoutController extends FlexyController
         GuestCheckoutGate $guestCheckoutGate,
         CheckoutStepRouteResolver $routes,
         InstantPaymentParts $paymentParts,
+        CheckoutQuantityAdjustments $quantityAdjustments,
     ): Response {
         $cart = $cartFacade->getCartFromSession();
 
@@ -528,11 +530,9 @@ class CheckoutController extends FlexyController
             $this->addFlash('error', $this->translator->trans('The prices of your cart have changed. Check your cart before paying.'));
 
             throw new RedirectException($routes->pathFor(CheckoutStep::CODE_CART), Response::HTTP_FOUND);
-        } catch (CartQuantitiesAdjustedException) {
-            // The core brought lines back to how their product is sold and refused this one placement so that
-            // the buyer reads the cart again. The adjustment flashes (QuantityAdjustedFlashListener) already tell
-            // each line, shown by the page: the generic refusal below would add a second, vaguer message
-            // ("Quantities of your cart were adjusted...") on top of them. Nothing but the cart is shown.
+        } catch (CartQuantitiesAdjustedException $adjusted) {
+            $quantityAdjustments->remember($adjusted);
+
             throw new RedirectException($routes->pathOfTheFirstIncompleteStep($cart), Response::HTTP_FOUND);
         } catch (CheckoutException $e) {
             // A refusal the theme knows nothing about: the step of a module (a minimum

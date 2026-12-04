@@ -18,6 +18,7 @@ use FlexyBundle\DTO\QuantityRuleDTO;
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Exception\ReferenceQuantityTextRefusedException;
 use FlexyBundle\Service\PurchaseListChoices;
+use FlexyBundle\Service\QuantitySuggestion;
 use FlexyBundle\Service\QuickOrderService;
 use FlexyBundle\Service\ReferenceQuantityTextParser;
 use FlexyBundle\Service\SaleElementQuantityRules;
@@ -34,10 +35,12 @@ use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Core\Security\SecurityContext;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
+use Thelia\Domain\Catalog\Bundle\BundleDisplayedStock;
 use Thelia\Domain\Catalog\DTO\ReferenceQuantity;
 use Thelia\Domain\Catalog\DTO\ReferenceQuantityLines;
 use Thelia\Domain\Catalog\Exception\InvalidReferenceQuantityException;
 use Thelia\Domain\Catalog\Quantity\QuantityScale;
+use Thelia\Domain\Catalog\Stock\SellableStock;
 use Thelia\Domain\CustomerList\Exception\InvalidPurchaseListException;
 use Thelia\Domain\CustomerList\Exception\PurchaseListAccessDeniedException;
 use Thelia\Domain\CustomerList\Exception\PurchaseListNotFoundException;
@@ -45,7 +48,10 @@ use Thelia\Domain\CustomerList\PurchaseListFacade;
 use Thelia\Domain\QuickOrder\DTO\QuickOrderTable;
 use Thelia\Domain\QuickOrder\Enum\LineStatus;
 use Thelia\Domain\QuickOrder\Exception\QuickOrderRateLimitedException;
+use Thelia\Model\ConfigQuery;
 use Thelia\Model\Customer;
+use Thelia\Model\ProductSaleElements;
+use Thelia\Model\ProductSaleElementsQuery;
 
 /**
  * The quick order table: the rows the buyer types, pastes or imports, and what the shop
@@ -141,6 +147,8 @@ class Base
         private readonly PurchaseListChoices $purchaseListChoices,
         private readonly UrlGeneratorInterface $urlGenerator,
         private readonly SaleElementQuantityRules $saleElementQuantityRules,
+        private readonly ?QuantitySuggestion $quantitySuggestion = null,
+        private readonly ?BundleDisplayedStock $bundleDisplayedStock = null,
     ) {
     }
 
@@ -236,6 +244,73 @@ class Base
     }
 
     #[LiveAction]
+    public function applySuggestion(#[LiveArg] string $key, #[LiveArg] float $quantity): void
+    {
+        if ($quantity <= 0.0) {
+            return;
+        }
+
+        foreach ($this->rows as $index => $row) {
+            if ($row['key'] === $key) {
+                $this->rows[$index]['quantity'] = self::writtenPlain($quantity);
+            }
+        }
+
+        $this->rejectedLines = [];
+        $this->resolve();
+    }
+
+    public function suggestionOf(int $index): ?float
+    {
+        $line = $this->lineOf($index);
+        $saleElementsId = (int) ($line['productSaleElementsId'] ?? 0);
+
+        if (null === $this->quantitySuggestion || null === $line || 'quantity_refused' !== ($line['status'] ?? null)
+            || null === ($line['refusalReason'] ?? null) || $saleElementsId <= 0) {
+            return null;
+        }
+
+        $saleElement = ProductSaleElementsQuery::create()->findPk($saleElementsId);
+
+        if (null === $saleElement) {
+            return null;
+        }
+
+        $held = $this->heldOf($saleElementsId);
+        $judged = $this->quantitySuggestion->judge(round($held + (float) $line['quantity'], 6), $saleElement);
+        $lineQuantity = null !== $judged && $judged['refused'] ? QuantitySuggestion::suggestedBy($judged['decision']) : null;
+        $stock = $this->stockOf($saleElement);
+
+        if (null !== $lineQuantity && null !== $stock && $lineQuantity > $stock) {
+            $lineQuantity = $this->quantityRuleOf($index)->largestValidQuantityUpTo($stock);
+        }
+
+        return null === $lineQuantity || $lineQuantity - $held <= 0.0 ? null : round($lineQuantity - $held, 6);
+    }
+
+    private function stockOf(ProductSaleElements $saleElement): ?float
+    {
+        if (!ConfigQuery::checkAvailableStock()) {
+            return null;
+        }
+
+        $bundleStock = $this->bundleDisplayedStock?->forModels([$saleElement])[(int) $saleElement->getProductId()] ?? null;
+
+        if (null !== $bundleStock) {
+            return (float) $bundleStock;
+        }
+
+        return 0 !== (int) $saleElement->getProduct()?->getVirtual() ? null : SellableStock::ceilingOfPse($saleElement);
+    }
+
+    private function heldOf(int $saleElementsId): float
+    {
+        $customer = $this->securityContext->getCustomerUser();
+
+        return $customer instanceof Customer ? $this->quickOrderService->heldOf($customer, $saleElementsId) : 0.0;
+    }
+
+    #[LiveAction]
     public function check(): void
     {
         $this->rejectedLines = [];
@@ -314,13 +389,17 @@ class Base
 
         $this->tellThePageWhatWasAdded($table);
 
+        $answered = array_combine($readyIndexes, \array_slice(array_pad($table->toArray()['lines'], \count($readyIndexes), null), 0, \count($readyIndexes)));
+
         $rows = [];
         $lines = [];
 
         foreach ($this->rows as $index => $row) {
-            if (!$this->isReady($index)) {
+            $refused = $answered[$index] ?? null;
+
+            if (!$this->isReady($index) || (null !== $refused && true !== $refused['added'])) {
                 $rows[] = $row;
-                $lines[] = $this->lines[$index] ?? null;
+                $lines[] = $refused ?? $this->lines[$index] ?? null;
             }
         }
 

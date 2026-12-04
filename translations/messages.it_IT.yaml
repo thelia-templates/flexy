@@ -239,3 +239,17 @@ Pre-order: Preordine
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: ne restano solo %count% in magazzino.'
 Not enough stock for the smallest quantity this product is sold in: Scorte insufficienti per la quantità minima di vendita di questo prodotto
+"quantity_constraint_minimum": "min. %quantity%"
+"quantity_constraint_step": "a multipli di %quantity%"
+"quantity_constraint_maximum": "max. %quantity%"
+"packaging_equivalence": "%count% × %packaging%"
+"packaging_total": "%count% × %packaging% = %quantity%"
+"packaging_size": "1 %packaging% = %quantity%"
+"package": "collo"
+"Quantity in %packaging%": "Quantità in %packaging%"
+"Add %quantity%": "Aggiungi %quantity%"
+"Change to %quantity%": "Cambia in %quantity%"
+"Some quantities of your cart were changed before the order: check them, then order again.": "Alcune quantità del carrello sono state modificate prima dell'ordine: controllale, poi ordina di nuovo."
+"quantity_adjusted_from_to": "%requested% → %quantity%"
+"quantity_adjusted_removed": "%requested% → rimosso"
+"Check my cart": "Controlla il carrello"

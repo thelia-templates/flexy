@@ -20,6 +20,7 @@ use FlexyBundle\Service\BundleLines;
 use FlexyBundle\Service\CartItemCount;
 use FlexyBundle\Service\CartQuantity;
 use FlexyBundle\Service\CartStockService;
+use FlexyBundle\Service\QuantitySuggestion;
 use FlexyBundle\Service\SaleElementQuantityRules;
 use Propel\Runtime\Map\TableMap;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -39,6 +40,7 @@ use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
 use Thelia\Domain\Catalog\Bundle\BundleComposition;
+use Thelia\Domain\Catalog\Quantity\QuantityScale;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Form\Definition\FrontForm;
 use Thelia\Model\CartItem;
@@ -105,6 +107,10 @@ class Base
 
     /** The title of the line whose quantity was refused, so the message says which one. */
     public string $refusalProduct = '';
+
+    public ?float $refusalSuggestion = null;
+
+    public ?int $refusalIndex = null;
 
     public function __construct(
         private readonly CartFacade $cartFacade,
@@ -173,6 +179,10 @@ class Base
             }
         }
         $stocks = $this->cartStockService->stocksOf($stockedLines, $cart);
+        $quantityRules = ($this->quantityRules ?? new SaleElementQuantityRules())->ofMany(
+            array_column($stockedLines, 1),
+            null === $cart->getCustomerId() ? null : $cart->getCustomer(),
+        );
 
         foreach ($lines as $cartItemModel) {
             $item = $cartItemModel->toArray(TableMap::TYPE_CAMELNAME, true, [], true);
@@ -184,7 +194,7 @@ class Base
 
             ['stock' => $stock, 'managed' => $stockManaged, 'preorder' => $isPreorder] = $stocks[(int) $item['id']];
             $restockDate = $isPreorder ? $pse->getRestockDate('Y-m-d') : null;
-            $quantityRule = ($this->quantityRules ?? new SaleElementQuantityRules())->ofSaleElement($pse) ?? [];
+            $quantityRule = $quantityRules[(int) $pse->getId()] ?? [];
 
             $cartItem = CartItemDto::fromArray([
                 ...$item,
@@ -528,6 +538,8 @@ class Base
 
         if ($cartItem->stockManaged) {
             $newQuantity = min($newQuantity, $rule->largestValidQuantityUpTo($cartItem->stock) ?? $cartItem->stock);
+        } elseif (null !== ($largest = $rule->largestQuantity())) {
+            $newQuantity = min($newQuantity, $largest);
         }
 
         $this->updateQuantity($cartItem, $newQuantity);
@@ -549,12 +561,46 @@ class Base
         } catch (InvalidCartException|NotEnoughStockException $exception) {
             $this->recordRefusal('quantity', $exception);
             $this->refusalProduct = $cartItem->title;
+            $this->refusalSuggestion = $this->suggestionFor($cartItem, $quantity, QuantitySuggestion::ofRefusal($exception));
+            $index = array_search($cartItem, $this->items, true);
+            $this->refusalIndex = false === $index ? null : (int) $index;
 
             return;
         }
 
         $this->emit(CheckoutEvents::UPDATE_ITEM_QUANTITY_EVENT);
         $this->dispatchQuantityChange($cartItem->productSaleElementsId, $quantity - $cartItem->quantity);
+    }
+
+    private function suggestionFor(CartItemDto $cartItem, float $requested, ?float $suggested): ?float
+    {
+        if (null === $suggested) {
+            return null;
+        }
+
+        $rule = $cartItem->rule();
+
+        if ($cartItem->stockManaged && $suggested > $cartItem->stock) {
+            $suggested = $rule->largestValidQuantityUpTo($cartItem->stock);
+        }
+
+        if (null !== $suggested && $requested < $cartItem->quantity && $suggested >= $cartItem->quantity) {
+            $suggested = $rule->largestValidQuantityUpTo($requested);
+        }
+
+        return null === $suggested || QuantityScale::isTheSameQuantity($suggested, $cartItem->quantity) ? null : $suggested;
+    }
+
+    #[LiveAction]
+    public function applySuggestion(#[LiveArg] int $index, #[LiveArg] float $quantity): void
+    {
+        $cartItem = $this->findCartItemByIndex($index);
+
+        if (null === $cartItem || $quantity <= 0.0) {
+            return;
+        }
+
+        $this->updateQuantity($cartItem, $quantity);
     }
 
     private function recordRefusal(string $refusal, InvalidCartException|NotEnoughStockException $exception): void

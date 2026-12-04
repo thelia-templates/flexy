@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus";
 
 /* stimulusFetch: 'lazy' */
 class QuantityController extends Controller {
-  static targets = ["input"];
+  static targets = ["input", "output"];
 
   /**
    * step: what one press adds or takes away (6, 0.25). decimals: how many the quantity
@@ -14,6 +14,8 @@ class QuantityController extends Controller {
     decimals: { type: Number, default: 0 },
     min: { type: String, default: "" },
     max: { type: String, default: "" },
+    packaging: { type: String, default: "" },
+    packagingDecimals: { type: Number, default: 0 },
   };
 
   initialize() {
@@ -30,6 +32,7 @@ class QuantityController extends Controller {
       change: () => {
         this.enforceMinMax(element);
         this.clamped.delete(element);
+        this.writeOutput();
       },
       keypress: (event) => this.enforceNumberOnly(event),
       keydown: (event) => event.key === "Enter" && this.announceClamp(element),
@@ -162,6 +165,48 @@ class QuantityController extends Controller {
   setValue(scaled) {
     this.inputTarget.value = this.format(scaled);
     this.inputTarget.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+
+  writeOutput() {
+    if (!this.hasOutputTarget) {
+      return;
+    }
+
+    const packaging = this.parse(this.packagingValue);
+
+    if (packaging === null) {
+      return;
+    }
+
+    const decimals = Math.max(0, this.packagingDecimalsValue);
+    const scale = 10 ** decimals;
+    const count = this.read();
+
+    if (count === null) {
+      const posted = this.parse(this.outputTarget.value);
+
+      if (posted !== null) {
+        this.inputTarget.value = this.format(Math.round(posted / packaging) * this.scale);
+      }
+
+      return;
+    }
+
+    const shown = this.format(count);
+
+    if (this.inputTarget.value !== shown) {
+      this.inputTarget.value = shown;
+    }
+
+    const units = (Math.round(packaging * scale) * Math.round(count / this.scale)) / scale;
+    const written = units.toFixed(decimals);
+
+    if (this.outputTarget.value === written) {
+      return;
+    }
+
+    this.outputTarget.value = written;
+    this.outputTarget.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   /** Digits only, and a decimal separator when the quantity takes decimals. */

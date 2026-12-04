@@ -15,24 +15,27 @@ declare(strict_types=1);
 namespace FlexyBundle\Service;
 
 use FlexyBundle\DTO\QuantityRuleDTO;
+use Thelia\Core\Security\SecurityContext;
 use Thelia\Domain\Catalog\Quantity\InvalidQuantityRuleException;
 use Thelia\Domain\Catalog\Quantity\QuantityRule;
+use Thelia\Domain\Catalog\Quantity\QuantityRuleResolver;
+use Thelia\Model\Customer;
 use Thelia\Model\ProductSaleElements;
 use Thelia\Model\ProductSaleElementsQuery;
 
 /**
- * The quantity rule of each sale element of a product, for the product sheet. The sheet reads
- * its sale elements from ProductSaleElementsAccessService::psesByProduct(), whose payload has
- * no rule in it: one query here completes it, read through the core's own QuantityRule so the
- * columns are interpreted once, the way the cart interprets them.
- *
- * A core without quantity rules has no QuantityRule class: nothing is read, and every sale
- * element keeps the default rule (one at a time, no decimals).
+ * @phpstan-type QuantityRuleArray array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null, maxQuantity: float|null, packagingQuantity: float|null, packagingCode: string|null, packagingLabel: string|null}
  */
 final readonly class SaleElementQuantityRules
 {
+    public function __construct(
+        private ?SecurityContext $securityContext = null,
+        private ?QuantityRuleResolver $quantityRuleResolver = null,
+    ) {
+    }
+
     /**
-     * @return array<int, array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}> by sale element id
+     * @return array<int, QuantityRuleArray> by sale element id
      */
     public function ofProduct(int $productId): array
     {
@@ -40,15 +43,13 @@ final readonly class SaleElementQuantityRules
             return [];
         }
 
-        return $this->keyedBySaleElement(ProductSaleElementsQuery::create()->filterByProductId($productId)->find());
+        return $this->ofMany(ProductSaleElementsQuery::create()->filterByProductId($productId)->find(), $this->sessionCustomer());
     }
 
     /**
-     * The rules of the given sale elements, in one query: the lines of a quick order table.
-     *
      * @param list<int> $saleElementIds
      *
-     * @return array<int, array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}> by sale element id
+     * @return array<int, QuantityRuleArray> by sale element id
      */
     public function ofSaleElements(array $saleElementIds): array
     {
@@ -56,28 +57,96 @@ final readonly class SaleElementQuantityRules
             return [];
         }
 
-        return $this->keyedBySaleElement(ProductSaleElementsQuery::create()->filterById($saleElementIds)->find());
+        return $this->ofMany(ProductSaleElementsQuery::create()->filterById($saleElementIds)->find(), $this->sessionCustomer());
     }
 
     /**
-     * The rule of one sale element already loaded (a line of the cart holds its own), without
-     * a query. Null on a core without quantity rules, and for a rule the back office would not
-     * let anyone save: the cart refuses its quantities anyway, and the selector falls back to
-     * the default.
+     * @param iterable<ProductSaleElements> $saleElements
      *
-     * @return array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}|null
+     * @return array<int, QuantityRuleArray> by sale element id
      */
-    public function ofSaleElement(ProductSaleElements $saleElement): ?array
+    public function ofMany(iterable $saleElements, ?Customer $customer): array
     {
         if (!class_exists(QuantityRule::class)) {
-            return null;
+            return [];
+        }
+
+        $byId = [];
+
+        foreach ($saleElements as $saleElement) {
+            $byId[(int) $saleElement->getId()] = $saleElement;
+        }
+
+        if ([] === $byId) {
+            return [];
+        }
+
+        $resolved = $this->resolved($byId, $customer);
+        $rules = [];
+
+        foreach ($byId as $id => $saleElement) {
+            $rule = $resolved[$id] ?? $this->catalogRuleOf($saleElement);
+
+            if (null !== $rule) {
+                $rules[$id] = self::toArray($rule);
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * @return QuantityRuleArray|null
+     */
+    public function ofSaleElement(ProductSaleElements $saleElement, ?Customer $customer = null): ?array
+    {
+        return $this->ofMany([$saleElement], $customer ?? $this->sessionCustomer())[(int) $saleElement->getId()] ?? null;
+    }
+
+    /**
+     * @param array<int, ProductSaleElements> $byId
+     *
+     * @return array<int, QuantityRule>
+     */
+    private function resolved(array $byId, ?Customer $customer): array
+    {
+        if (null === $this->quantityRuleResolver) {
+            return [];
         }
 
         try {
-            $rule = QuantityRule::fromProductSaleElements($saleElement);
+            return $this->quantityRuleResolver->rulesFor($byId, $customer);
+        } catch (InvalidQuantityRuleException) {
+            $rules = [];
+
+            foreach ($byId as $id => $saleElement) {
+                try {
+                    $rules[$id] = $this->quantityRuleResolver->ruleFor($saleElement, $customer);
+                } catch (InvalidQuantityRuleException) {
+                }
+            }
+
+            return $rules;
+        }
+    }
+
+    private function catalogRuleOf(ProductSaleElements $saleElement): ?QuantityRule
+    {
+        try {
+            return method_exists(QuantityRule::class, 'ofCatalog')
+                ? QuantityRule::ofCatalog($saleElement)
+                : QuantityRule::fromProductSaleElements($saleElement);
         } catch (InvalidQuantityRuleException) {
             return null;
         }
+    }
+
+    /**
+     * @return QuantityRuleArray
+     */
+    private static function toArray(QuantityRule $rule): array
+    {
+        $packagingCode = property_exists($rule, 'packagingCode') ? $rule->packagingCode : null;
 
         return (new QuantityRuleDTO(
             minQuantity: $rule->minQuantity,
@@ -86,26 +155,17 @@ final readonly class SaleElementQuantityRules
             unitQuantity: $rule->unitQuantity,
             referenceUnitQuantity: $rule->referenceUnitQuantity,
             unitCode: $rule->unitCode?->value,
+            maxQuantity: property_exists($rule, 'maxQuantity') ? $rule->maxQuantity : null,
+            packagingQuantity: property_exists($rule, 'packagingQuantity') ? $rule->packagingQuantity : null,
+            packagingCode: $packagingCode?->value,
+            packagingLabel: $packagingCode?->label(),
         ))->toArray();
     }
 
-    /**
-     * @param iterable<ProductSaleElements> $saleElements
-     *
-     * @return array<int, array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}>
-     */
-    private function keyedBySaleElement(iterable $saleElements): array
+    private function sessionCustomer(): ?Customer
     {
-        $rules = [];
+        $customer = $this->securityContext?->getCustomerUser();
 
-        foreach ($saleElements as $saleElement) {
-            $rule = $this->ofSaleElement($saleElement);
-
-            if (null !== $rule) {
-                $rules[(int) $saleElement->getId()] = $rule;
-            }
-        }
-
-        return $rules;
+        return $customer instanceof Customer ? $customer : null;
     }
 }

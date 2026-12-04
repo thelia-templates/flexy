@@ -798,3 +798,17 @@ Year: Jahr
 'Payment due %days% days end of month': 'Zahlbar %days% Tage zum Monatsende'
 'Payment due at the end of the month': 'Zahlbar zum Monatsende'
 'Payment due on receipt of the invoice': 'Zahlbar bei Erhalt der Rechnung'
+"quantity_constraint_minimum": "mind. %quantity%"
+"quantity_constraint_step": "in Schritten von %quantity%"
+"quantity_constraint_maximum": "max. %quantity%"
+"packaging_equivalence": "%count% × %packaging%"
+"packaging_total": "%count% × %packaging% = %quantity%"
+"packaging_size": "1 %packaging% = %quantity%"
+"package": "Packstück"
+"Quantity in %packaging%": "Menge in %packaging%"
+"Add %quantity%": "%quantity% hinzufügen"
+"Change to %quantity%": "Auf %quantity% ändern"
+"Some quantities of your cart were changed before the order: check them, then order again.": "Einige Mengen in Ihrem Warenkorb wurden vor der Bestellung geändert: Prüfen Sie sie und bestellen Sie dann erneut."
+"quantity_adjusted_from_to": "%requested% → %quantity%"
+"quantity_adjusted_removed": "%requested% → entfernt"
+"Check my cart": "Meinen Warenkorb prüfen"

@@ -20,6 +20,7 @@ use FlexyBundle\Service\BundleProductReader;
 use FlexyBundle\Service\BundleSelectionService;
 use FlexyBundle\Service\CartQuantity;
 use FlexyBundle\Service\ProductImageResolver;
+use FlexyBundle\Service\QuantitySuggestion;
 use FlexyBundle\Service\RunningSaleResolver;
 use FlexyBundle\Service\SaleElementQuantityRules;
 use FlexyBundle\Service\Subscription\SubscriptionPlanOffers;
@@ -42,12 +43,14 @@ use Thelia\Domain\Cart\DTO\CartItemAddDTO;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
 use Thelia\Domain\Catalog\Bundle\BundleDisplayedStock;
+use Thelia\Domain\Catalog\Quantity\QuantityDecision;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Media\AltTextResolver;
 use Thelia\Domain\Shipping\DestinationRestriction\CartDestinations;
 use Thelia\Domain\Shipping\DestinationRestriction\DestinationRestrictionChecker;
 use Thelia\Domain\Shipping\DestinationRestriction\ProductDestinationRestrictionReader;
 use Thelia\Form\Definition\FrontForm;
+use Thelia\Model\ProductSaleElementsQuery;
 
 #[AsLiveComponent]
 class Base
@@ -153,6 +156,10 @@ class Base
      */
     public bool $cartRefused = false;
 
+    public ?float $suggestedQuantity = null;
+
+    public string $quantityNotice = '';
+
     /**
      * The reason a module gave with its refusal, shown after the theme's sentence and printed
      * escaped, as on the cart. Never the core's stock message, which names the product reference
@@ -242,6 +249,7 @@ class Base
         private readonly ?SaleElementQuantityRules $quantityRules = null,
         // Optional: a core without subscriptions has no such service, and a unit test builds this component by hand.
         private readonly ?SubscriptionPlanOffers $subscriptionPlanOffers = null,
+        private readonly ?QuantitySuggestion $quantitySuggestion = null,
     ) {
     }
 
@@ -385,12 +393,13 @@ class Base
     public function getRemainingStock(): int|float
     {
         $available = $this->availableQuantity();
+        $maximum = $this->getQuantityRule()->largestQuantity();
 
-        if (null === $available) {
+        if (null === $available && null === $maximum) {
             return \PHP_INT_MAX;
         }
 
-        $remaining = $available - $this->getCartQuantityForCurrentPse();
+        $remaining = min($available ?? \PHP_INT_MAX, $maximum ?? \PHP_INT_MAX) - $this->getCartQuantityForCurrentPse();
 
         // A quantity sold by the unit leaves a whole number, unless stock left holds a fraction of one.
         if (0 === $this->getQuantityRule()->decimals && floor($remaining) === (float) $remaining) {
@@ -420,11 +429,13 @@ class Base
      */
     public function isMaxQuantityReached(): bool
     {
-        if (!$this->isStockManaged()) {
+        $available = $this->availableQuantity();
+
+        if (null === $available && !$this->getQuantityRule()->hasMaximum()) {
             return false;
         }
 
-        return ($this->availableQuantity() ?? 0) > 0 && null === $this->getQuantityRule()->largestValidQuantityUpTo($this->getRemainingStock());
+        return (null === $available || $available > 0) && null === $this->getQuantityRule()->largestValidQuantityUpTo($this->getRemainingStock());
     }
 
     /**
@@ -448,7 +459,7 @@ class Base
     {
         $rule = $this->getQuantityRule();
 
-        if (!$rule->offersAList()) {
+        if (!$rule->offersAList() || $this->entersPackages()) {
             return [];
         }
 
@@ -456,6 +467,22 @@ class Base
             static fn (float $quantity): array => ['value' => $rule->inputValue($quantity), 'label' => $rule->inputValue($quantity)],
             $rule->validQuantitiesUpTo($this->getRemainingStock()),
         );
+    }
+
+    public function entersPackages(): bool
+    {
+        return null !== $this->getQuantityRule()->largestPackagesUpTo($this->getRemainingStock());
+    }
+
+    public function getEnteredPackages(): ?int
+    {
+        if (!$this->entersPackages()) {
+            return null;
+        }
+
+        $rule = $this->getQuantityRule();
+
+        return $rule->packagesIn(CartQuantity::typed($this->formValues['quantity'] ?? null) ?? 0.0) ?? $rule->smallestPackages();
     }
 
     /**
@@ -705,11 +732,29 @@ class Base
         // accepts (four left of a minimum of six) no valid quantity exists: the stock itself is
         // submitted, out of the rule on purpose, and the cart then refuses it with its message.
         $remainingStock = $this->getRemainingStock();
+        $rule = $this->getQuantityRule();
+        $enteredPackages = $this->getEnteredPackages();
+
+        if (null !== $enteredPackages) {
+            $this->formValues['quantity'] = $rule->inputValue($rule->quantityOfPackages($enteredPackages));
+        }
+
         $requested = CartQuantity::typed($this->formValues['quantity'] ?? 1);
 
         if ($remainingStock > 0 && null !== $requested && $requested > $remainingStock) {
-            $rule = $this->getQuantityRule();
-            $this->formValues['quantity'] = $rule->inputValue($rule->largestValidQuantityUpTo($remainingStock) ?? $remainingStock);
+            $packages = null === $enteredPackages ? null : $rule->largestPackagesUpTo($remainingStock);
+            $this->formValues['quantity'] = $rule->inputValue(null === $packages
+                ? $rule->largestValidQuantityUpTo($remainingStock) ?? $remainingStock
+                : $rule->quantityOfPackages($packages));
+        }
+
+        $typed = CartQuantity::typed($this->formValues['quantity'] ?? 1);
+        $held = (bool) ($this->formValues['append'] ?? true) ? $this->getCartQuantityForCurrentPse() : 0.0;
+        $judgedAlone = $this->judge($typed);
+        $judged = null === $typed ? null : $this->judge(round($held + $typed, 6));
+
+        if (null !== $judgedAlone && $judgedAlone['refused']) {
+            $this->suggestedQuantity = $this->suggestionFrom(QuantitySuggestion::suggestedBy($judgedAlone['decision']), 0.0);
         }
 
         $this->submitForm();
@@ -755,8 +800,13 @@ class Base
         } catch (InvalidCartException|NotEnoughStockException $exception) {
             $this->cartRefused = true;
             $this->cartRefusalReason = $exception instanceof InvalidCartException ? trim($exception->getMessage()) : '';
+            $this->suggestedQuantity = $this->suggestionFrom(QuantitySuggestion::ofRefusal($exception), $held);
 
             return;
+        }
+
+        if (null !== $judged && false === $judged['refused']) {
+            $this->quantityNotice = QuantitySuggestion::raisedBy($judged['decision']) ?? '';
         }
 
         $this->emit('addToCart', ['values' => $this->formValues]);
@@ -773,13 +823,73 @@ class Base
         }
     }
 
+    #[LiveAction]
+    public function addSuggestedQuantity(#[LiveArg] float $quantity): void
+    {
+        if ($quantity <= 0.0) {
+            return;
+        }
+
+        $this->formValues['quantity'] = $this->getQuantityRule()->inputValue($quantity);
+        $this->save();
+    }
+
+    /**
+     * @return array{decision: QuantityDecision, refused: bool}|null
+     */
+    private function judge(?float $requested): ?array
+    {
+        $saleElementId = (int) ($this->currentPse['id'] ?? 0);
+
+        if (null === $this->quantitySuggestion || null === $requested || $requested <= 0.0 || $saleElementId <= 0 || $this->isBundle) {
+            return null;
+        }
+
+        $saleElement = ProductSaleElementsQuery::create()->findPk($saleElementId);
+
+        if (null === $saleElement) {
+            return null;
+        }
+
+        return $this->quantitySuggestion->judge($requested, $saleElement);
+    }
+
+    private function suggestionFrom(?float $lineQuantity, float $held): ?float
+    {
+        if (null === $lineQuantity) {
+            return null;
+        }
+
+        $suggested = round($lineQuantity - $held, 6);
+
+        if ($suggested <= 0.0 || $suggested > $this->getRemainingStock()) {
+            return null;
+        }
+
+        if (!$this->entersPackages()) {
+            return $suggested;
+        }
+
+        $rule = $this->getQuantityRule();
+        $packages = $rule->largestPackagesUpTo($suggested);
+
+        return null === $packages ? null : $rule->quantityOfPackages($packages);
+    }
+
+    private function startingQuantity(): float
+    {
+        $rule = $this->getQuantityRule();
+
+        return $this->entersPackages() ? $rule->initialQuantity() : $rule->smallestQuantity();
+    }
+
     protected function instantiateForm(): FormInterface
     {
         return $this->formService->getFormByName(FrontForm::CART_ADD, [
             'product' => $this->productId,
             'product_sale_elements_id' => $this->currentPse['id'] ?? null,
             // The selector starts at the smallest quantity sold, the minimum rounded up to the step.
-            'quantity' => $this->getQuantityRule()->inputValue($this->getQuantityRule()->smallestQuantity()),
+            'quantity' => $this->getQuantityRule()->inputValue($this->startingQuantity()),
             'append' => 1,
             'newness' => 0,
         ]);
@@ -857,7 +967,7 @@ class Base
         $rule = $this->getQuantityRule();
 
         if ($rule != $previousRule) {
-            $this->formValues['quantity'] = $rule->inputValue($rule->smallestQuantity());
+            $this->formValues['quantity'] = $rule->inputValue($this->startingQuantity());
         }
     }
 
