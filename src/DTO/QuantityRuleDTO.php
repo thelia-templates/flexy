@@ -44,6 +44,7 @@ final readonly class QuantityRuleDTO
         public ?float $packagingQuantity = null,
         public ?string $packagingCode = null,
         public ?string $packagingLabel = null,
+        public float $held = 0.0,
     ) {
     }
 
@@ -95,17 +96,8 @@ final readonly class QuantityRuleDTO
 
     public function forAnAdditionTo(float $held): self
     {
-        $scaledHeld = (int) round($held * $this->scale());
-
-        if ($scaledHeld <= 0) {
-            return $this;
-        }
-
-        $step = $this->scaledStep();
-        $next = max($this->smallestScaledQuantity(), intdiv($scaledHeld, $step) * $step + $step);
-
         return new self(
-            minQuantity: $this->unscaled($next - $scaledHeld),
+            minQuantity: $this->minQuantity,
             step: $this->step,
             decimals: $this->decimals,
             unitQuantity: $this->unitQuantity,
@@ -115,6 +107,7 @@ final readonly class QuantityRuleDTO
             packagingQuantity: $this->packagingQuantity,
             packagingCode: $this->packagingCode,
             packagingLabel: $this->packagingLabel,
+            held: max(0.0, $held),
         );
     }
 
@@ -358,7 +351,12 @@ final readonly class QuantityRuleDTO
 
     private function capped(float $limit): float
     {
-        return null === $this->maxQuantity ? $limit : min($limit, $this->maxQuantity);
+        return null === $this->maxQuantity ? $limit : min($limit, $this->maxQuantity - $this->unscaled($this->scaledHeld()));
+    }
+
+    private function scaledHeld(): int
+    {
+        return max(0, (int) round($this->held * $this->scale()));
     }
 
     private function scaledPackaging(): ?int
@@ -377,7 +375,7 @@ final readonly class QuantityRuleDTO
         $packaging = $this->scaledPackaging();
         $step = $this->scaledStep();
 
-        return null === $packaging || 0 !== $step % $packaging ? null : $step;
+        return null === $packaging || 0 !== $step % $packaging || 0 !== $this->scaledHeld() % $step ? null : $step;
     }
 
     private function scaledStep(): int
@@ -389,8 +387,9 @@ final readonly class QuantityRuleDTO
     {
         $step = $this->scaledStep();
         $minimum = max(1, (int) round($this->minQuantity * $this->scale()));
+        $held = $this->scaledHeld();
 
-        return intdiv($minimum + $step - 1, $step) * $step;
+        return max(intdiv($minimum + $step - 1, $step) * $step, intdiv($held, $step) * $step + $step) - $held;
     }
 
     /**

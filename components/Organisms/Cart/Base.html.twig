@@ -4,6 +4,7 @@
        raw, and the reason and the title are not the theme's: escaped here. A refusal tied to a
        line is told above that line, where the shopper is looking; the others above the cart. #}
     {% set refusalAlert = null %}
+    {% set refusalIndex = this.lineIndexOf(this.refusalItemId) %}
     {% if this.refusal %}
         {% set refusalAlert %}
             {% set refusalMessages = {
@@ -12,24 +13,24 @@
                 restore: 'The product you removed could not be put back in your cart.'|trans,
             } %}
             {% set refusalText = refusalMessages[this.refusal] ~ (this.refusalReason ? ' ' ~ this.refusalReason : '') %}
-            {% set refusedRule = this.refusalIndex is not null and this.items[this.refusalIndex] is defined ? this.items[this.refusalIndex].rule : null %}
+            {% set refusedRule = refusalIndex is not null ? this.items[refusalIndex].rule : null %}
             {% set suggestion = refusedRule and this.refusalSuggestion is not null ? this.refusalSuggestion : null %}
             <twig:Molecules:SnackBar:Base
                 variant="error"
                 withIcon
                 role="alert"
-                class="{{ this.refusalIndex is not null and this.items[this.refusalIndex] is defined ? '' : 'mb-6' }}"
+                class="{{ refusalIndex is not null ? '' : 'mb-6' }}"
                 text="{{ refusalText|escape('html') }}"
                 button="{{ suggestion is not null ? 'Change to %quantity%'|trans({'%quantity%': suggestion|format_quantity(refusedRule.decimals, refusedRule.unitCode)}) : null }}"
                 button:type="button"
                 button:data-action="live#action"
                 button:data-live-action-param="applySuggestion"
-                button:data-live-index-param="{{ this.refusalIndex }}"
+                button:data-live-index-param="{{ refusalIndex }}"
                 button:data-live-quantity-param="{{ suggestion is not null ? refusedRule.inputValue(suggestion) : '' }}"
             />
         {% endset %}
     {% endif %}
-    {% set refusedLineIndex = refusalAlert and this.refusalIndex is not null and this.items[this.refusalIndex] is defined ? this.refusalIndex : null %}
+    {% set refusedLineIndex = refusalAlert ? refusalIndex : null %}
     {% if refusalAlert and refusedLineIndex is null %}
         {{ refusalAlert }}
     {% endif %}
@@ -88,14 +89,15 @@
                 {% if index is same as(refusedLineIndex) %}
                     {{ refusalAlert }}
                 {% endif %}
-                {% if this.adjustment and index is same as(this.adjustment.index) %}
-                    <twig:Molecules:SnackBar:Base
-                        variant="informative"
-                        withIcon
-                        role="status"
-                        text="{{ 'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.'|trans({'%product%': this.adjustment.product, '%quantity%': this.adjustment.quantity, '%requested%': this.adjustment.requested})|escape('html') }}"
-                    />
-                {% endif %}
+                <div role="status" class="empty:absolute" id="cart-line-status-{{ item.id }}">
+                    {%- if this.adjustment and item.id is same as(this.adjustment.id) -%}
+                        <twig:Molecules:SnackBar:Base
+                            variant="informative"
+                            withIcon
+                            text="{{ 'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.'|trans({'%product%': this.adjustment.product, '%quantity%': this.adjustment.quantity, '%requested%': this.adjustment.requested})|escape('html') }}"
+                        />
+                    {%- endif -%}
+                </div>
                 <twig:Organisms:CartItem:Base :cartItem="item" :index="index" :key="item.id" />
             {% endfor %}
         </div>

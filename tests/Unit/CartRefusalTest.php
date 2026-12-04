@@ -93,6 +93,17 @@ final class CartRefusalTest extends TestCase
         self::assertSame([], $responder->getEventsToEmit());
     }
 
+    public function testARefusalThatIsNotAboutTheQuantityOffersNoOtherQuantity(): void
+    {
+        $component = $this->component(new InvalidCartException('This bundle cannot be ordered'), new LiveResponder());
+        $component->items[0]->quantityRule = ['maxQuantity' => 12];
+
+        $component->plus(0, 30.0);
+
+        self::assertSame('quantity', $component->refusal);
+        self::assertNull($component->refusalSuggestion);
+    }
+
     public function testAModuleRefusalWithoutAReasonFallsBackToTheGenericSentence(): void
     {
         $component = $this->component(new InvalidCartException(''), new LiveResponder());

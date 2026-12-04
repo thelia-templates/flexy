@@ -110,16 +110,17 @@ final class CartQuantitySuggestionTest extends IntegrationTestCase
     {
         $product = $this->productSoldBy(new QuantityConstraints(minQuantity: 24.0, step: 6.0), 100);
         $component = $this->cartOf(null, $product, 24.0);
+        $mode = ConfigQuery::read(QuantityRuleMode::CONFIG_KEY, QuantityRuleMode::Refuse->value);
         ConfigQuery::write(QuantityRuleMode::CONFIG_KEY, QuantityRuleMode::RoundUp->value);
 
         try {
             $component->plus(0, 25.0);
         } finally {
-            ConfigQuery::write(QuantityRuleMode::CONFIG_KEY, QuantityRuleMode::Refuse->value);
+            ConfigQuery::write(QuantityRuleMode::CONFIG_KEY, $mode);
         }
 
         self::assertNull($component->refusal);
-        self::assertSame(['index' => 0, 'product' => $component->items[0]->title, 'requested' => '25', 'quantity' => '30'], $component->adjustment);
+        self::assertSame(['id' => $component->items[0]->id, 'product' => $component->items[0]->title, 'requested' => '25', 'quantity' => '30'], $component->adjustment);
     }
 
     public function testTheRefusalOfALineIsToldAboveThatLine(): void
@@ -141,6 +142,7 @@ final class CartQuantitySuggestionTest extends IntegrationTestCase
 
         $component->applySuggestion($refused, 7.0);
         self::assertSame('quantity', $component->refusal);
+        self::assertSame($component->items[$refused]->id, $component->refusalItemId);
 
         $twig = static::getContainer()->get('twig');
         \assert($twig instanceof Environment);
@@ -149,7 +151,7 @@ final class CartQuantitySuggestionTest extends IntegrationTestCase
             'refusal' => $component->refusal,
             'refusalProduct' => $component->refusalProduct,
             'refusalSuggestion' => $component->refusalSuggestion,
-            'refusalIndex' => $component->refusalIndex,
+            'refusalItemId' => $component->refusalItemId,
         ]]);
 
         $alert = strpos($html, 'SnackBar--error');
@@ -159,6 +161,39 @@ final class CartQuantitySuggestionTest extends IntegrationTestCase
         self::assertNotFalse($secondLine);
         self::assertGreaterThan($firstLine, $alert, 'the alert is not above the cart');
         self::assertLessThan($secondLine, $alert, 'the alert is above the line refused');
+    }
+
+    public function testTheQuantityTheCartSetIsToldAboveItsLineAndToScreenReaders(): void
+    {
+        $factory = $this->createFixtureFactory();
+        $first = $this->productSoldBy(new QuantityConstraints(), 100);
+        $second = $factory->product($factory->category(), $factory->taxRule(), $factory->currency(), ['baseQuantity' => 100, 'basePrice' => 10.0, 'title' => 'Mallet <b>heavy</b>']);
+        $cart = $factory->cart(null);
+        $factory->cartItem($cart, $first, null, ['quantity' => 1.0]);
+        $adjusted = $factory->cartItem($cart, $second, null, ['quantity' => 30.0]);
+        $this->putInSession($cart);
+
+        $twig = static::getContainer()->get('twig');
+        \assert($twig instanceof Environment);
+        $twig->addGlobal('lang_code', 'en');
+        $html = $twig->createTemplate("{{ component('Organisms:Cart:Base', props) }}")->render(['props' => [
+            'adjustment' => ['id' => $adjusted->getId(), 'product' => 'Mallet <b>heavy</b>', 'requested' => '25', 'quantity' => '30'],
+        ]]);
+
+        $region = strpos($html, 'id="cart-line-status-'.$adjusted->getId().'"');
+        $notice = strpos($html, 'was set to 30 instead of 25');
+        $firstLine = strpos($html, 'class="CartItem ');
+        $secondLine = false === $firstLine ? false : strpos($html, 'class="CartItem ', $firstLine + 1);
+        self::assertNotFalse($region);
+        self::assertNotFalse($notice);
+        self::assertNotFalse($secondLine);
+        self::assertGreaterThan($firstLine, $notice, 'the notice is not above the cart');
+        self::assertLessThan($secondLine, $notice, 'the notice is above the line the cart set');
+        self::assertGreaterThan($region, $notice, 'the notice is told inside the region of its line');
+        self::assertStringContainsString('role="status"', substr($html, $region - 40, 80));
+        self::assertStringContainsString('Mallet &lt;b&gt;heavy&lt;/b&gt;', $html);
+        self::assertStringNotContainsString('Mallet <b>heavy</b>', $html);
+        self::assertSame(2, substr_count($html, 'role="status" class="empty:absolute" id="cart-line-status-'), 'every line keeps its region, empty at rest');
     }
 
     private function productSoldBy(QuantityConstraints $constraints, int $stock): Product

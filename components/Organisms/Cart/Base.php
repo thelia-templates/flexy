@@ -37,6 +37,7 @@ use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\DTO\CartItemAddDTO;
 use Thelia\Domain\Cart\DTO\CartItemDeleteDTO;
 use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
+use Thelia\Domain\Cart\Exception\CartQuantityRefusedException;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
 use Thelia\Domain\Catalog\Bundle\BundleComposition;
@@ -110,9 +111,9 @@ class Base
 
     public ?float $refusalSuggestion = null;
 
-    public ?int $refusalIndex = null;
+    public ?int $refusalItemId = null;
 
-    /** @var array{index: int, product: string, requested: string, quantity: string}|null */
+    /** @var array{id: int, product: string, requested: string, quantity: string}|null */
     public ?array $adjustment = null;
 
     public function __construct(
@@ -442,6 +443,17 @@ class Base
      * line it likes. The core refuses the write too; this guard puts the refusal where the
      * action is read.
      */
+    public function lineIndexOf(?int $cartItemId): ?int
+    {
+        foreach ($this->items as $index => $item) {
+            if (null !== $cartItemId && $item->id === $cartItemId) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
     private function findCartItemByIndex(int $index): ?CartItemDto
     {
         $cartItem = $this->items[$index] ?? null;
@@ -570,29 +582,29 @@ class Base
         } catch (InvalidCartException|NotEnoughStockException $exception) {
             $this->recordRefusal('quantity', $exception);
             $this->refusalProduct = $cartItem->title;
-            $this->refusalSuggestion = $this->suggestionFor($cartItem, $quantity, QuantitySuggestion::ofRefusal($exception));
-            $index = array_search($cartItem, $this->items, true);
-            $this->refusalIndex = false === $index ? null : (int) $index;
+            $this->refusalSuggestion = $this->suggestionFor($cartItem, $quantity, $exception);
+            $this->refusalItemId = $cartItem->id;
 
             return;
         }
 
         $stored = (float) $line->getQuantity();
-        $index = array_search($cartItem, $this->items, true);
 
-        if (!QuantityScale::isTheSameQuantity($stored, $quantity) && false !== $index) {
+        if (!QuantityScale::isTheSameQuantity($stored, $quantity)) {
             $rule = $cartItem->rule();
-            $this->adjustment = ['index' => (int) $index, 'product' => $cartItem->title, 'requested' => $rule->inputValue($quantity), 'quantity' => $rule->inputValue($stored)];
+            $this->adjustment = ['id' => $cartItem->id, 'product' => $cartItem->title, 'requested' => $rule->inputValue($quantity), 'quantity' => $rule->inputValue($stored)];
         }
 
         $this->emit(CheckoutEvents::UPDATE_ITEM_QUANTITY_EVENT);
         $this->dispatchQuantityChange($cartItem->productSaleElementsId, $stored - $cartItem->quantity);
     }
 
-    private function suggestionFor(CartItemDto $cartItem, float $requested, ?float $suggested): ?float
+    private function suggestionFor(CartItemDto $cartItem, float $requested, InvalidCartException|NotEnoughStockException $refusal): ?float
     {
         $rule = $cartItem->rule();
-        $suggested ??= $requested > $cartItem->quantity
+        $suggested = QuantitySuggestion::ofRefusal($refusal);
+        $refusedForItsQuantity = $refusal instanceof NotEnoughStockException || (class_exists(CartQuantityRefusedException::class) && $refusal instanceof CartQuantityRefusedException);
+        $suggested ??= $refusedForItsQuantity && $requested > $cartItem->quantity
             ? ($cartItem->stockManaged ? $rule->largestValidQuantityUpTo($cartItem->stock) : $rule->largestQuantity())
             : null;
 

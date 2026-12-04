@@ -393,13 +393,14 @@ class Base
     public function getRemainingStock(): int|float
     {
         $available = $this->availableQuantity();
-        $maximum = $this->getQuantityRule()->largestQuantity();
+        $rule = $this->getQuantityRule();
+        $maximum = $rule->hasMaximum() ? $rule->largestQuantity() ?? 0.0 : null;
 
         if (null === $available && null === $maximum) {
             return \PHP_INT_MAX;
         }
 
-        $remaining = min($available ?? \PHP_INT_MAX, $maximum ?? \PHP_INT_MAX) - $this->getCartQuantityForCurrentPse();
+        $remaining = min(null === $available ? \PHP_INT_MAX : $available - $this->getCartQuantityForCurrentPse(), $maximum ?? \PHP_INT_MAX);
 
         // A quantity sold by the unit leaves a whole number, unless stock left holds a fraction of one.
         if (0 === $this->getQuantityRule()->decimals && floor($remaining) === (float) $remaining) {
@@ -444,7 +445,7 @@ class Base
      */
     public function isOrderMaximumReached(): bool
     {
-        $maximum = $this->getQuantityRule()->largestQuantity();
+        $maximum = QuantityRuleDTO::fromArray($this->currentPse ?? [])->largestQuantity();
 
         if (null === $maximum || !$this->isMaxQuantityReached()) {
             return false;
@@ -766,7 +767,7 @@ class Base
         }
 
         $typed = CartQuantity::typed($this->formValues['quantity'] ?? 1);
-        $held = (bool) ($this->formValues['append'] ?? true) ? $this->getCartQuantityForCurrentPse() : 0.0;
+        $held = (bool) ($this->formValues['append'] ?? true) ? $this->quantityOnTheLine() : 0.0;
         $judgedAlone = $this->judge($typed);
         $judged = null === $typed ? null : $this->judge(round($held + $typed, 6));
 
@@ -920,7 +921,7 @@ class Base
     {
         $rule = QuantityRuleDTO::fromArray($this->currentPse ?? []);
 
-        return (bool) ($this->formValues['append'] ?? true) ? $rule->forAnAdditionTo($this->getCartQuantityForCurrentPse()) : $rule;
+        return (bool) ($this->formValues['append'] ?? true) ? $rule->forAnAdditionTo($this->quantityOnTheLine()) : $rule;
     }
 
     /**
@@ -1027,6 +1028,30 @@ class Base
         }
 
         return $quantities;
+    }
+
+    private function quantityOnTheLine(): float
+    {
+        if ($this->currentPse === null) {
+            return 0.0;
+        }
+
+        $cart = $this->cartFacade->getCartFromSession();
+
+        if ($cart === null) {
+            return 0.0;
+        }
+
+        $pseId = (int) $this->currentPse['id'];
+        $composition = $this->isBundle ? $this->composeBundle()['composition']?->toCanonicalJson() : null;
+
+        foreach ($cart->getCartItems() as $cartItem) {
+            if ($cartItem->getProductSaleElementsId() === $pseId && 0 === (int) $cartItem->getIsOffered() && $cartItem->getBundleComposition() === $composition) {
+                return (float) $cartItem->getQuantity();
+            }
+        }
+
+        return 0.0;
     }
 
     private function getCartQuantityForCurrentPse(): float

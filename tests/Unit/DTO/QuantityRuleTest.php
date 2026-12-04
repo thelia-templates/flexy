@@ -198,6 +198,8 @@ final class QuantityRuleTest extends TestCase
         self::assertTrue($bySix->hasPackaging());
         self::assertFalse($bySix->entersPackages(), '6 and 18 are sold: they are no whole number of cartons');
         self::assertSame(6.0, $bySix->initialQuantity());
+        self::assertSame(1, $bySix->packagesIn(12));
+        self::assertNull($bySix->packagesIn(18), 'eighteen is a carton and a half');
         self::assertFalse($byThePiece->entersPackages());
     }
 
@@ -239,6 +241,27 @@ final class QuantityRuleTest extends TestCase
         self::assertSame(6.0, $rule->forAnAdditionTo(24.0)->smallestQuantity());
         self::assertSame([6.0, 12.0, 18.0], $rule->forAnAdditionTo(30.0)->validQuantitiesUpTo(18.0));
         self::assertSame(18.0, $rule->forAnAdditionTo(6.0)->smallestQuantity(), 'six held of a minimum of 24 needs 18 more');
+        self::assertSame(18.0, $rule->forAnAdditionTo(30.0)->largestQuantity(), 'thirty held of a maximum of 48 leave 18');
+        self::assertNull($rule->forAnAdditionTo(48.0)->largestQuantity());
+    }
+
+    public function testALineOffTheStepIsOfferedWhatBringsItBackToAQuantitySold(): void
+    {
+        $rule = QuantityRuleDTO::fromArray(['minQuantity' => 6, 'quantityStep' => 6, 'maxQuantity' => 48]);
+        $addition = $rule->forAnAdditionTo(7.0);
+
+        self::assertSame(5.0, $addition->smallestQuantity());
+        self::assertSame([5.0, 11.0, 17.0], $addition->validQuantitiesUpTo(\PHP_INT_MAX, 3));
+        self::assertSame(41.0, $addition->largestQuantity(), 'seven held of a maximum of 48 leave 41');
+        self::assertSame(0.25, QuantityRuleDTO::fromArray(['minQuantity' => 0.5, 'quantityStep' => 0.5, 'quantityDecimals' => 2])->forAnAdditionTo(1.25)->smallestQuantity());
+    }
+
+    public function testCartonsAreTypedOnlyOnALineThatHoldsWholeSteps(): void
+    {
+        $rule = QuantityRuleDTO::fromArray(['quantityStep' => 12, 'packagingQuantity' => 12]);
+
+        self::assertTrue($rule->forAnAdditionTo(24.0)->entersPackages());
+        self::assertFalse($rule->forAnAdditionTo(7.0)->entersPackages(), 'five pieces bring seven to a carton: no whole carton');
     }
 
     public function testThePackagingTravelsThroughTheLivePropArray(): void
