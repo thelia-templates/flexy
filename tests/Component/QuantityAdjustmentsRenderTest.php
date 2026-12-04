@@ -47,6 +47,24 @@ final class QuantityAdjustmentsRenderTest extends KernelTestCase
         self::assertSame('', trim($this->render()), 'told once');
     }
 
+    public function testSeveralAdjustedLinesAreToldInOneListNamingEachLine(): void
+    {
+        $session = new Session(new MockArraySessionStorage());
+        $session->getFlashBag()->add(QuantityAdjustedFlashListener::FLASH_KEY, ['product' => 'Nigel (Rose)', 'message' => 'Brought down to 6.']);
+        $session->getFlashBag()->add(QuantityAdjustedFlashListener::FLASH_KEY, ['product' => 'Nigel <b>Blue</b>', 'message' => 'Brought down to 6.']);
+        $request = new Request();
+        $request->setSession($session);
+        $requests = self::getContainer()->get('request_stack');
+        \assert($requests instanceof RequestStack);
+        $requests->push($request);
+
+        $status = (new Crawler($this->render()))->filter('[role="status"]');
+
+        self::assertCount(1, $status, 'one status for all the lines');
+        self::assertSame(['Nigel (Rose)', 'Nigel <b>Blue</b>'], $status->filter('li strong')->each(static fn (Crawler $name): string => $name->text()));
+        self::assertCount(0, $status->filter('b'));
+    }
+
     public function testAPageFetchedAheadOfAClickLeavesTheMessageForThePageThatIsOpened(): void
     {
         $session = new Session(new MockArraySessionStorage());

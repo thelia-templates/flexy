@@ -314,6 +314,7 @@ Choose a delivery method: Versandart wählen
 In case we need to contact you about your order: Falls wir Sie zu Ihrer Bestellung kontaktieren müssen
 Out of stock: Nicht auf Lager
 You already have the maximum available quantity of this product in your cart: Sie haben bereits die maximal verfügbare Menge dieses Produkts in Ihrem Warenkorb
+You already have the largest quantity of this product one may order in your cart: Sie haben bereits die größte bestellbare Menge dieses Produkts in Ihrem Warenkorb
 Remember to check your spam, then try to: Bitte prüfen Sie Ihren Spam-Ordner und versuchen Sie dann,
 resend the e-mail: die E-Mail erneut zu senden
 Payment: Zahlung
@@ -666,6 +667,7 @@ Pre-order: Vorbestellung
 "%count% second|%count% seconds": "%count% Sekunde|%count% Sekunden"
 "%count% minute|%count% minutes": "%count% Minute|%count% Minuten"
 'The quantity of %product% in your cart was adjusted.': 'Die Menge von %product% in Ihrem Warenkorb wurde angepasst.'
+"Some quantities of your cart were adjusted to the rules of their product:": "Einige Mengen in Ihrem Warenkorb wurden an die Regeln ihres Produkts angepasst:"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: nur noch %count% auf Lager.'
 Not enough stock for the smallest quantity this product is sold in: Der Bestand reicht für die kleinste Verkaufsmenge dieses Produkts nicht aus

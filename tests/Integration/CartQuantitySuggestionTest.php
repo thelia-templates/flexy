@@ -28,6 +28,7 @@ use Thelia\Model\QuantityRule as QuantityRuleModel;
 use Thelia\Model\QuantityRuleAssignment;
 use Thelia\Model\QuantityRuleItem;
 use Thelia\Test\IntegrationTestCase;
+use Twig\Environment;
 
 /**
  * A line of the cart is bound by the rule of the customer the cart belongs to, and the quantity the cart page offers after a
@@ -77,6 +78,45 @@ final class CartQuantitySuggestionTest extends IntegrationTestCase
 
         self::assertSame('quantity', $component->refusal);
         self::assertSame(10.0, $component->refusalSuggestion);
+    }
+
+    public function testTheRefusalOfALineIsToldAboveThatLine(): void
+    {
+        $first = $this->productSoldBy(new QuantityConstraints(), 100);
+        $second = $this->productSoldBy(new QuantityConstraints(step: 6.0), 100);
+        $factory = $this->createFixtureFactory();
+        $cart = $factory->cart(null);
+        $factory->cartItem($cart, $first, null, ['quantity' => 1.0]);
+        $factory->cartItem($cart, $second, null, ['quantity' => 6.0]);
+        $this->putInSession($cart);
+
+        $components = static::getContainer()->get('ux.twig_component.component_factory');
+        \assert($components instanceof ComponentFactory);
+        $component = $components->create('Organisms:Cart:Base', [])->getComponent();
+        \assert($component instanceof Cart);
+        $refused = array_search($this->saleElementOf($second)->getId(), array_map(static fn ($line): int => $line->productSaleElementsId, $component->items), true);
+        self::assertSame(1, $refused);
+
+        $component->applySuggestion($refused, 7.0);
+        self::assertSame('quantity', $component->refusal);
+
+        $twig = static::getContainer()->get('twig');
+        \assert($twig instanceof Environment);
+        $twig->addGlobal('lang_code', 'en');
+        $html = $twig->createTemplate("{{ component('Organisms:Cart:Base', props) }}")->render(['props' => [
+            'refusal' => $component->refusal,
+            'refusalProduct' => $component->refusalProduct,
+            'refusalSuggestion' => $component->refusalSuggestion,
+            'refusalIndex' => $component->refusalIndex,
+        ]]);
+
+        $alert = strpos($html, 'SnackBar--error');
+        $firstLine = strpos($html, 'class="CartItem ');
+        $secondLine = false === $firstLine ? false : strpos($html, 'class="CartItem ', $firstLine + 1);
+        self::assertNotFalse($alert);
+        self::assertNotFalse($secondLine);
+        self::assertGreaterThan($firstLine, $alert, 'the alert is not above the cart');
+        self::assertLessThan($secondLine, $alert, 'the alert is above the line refused');
     }
 
     private function productSoldBy(QuantityConstraints $constraints, int $stock): Product

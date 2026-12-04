@@ -236,6 +236,7 @@ Pre-order: Preordine
 "%count% second|%count% seconds": "%count% secondo|%count% secondi"
 "%count% minute|%count% minutes": "%count% minuto|%count% minuti"
 'The quantity of %product% in your cart was adjusted.': 'La quantità di %product% nel carrello è stata adeguata.'
+"Some quantities of your cart were adjusted to the rules of their product:": "Alcune quantità del carrello sono state adeguate alle regole del loro prodotto:"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: ne restano solo %count% in magazzino.'
 Not enough stock for the smallest quantity this product is sold in: Scorte insufficienti per la quantità minima di vendita di questo prodotto

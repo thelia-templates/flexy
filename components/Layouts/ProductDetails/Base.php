@@ -439,6 +439,23 @@ class Base
     }
 
     /**
+     * With isMaxQuantityReached(): the limit met is the largest quantity the rules let one order,
+     * not the stock, which would allow more.
+     */
+    public function isOrderMaximumReached(): bool
+    {
+        $maximum = $this->getQuantityRule()->largestQuantity();
+
+        if (null === $maximum || !$this->isMaxQuantityReached()) {
+            return false;
+        }
+
+        $available = $this->availableQuantity();
+
+        return null === $available || $maximum <= $available;
+    }
+
+    /**
      * The stock cannot fill even the smallest quantity sold while nothing of the sale element is
      * in the cart yet: a shortage, which is not the maximum "already in the cart".
      */

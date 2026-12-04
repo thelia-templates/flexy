@@ -315,6 +315,7 @@ Choose a delivery method: Choose a delivery method
 In case we need to contact you about your order: In case we need to contact you about your order
 Out of stock: Out of stock
 You already have the maximum available quantity of this product in your cart: You already have the maximum available quantity of this product in your cart
+You already have the largest quantity of this product one may order in your cart: You already have the largest quantity of this product one may order in your cart
 Remember to check your spam, then try to: Remember to check your spam, then try to
 resend the e-mail: resend the e-mail
 Payment: Payment
@@ -702,6 +703,7 @@ Pre-order: Pre-order
 "%count% second|%count% seconds": "%count% second|%count% seconds"
 "%count% minute|%count% minutes": "%count% minute|%count% minutes"
 'The quantity of %product% in your cart was adjusted.': 'The quantity of %product% in your cart was adjusted.'
+"Some quantities of your cart were adjusted to the rules of their product:": "Some quantities of your cart were adjusted to the rules of their product:"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: only %count% left in stock.'
 Not enough stock for the smallest quantity this product is sold in: Not enough stock for the smallest quantity this product is sold in
