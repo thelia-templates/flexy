@@ -34,6 +34,12 @@
 
     {{ theme_hook('category.top', {category: category}) }}
 
+    {# Rendered here and printed below the heading: the heading shows the total the listing found,
+       instead of counting the category a second time. #}
+    {% if not childCategories|length %}
+        {% set listing %}<twig:Layouts:ProductListing:Base :categoryId="categoryId" />{% endset %}
+    {% endif %}
+
     <twig:Layouts:Subheader:Category
         title="{{ SEOnePageH1()|default(null) ?: attr('category', 'title') }}"
         description="{{ attr('category', 'chapo') }}"
@@ -41,7 +47,7 @@
         :breadcrumb="breadcrumb"
         container="{{ childCategories|length ? 'large' : 'double-2' }}"
         filtersId="{{ childCategories|length ? null : 'product-listing' }}"
-        :productCount="childCategories|length ? null : loopCount('product', {category: categoryId, visible: 1})"
+        :productCount="childCategories|length ? null : productListingTotal()"
     />
 
     {% if childCategories|length %}
@@ -60,7 +66,7 @@
             </ul>
         </div>
     {% else %}
-        <twig:Layouts:ProductListing:Base :categoryId="categoryId" />
+        {{ listing }}
     {% endif %}
 
     {% if hasEditorialContent %}
