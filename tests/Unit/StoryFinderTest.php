@@ -22,6 +22,7 @@ use FlexyBundle\Toolkit\StoryFinder;
 use FlexyBundle\Toolkit\StoryProviderInterface;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Finder\Finder;
 
 /**
  * A child template overrides a story by shipping it under the same path as its parent: the
@@ -129,6 +130,24 @@ final class StoryFinderTest extends TestCase
         $categories = array_keys($this->finderFor(self::PARENT_TEMPLATE)->groupedComponents());
 
         self::assertSame(['Forms', 'Layouts'], \array_slice($categories, -2));
+    }
+
+    /**
+     * A child's registry can give a story a status but not take one back: a status Flexy set on a
+     * component would follow every project built on it. Only the two documentation pages carry one.
+     */
+    public function testFlexySetsNoStatusOnAComponent(): void
+    {
+        // Read off the story files rather than the listing, which drops a hidden story.
+        $stories = (new Finder())->files()->name(StoryFinder::STORY_FILE)->in(FrontTemplateChain::ownDirectory().DS.'components');
+
+        self::assertTrue($stories->hasResults());
+
+        foreach ($stories as $story) {
+            $path = $story->getRelativePath();
+
+            self::assertNull(ComponentStatus::of($path), \sprintf('Flexy sets a status on the story "%s": a project sets it in its own %s.', $path, StoryFinder::STATUS_FILE));
+        }
     }
 
     public function testAChildDeclaresWhereItsStoriesAndThoseOfFlexyStand(): void

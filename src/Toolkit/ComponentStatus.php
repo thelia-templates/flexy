@@ -56,38 +56,6 @@ final class ComponentStatus
             // Components that will never be integrated, and whose story is dropped:
             // 'Organisms/Example' => self::HIDDEN,
 
-            // The mention beside every price (with or without the taxes), and the components whose
-            // price follows the customer group of the buyer.
-            'Atoms/TaxMention' => self::READY,
-            'Organisms/ProductCard' => self::READY,
-            'Fields/RangeSlider' => self::READY,
-            'Organisms/Summary' => self::READY,
-            'Organisms/QuickOrderTable' => self::READY,
-            'Organisms/DeliveryMode' => self::READY,
-            'Organisms/CartButton' => self::READY,
-            // The lines of a placed order, read in the display frozen on it: they pass it to the card of each line.
-            'Layouts/OrderProducts' => self::READY,
-            'Layouts/AccountCompanyTabs' => self::READY,
-            'Layouts/AccountCompanyBuyers' => self::READY,
-            'Forms/OrderReturn' => self::READY,
-
-            // The gift block of the checkout, shipped with the core feature it renders.
-            'Organisms/GiftWrapping' => self::READY,
-
-            // The offer of the country the shop detected, shipped with the core feature it renders.
-            'Molecules/CountrySuggestion' => self::READY,
-
-            // The day and slot of a carrier that offers delivery dates, shipped with the core
-            // feature it renders.
-            'Organisms/DeliveryDatePicker' => self::READY,
-
-            // The card of a return, shared by the returns of an order and the list of every return.
-            'Organisms/OrderReturnCard' => self::READY,
-
-            // The lines of the cart brought back to how their product is sold, shipped with the
-            // core feature that adjusts them.
-            'Organisms/QuantityAdjustments' => self::READY,
-
             // The guide waits on the one thing the theme cannot do for a project: being read,
             // then removed. Deleting `components/Toolkit/getting-started.html.twig` retires the
             // page; remove this arm and its SECTIONS entry by hand — nothing here does it for you.
@@ -97,29 +65,9 @@ final class ComponentStatus
             // only described. `welcome` is meant to be rewritten by the project, not deleted.
             // Keys: a component is keyed by its directory (`Molecules/Button`), a toolkit page by
             // its file without extension (`Toolkit/welcome`).
+            // No component goes here: a child cannot take a status of this list back, so one set
+            // on a component would follow every project built on the theme.
             'Toolkit/welcome' => self::READY,
-
-            'Organisms/VideoPlayer' => self::READY,
-
-            // The product bundles: the composition of a bundle on its sheet, the list of its components
-            // under its line in the cart and on an order, and the price block they share — each shipped with
-            // the core feature it renders.
-            'Organisms/BundleComposition' => self::READY,
-            'Molecules/BundleIncluded' => self::READY,
-            'Molecules/Price' => self::READY,
-
-            // What a buyer is told about a price: the price and its tiers, an invitation to sign in,
-            // a request for a price, an item that is not on sale to them. Shipped with the core feature it renders.
-            'Molecules/PriceBlock' => self::READY,
-
-            // The choice of a subscription plan on the product sheet, shipped with the core feature it renders.
-            'Organisms/SubscriptionPlanChooser' => self::READY,
-
-            // Stories handled on our side and open to review:
-            'Organisms/OrderNotes' => self::READY,
-            // Waiting for the design of the lines of a parcel: listed as quantity and title
-            // until the mockup says whether they get the full product card.
-            'Organisms/Shipment' => self::WAITING,
 
             default => null,
         };

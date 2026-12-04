@@ -28,6 +28,7 @@ Choose this relay point: Choose this relay point
 Estimated delivery on: Estimated delivery on
 Close: Close
 Currency: Currency
+Language: Language
 Open: Open
 currently: currently
 Opening hours: Opening hours
@@ -391,6 +392,8 @@ only_one_left_in_stock: '%title%: only one left in stock.'
 Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.: Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.
 Breadcrumb: Breadcrumb
 Pagination: Pagination
+Previous page: Previous page
+Next page: Next page
 On this page: On this page
 See more: See more
 Show/hide password: Show/hide password
@@ -509,6 +512,16 @@ Accept the required terms to continue.: Accept the required terms to continue.
 Accept the privacy policy to continue.: Accept the privacy policy to continue.
 This form contains %count% errors.: This form contains %count% errors.
 This form contains one error.: This form contains one error.
+
+# Password reset
+This link cannot be used any more. Links expire shortly after they are sent, and can only be used once.: This link cannot be used any more. Links expire shortly after they are sent, and can only be used once.
+Ask for a new one and follow the link in the e-mail you receive.: Ask for a new one and follow the link in the e-mail you receive.
+Ask for a new link: Ask for a new link
+Choose the password you will use from now on.: Choose the password you will use from now on.
+Confirm your new password: Confirm your new password
+Your new password: Your new password
+Your new password again: Your new password again
+Reset password: Reset password
 
 # Tag close button (components/Molecules/Tag/Base.html.twig)
 Remove: Remove

@@ -28,6 +28,7 @@ Choose this relay point: Choisir ce point relais
 Estimated delivery on: Livraison estimée le
 Close: Fermer
 Currency: Devise
+Language: Langue
 Open: Ouvrir
 currently: actuellement
 Opening hours: Horaires d'ouverture
@@ -391,6 +392,8 @@ only_one_left_in_stock: "%title% : il n'en reste qu'un en stock."
 Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.: Certains produits de votre panier ne sont plus disponibles dans la quantité demandée. Merci d'ajuster les quantités avant de commander.
 Breadcrumb: Fil d'Ariane
 Pagination: Pagination
+Previous page: Page précédente
+Next page: Page suivante
 On this page: Sur cette page
 See more: Voir plus
 Show/hide password: Afficher ou masquer le mot de passe
@@ -518,6 +521,7 @@ Choose the password you will use from now on.: Choisissez le mot de passe que vo
 Confirm your new password: Confirmez votre nouveau mot de passe
 Your new password: Votre nouveau mot de passe
 Your new password again: Répétez votre nouveau mot de passe
+Reset password: Réinitialiser le mot de passe
 
 # Tag close button (components/Molecules/Tag/Base.html.twig)
 Remove: Retirer
