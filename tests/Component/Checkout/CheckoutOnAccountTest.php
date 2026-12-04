@@ -210,6 +210,70 @@ final class CheckoutOnAccountTest extends WebIntegrationTestCase
         self::assertSame(1, substr_count($this->squash($crawler->text()), 'Payment on account is not available for this order'));
     }
 
+    public function testAnOrderThatNoLongerFitsTheLimitAtTheValidationSendsTheBuyerBackWithOneReason(): void
+    {
+        $cart = $this->readyCart('4321.00', '100.00', paymentOnAccount: true);
+        $customer = $cart->getCustomer() ?? self::fail('No customer.');
+
+        // The cart fitted when the payment step judged it: another order of the buyer then used the credit up.
+        $this->countAnOrderInTheOutstanding($customer, '4300.00');
+
+        $this->client->request('GET', '/checkout/pay');
+
+        self::assertResponseRedirects('/checkout/payment');
+        self::assertSame(0, OrderQuery::create()->filterByCartId($cart->getId())->count(), 'The order is refused, not placed.');
+        self::assertNull($this->reread($cart)->getPaymentModuleId(), 'The module that was refused is not left on the cart.');
+
+        $this->assertTheBuyerIsToldTheCreditReasonOnly($this->client->followRedirect());
+    }
+
+    public function testAnOrderThatNoLongerFitsTheLimitWhileItIsPlacedSendsTheBuyerBackWithOneReason(): void
+    {
+        $cart = $this->readyCart('4321.00', '100.00', paymentOnAccount: true);
+        $customer = $cart->getCustomer() ?? self::fail('No customer.');
+
+        // Another order of the buyer is counted in the outstanding after the checkout judged the cart, before this one is written.
+        $this->getService(EventDispatcherInterface::class)->addListener(TheliaEvents::ORDER_PAY, $use = function () use ($customer): void {
+            $this->countAnOrderInTheOutstanding($customer, '4300.00');
+        }, 1024);
+
+        try {
+            $this->client->request('GET', '/checkout/pay');
+        } finally {
+            $this->getService(EventDispatcherInterface::class)->removeListener(TheliaEvents::ORDER_PAY, $use);
+        }
+
+        self::assertResponseRedirects('/checkout/payment');
+        // The order written in this transaction is rolled back with it, which the transaction of the test only does
+        // when it ends: what shows it is refused is that it was never counted in the outstanding of the buyer.
+        self::assertSame(0, OrderQuery::create()->filterByCartId($cart->getId())->filterByOutstanding(1)->count(), 'The order is refused, not counted.');
+        self::assertNull($this->reread($cart)->getPaymentModuleId(), 'The module that was refused is not left on the cart.');
+
+        $this->assertTheBuyerIsToldTheCreditReasonOnly($this->client->followRedirect());
+    }
+
+    private function countAnOrderInTheOutstanding(Customer $customer, string $price): void
+    {
+        $order = $this->factory->order($customer);
+        $this->factory->orderProduct($order, ['price' => $price, 'promoPrice' => $price]);
+        $order->setOutstanding(1)->save($this->getPropelConnection());
+        $this->getService(OutstandingCalculator::class)->reset();
+    }
+
+    /**
+     * The credit reason, once, with no figure; and neither the wording of the core nor the generic failure of a payment.
+     */
+    private function assertTheBuyerIsToldTheCreditReasonOnly(Crawler $crawler): void
+    {
+        $page = $this->squash($crawler->text());
+
+        self::assertSame(1, substr_count($page, 'Payment on account is not available for this order'), 'The credit reason is said once.');
+        self::assertDoesNotMatchRegularExpression('/\d/', $this->refusalNoticeOf($crawler), 'The notice carries no figure.');
+        $this->assertNoLimitOnThePage('4321');
+        self::assertStringNotContainsString('4300', (string) $this->client->getResponse()->getContent());
+        self::assertCount(0, $crawler->filter('.SnackBar--error:not([data-testid="checkout-on-account-refusal"])'), 'No message but the credit reason: no flash of the core, no failure of the payment.');
+    }
+
     private function requestThePaymentStep(): Crawler
     {
         $crawler = $this->client->request('GET', '/checkout/payment');
