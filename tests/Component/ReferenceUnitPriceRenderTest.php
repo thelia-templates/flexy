@@ -77,6 +77,25 @@ final class ReferenceUnitPriceRenderTest extends KernelTestCase
         self::assertSame('€1.20 / 100 g', trim($sheet->filter('.PseSelector-referencePrice')->text()), 'not "/ 100"');
     }
 
+    public function testTheSheetPrintsThePricePerLitreOfEachTierForTheControllerThatFollowsTheQuantity(): void
+    {
+        $litre = QuantityRuleDTO::fromArray(['unitQuantity' => 1, 'referenceUnitQuantity' => 1, 'unitCode' => 'l']);
+        $tiers = [['minQuantity' => 1, 'price' => 10.0, 'taxedPrice' => 10.0], ['minQuantity' => 10, 'price' => 8.0, 'taxedPrice' => 8.0]];
+
+        $price = $this->sheet($litre, ['isPromo' => false, 'price' => 10.0, 'promoPrice' => 10.0, 'priceDisplayMode' => 'visible', 'priceTiers' => $tiers])->filter('.PseSelector-referencePrice');
+
+        self::assertSame('€10.00 / l', trim($price->text()));
+        self::assertSame('€10.00 / l', $price->attr('data-base-text'));
+        self::assertSame(['from1' => '€10.00 / l', 'from10' => '€8.00 / l'], json_decode((string) $price->attr('data-text-by-minimum-quantity'), true, 512, \JSON_THROW_ON_ERROR));
+    }
+
+    public function testASheetWithoutTierPrintsNoPricePerLitreByTier(): void
+    {
+        $litre = QuantityRuleDTO::fromArray(['unitQuantity' => 1, 'referenceUnitQuantity' => 1, 'unitCode' => 'l']);
+
+        self::assertNull($this->sheet($litre, ['isPromo' => false, 'price' => 10.0, 'promoPrice' => 10.0])->filter('.PseSelector-referencePrice')->attr('data-text-by-minimum-quantity'));
+    }
+
     public function testASheetWithoutUnitsShowsNoReferencePrice(): void
     {
         self::assertCount(0, $this->sheet(new QuantityRuleDTO(), ['isPromo' => false, 'price' => 9.99, 'promoPrice' => 9.99])->filter('.PseSelector-referencePrice'));

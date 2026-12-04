@@ -89,6 +89,13 @@ class Base
      */
     public bool $actions = true;
 
+    /**
+     * The name of the quantity field of the form the block sits in. Given, the sheet variant
+     * follows the quantity typed: it shows the price of the tier in force and marks that tier, with
+     * the tiers it already prints and no request. Never a source of truth: the cart prices the line.
+     */
+    public ?string $quantityField = null;
+
     /** The page to come back to after signing in. The page being served when not given. */
     public ?string $returnUrl = null;
 
@@ -124,6 +131,26 @@ class Base
         }
 
         return \count($this->tiers) > 1 || $this->tiers[0]->minQuantity > 1;
+    }
+
+    /**
+     * What each tier saves against the price of one unit, in whole percent, by minimum quantity. A tier
+     * that does not lower the price (or lowers it by less than a half percent) saves nothing: 0, and
+     * the table prints no saving for it. A rise stays published, without a badge.
+     *
+     * @return array<int, int>
+     */
+    public function getTierSavings(): array
+    {
+        $savings = [];
+
+        foreach ($this->tiers as $tier) {
+            $savings[$tier->minQuantity] = null !== $this->price && $this->price->amount > 0.0 && $tier->price->amount < $this->price->amount
+                ? (int) round((1 - $tier->price->amount / $this->price->amount) * 100)
+                : 0;
+        }
+
+        return $savings;
     }
 
     public function getLoginUrl(): string

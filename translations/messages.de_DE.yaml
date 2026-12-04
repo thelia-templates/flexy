@@ -385,6 +385,9 @@ Zoom in: Vergrößern
 Zoom out: Verkleinern
 only_n_left_in_stock: '%title%: nur noch %count% Stück auf Lager.'
 only_one_left_in_stock: '%title%: nur noch 1 Stück auf Lager.'
+next_price_tier: "Ab %quantity%: %price% pro Stück (noch %count%)"
+price_tier_saving: "−%percent% %"
+price_tier_announcement: "Ihr Preis: %price%"
 Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.: Einige Produkte in Ihrem Warenkorb sind in der gewünschten Menge nicht mehr verfügbar. Bitte passen Sie die Mengen an, bevor Sie bestellen.
 Breadcrumb: Brotkrümelnavigation
 Pagination: Seitennavigation
@@ -676,6 +679,7 @@ Not enough stock for the smallest quantity this product is sold in: Der Bestand 
 'Log in to see the prices': 'Melden Sie sich an, um die Preise zu sehen'
 'Price on request': 'Preis auf Anfrage'
 'Price by quantity': 'Staffelpreise'
+'Your price': 'Ihr Preis'
 'Request a price': 'Preis anfragen'
 'Not available for purchase': 'Nicht zum Kauf verfügbar'
 'Price request for %reference%': 'Preisanfrage für %reference%'

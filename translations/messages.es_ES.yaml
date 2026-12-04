@@ -240,3 +240,7 @@ Pre-order: Preventa
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: solo quedan %count% en stock.'
 Not enough stock for the smallest quantity this product is sold in: No hay existencias suficientes para la cantidad mínima de venta de este producto
+next_price_tier: "Desde %quantity%: %price% la unidad (%count% más)"
+price_tier_saving: "−%percent% %"
+price_tier_announcement: "Su precio: %price%"
+'Your price': 'Su precio'

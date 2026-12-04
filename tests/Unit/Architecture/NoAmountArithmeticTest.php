@@ -59,6 +59,13 @@ final class NoAmountArithmeticTest extends TestCase
         'components/Organisms/ProductCard/Base.php' => [
             '($this->price - $this->promoPrice) / $this->price * -1' => 'Promotion badge percentage.',
         ],
+        // Same ratio for the saving of a quantity tier against one unit, both prices published by the core.
+        'components/Molecules/PriceBlock/Base.php' => [
+            'round((1 - $tier->price->amount / $this->price->amount) * 100)' => 'Saving percentage of a tier.',
+            '(1 - $tier->price->amount / $this->price->amount) * 100' => 'Saving percentage of a tier.',
+            '1 - $tier->price->amount / $this->price->amount' => 'Saving percentage of a tier.',
+            '$tier->price->amount / $this->price->amount' => 'Saving percentage of a tier.',
+        ],
         'components/Layouts/ProductDetails/Base.php' => [
             '-(($price - $promoPrice) / $price)' => 'Promotion badge percentage.',
         ],
