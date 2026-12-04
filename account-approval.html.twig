@@ -4,6 +4,19 @@
 
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 
+{% set actionLabels = {
+    created: 'Request created'|trans,
+    commented: 'Comment added'|trans,
+    accepted: 'Request accepted'|trans,
+    rejected: 'Request rejected'|trans,
+    expired: 'Request expired'|trans,
+    cancelled: 'Request closed'|trans,
+    extended: 'Delay extended'|trans,
+    reminded: 'Approvers reminded'|trans,
+    resumed: 'Cart rebuilt for the payment'|trans,
+    ordered: 'Order placed'|trans,
+} %}
+
 {% block body %}
     <twig:Layouts:Subheader:Account
         title="{{ 'Order approval'|trans }}"
@@ -116,7 +129,7 @@
                     <h3 class="h6 mb-2">{{ 'History'|trans }}</h3>
                     <ul class="flex flex-col gap-2 list-none p-0 m-0" data-testid="approval-history">
                         {% for event in approval.events %}
-                            <li class="paragraph-3">{{ event.createdAt|format_datetime('short', 'short', locale: lang_code) }} · {{ event.action }}{% if event.actorName %} · <bdi>{{ event.actorName }}</bdi>{% endif %}{% if event.comment and event.action != 'extended' %} : <bdi>{{ event.comment }}</bdi>{% endif %}</li>
+                            <li class="paragraph-3">{{ event.createdAt|format_datetime('short', 'short', locale: lang_code) }} · {{ actionLabels[event.action]|default(event.action) }}{% if event.actorName %} · <bdi>{{ event.actorName }}</bdi>{% endif %}{% if event.comment and event.action != 'extended' %} : <bdi>{{ event.comment }}</bdi>{% endif %}</li>
                         {% endfor %}
                     </ul>
                 </section>

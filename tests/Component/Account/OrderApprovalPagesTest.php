@@ -196,6 +196,9 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
         $seen = $this->get('/account/approvals/'.$request->getId());
         self::assertStringContainsString('Over the budget of the quarter', $seen->filter('[data-testid="approval-reason"]')->text());
         self::assertCount(0, $seen->filter('[data-testid="approval-decision"]'), 'Nothing left to decide.');
+        $history = $seen->filter('[data-testid="approval-history"]')->text();
+        self::assertStringContainsString('Request rejected', $history, 'The history names each step in words, not by its stored code.');
+        self::assertStringNotContainsString('· rejected ·', $history);
     }
 
     public function testTheApproverAcceptsAndTheBuyerCanPayFromHisRequest(): void
