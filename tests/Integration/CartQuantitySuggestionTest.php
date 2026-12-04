@@ -19,8 +19,11 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\ComponentFactory;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Catalog\Quantity\QuantityConstraints;
+use Thelia\Domain\Catalog\Quantity\QuantityRuleMode;
 use Thelia\Model\Cart as CartModel;
+use Thelia\Model\CartItemQuery;
 use Thelia\Model\CartQuery;
+use Thelia\Model\ConfigQuery;
 use Thelia\Model\Customer;
 use Thelia\Model\Product;
 use Thelia\Model\ProductSaleElements;
@@ -78,6 +81,45 @@ final class CartQuantitySuggestionTest extends IntegrationTestCase
 
         self::assertSame('quantity', $component->refusal);
         self::assertSame(10.0, $component->refusalSuggestion);
+    }
+
+    public function testAQuantityTypedAboveTheMaximumIsRefusedAndOfferedTheMaximum(): void
+    {
+        $product = $this->productSoldBy(new QuantityConstraints(maxQuantity: 10.0), 100);
+        $component = $this->cartOf(null, $product, 2.0);
+
+        $component->plus(0, 30.0);
+
+        self::assertSame('quantity', $component->refusal);
+        self::assertSame(10.0, $component->refusalSuggestion);
+        self::assertSame(2.0, (float) CartItemQuery::create()->findPk($component->items[0]->id)?->getQuantity());
+    }
+
+    public function testAQuantityTypedAboveTheStockIsRefusedAndOfferedWhatTheStockHolds(): void
+    {
+        $product = $this->productSoldBy(new QuantityConstraints(step: 6.0), 15);
+        $component = $this->cartOf(null, $product, 6.0);
+
+        $component->plus(0, 30.0);
+
+        self::assertNotNull($component->refusal);
+        self::assertSame(12.0, $component->refusalSuggestion);
+    }
+
+    public function testAQuantityTheCartRoundsIsTold(): void
+    {
+        $product = $this->productSoldBy(new QuantityConstraints(minQuantity: 24.0, step: 6.0), 100);
+        $component = $this->cartOf(null, $product, 24.0);
+        ConfigQuery::write(QuantityRuleMode::CONFIG_KEY, QuantityRuleMode::RoundUp->value);
+
+        try {
+            $component->plus(0, 25.0);
+        } finally {
+            ConfigQuery::write(QuantityRuleMode::CONFIG_KEY, QuantityRuleMode::Refuse->value);
+        }
+
+        self::assertNull($component->refusal);
+        self::assertSame(['index' => 0, 'product' => $component->items[0]->title, 'requested' => '25', 'quantity' => '30'], $component->adjustment);
     }
 
     public function testTheRefusalOfALineIsToldAboveThatLine(): void

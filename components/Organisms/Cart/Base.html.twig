@@ -88,6 +88,14 @@
                 {% if index is same as(refusedLineIndex) %}
                     {{ refusalAlert }}
                 {% endif %}
+                {% if this.adjustment and index is same as(this.adjustment.index) %}
+                    <twig:Molecules:SnackBar:Base
+                        variant="informative"
+                        withIcon
+                        role="status"
+                        text="{{ 'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.'|trans({'%product%': this.adjustment.product, '%quantity%': this.adjustment.quantity, '%requested%': this.adjustment.requested})|escape('html') }}"
+                    />
+                {% endif %}
                 <twig:Organisms:CartItem:Base :cartItem="item" :index="index" :key="item.id" />
             {% endfor %}
         </div>

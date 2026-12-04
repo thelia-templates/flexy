@@ -133,6 +133,16 @@ final class ProductDetailsQuantityRuleTest extends TestCase
         self::assertFalse($byTheStock->isOrderMaximumReached());
     }
 
+    public function testALineAlreadyAtTheMinimumIsOfferedTheStepsThatKeepItAQuantitySold(): void
+    {
+        $atTheMinimum = $this->component(['id' => 8, 'quantity' => 100, 'minQuantity' => 24, 'quantityStep' => 6, 'maxQuantity' => 48], stockManaged: true, inCart: 24.0);
+        self::assertSame(['6', '12', '18', '24'], array_column($atTheMinimum->getQuantityChoices(), 'value'));
+
+        $aboveIt = $this->component(['id' => 8, 'quantity' => 100, 'minQuantity' => 24, 'quantityStep' => 6, 'maxQuantity' => 48], stockManaged: true, inCart: 30.0);
+        self::assertFalse($aboveIt->isMaxQuantityReached(), '36, 42 and 48 are still sold');
+        self::assertSame(['6', '12', '18'], array_column($aboveIt->getQuantityChoices(), 'value'));
+    }
+
     public function testAStockLeftOfHalfAPieceIsTheMaximumOfASaleElementSoldByThePiece(): void
     {
         $component = $this->component(['id' => 7, 'quantity' => 7.5], stockManaged: true, inCart: 7.0);

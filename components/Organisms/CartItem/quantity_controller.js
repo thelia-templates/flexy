@@ -5,8 +5,9 @@ import { getComponent } from '@symfony/ux-live-component';
  * The quantity field of a cart line. Wired through data-action (survives LiveComponent
  * re-renders, unlike listeners attached in initialize()).
  *
- * A line sold by the piece is a number field, clamped between its min/max attributes while
- * typing. A line sold by measure is a text field, which reads "1,5" as well as "1.5": its
+ * A line sold by the piece is a number field, kept above its min attribute while typing. A
+ * quantity above its max is left as typed: the cart refuses it, says why and offers the
+ * largest it takes, where clamping it would change the line without a word. A line sold by measure is a text field, which reads "1,5" as well as "1.5": its
  * value is handed to the component with a point, since the component reads a number.
  *
  * The field of a line sold by measure is bound to the quantity of the line, a number: after
@@ -51,12 +52,9 @@ export default class extends Controller {
     const typed = el.value;
     const value = parseInt(el.value, 10);
     const min = el.min === '' ? null : parseInt(el.min, 10);
-    const max = el.max === '' ? null : parseInt(el.max, 10);
 
     if (min !== null && value < min) {
       el.value = min;
-    } else if (max !== null && value > max) {
-      el.value = max;
     } else {
       el.value = value;
     }

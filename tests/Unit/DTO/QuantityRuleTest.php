@@ -175,9 +175,9 @@ final class QuantityRuleTest extends TestCase
         self::assertSame(12.0, $wholesale->smallestQuantity());
     }
 
-    public function testCartonsAreTypedWhenTheyHoldAWholeNumberOfSteps(): void
+    public function testCartonsAreTypedWhenEveryQuantitySoldIsAWholeNumberOfThem(): void
     {
-        $rule = QuantityRuleDTO::fromArray(['minQuantity' => 7, 'quantityStep' => 6, 'packagingQuantity' => 12, 'maxQuantity' => 50]);
+        $rule = QuantityRuleDTO::fromArray(['minQuantity' => 7, 'quantityStep' => 12, 'packagingQuantity' => 12, 'maxQuantity' => 50]);
 
         self::assertTrue($rule->entersPackages());
         self::assertSame(1, $rule->packagesPerStep());
@@ -188,7 +188,17 @@ final class QuantityRuleTest extends TestCase
         self::assertSame(24.0, $rule->quantityOfPackages(2));
         self::assertSame(12.0, $rule->initialQuantity());
         self::assertSame(2, $rule->packagesIn(24));
-        self::assertNull($rule->packagesIn(18));
+    }
+
+    public function testACartonOfSeveralStepsIsOnlyShownSinceHalfACartonIsSoldToo(): void
+    {
+        $bySix = QuantityRuleDTO::fromArray(['quantityStep' => 6, 'packagingQuantity' => 12]);
+        $byThePiece = QuantityRuleDTO::fromArray(['packagingQuantity' => 12]);
+
+        self::assertTrue($bySix->hasPackaging());
+        self::assertFalse($bySix->entersPackages(), '6 and 18 are sold: they are no whole number of cartons');
+        self::assertSame(6.0, $bySix->initialQuantity());
+        self::assertFalse($byThePiece->entersPackages());
     }
 
     public function testAStepOfSeveralCartonsMovesBySeveralCartons(): void
@@ -213,12 +223,22 @@ final class QuantityRuleTest extends TestCase
 
     public function testCartonsSoldByMeasureCountInTheDecimalsOfTheRule(): void
     {
-        $rule = QuantityRuleDTO::fromArray(['quantityStep' => 0.25, 'quantityDecimals' => 2, 'packagingQuantity' => 2.5]);
+        $rule = QuantityRuleDTO::fromArray(['quantityStep' => 2.5, 'quantityDecimals' => 2, 'packagingQuantity' => 2.5]);
 
         self::assertTrue($rule->entersPackages());
         self::assertSame(7.5, $rule->quantityOfPackages(3));
         self::assertSame(3, $rule->packagesIn(7.5));
         self::assertSame('2.50', $rule->packagingInputValue());
+    }
+
+    public function testWhatALineAlreadyHoldsLeavesTheStepsThatBringItToAQuantitySold(): void
+    {
+        $rule = QuantityRuleDTO::fromArray(['minQuantity' => 24, 'quantityStep' => 6, 'maxQuantity' => 48]);
+
+        self::assertSame(24.0, $rule->forAnAdditionTo(0.0)->smallestQuantity());
+        self::assertSame(6.0, $rule->forAnAdditionTo(24.0)->smallestQuantity());
+        self::assertSame([6.0, 12.0, 18.0], $rule->forAnAdditionTo(30.0)->validQuantitiesUpTo(18.0));
+        self::assertSame(18.0, $rule->forAnAdditionTo(6.0)->smallestQuantity(), 'six held of a minimum of 24 needs 18 more');
     }
 
     public function testThePackagingTravelsThroughTheLivePropArray(): void

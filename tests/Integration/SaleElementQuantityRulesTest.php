@@ -87,7 +87,7 @@ final class SaleElementQuantityRulesTest extends IntegrationTestCase
         self::assertSame(12.0, $rule->packagingQuantity);
         self::assertSame('carton', $rule->packagingCode);
         self::assertNotNull($rule->packagingName());
-        self::assertTrue($rule->entersPackages());
+        self::assertFalse($rule->entersPackages(), 'six is sold: half a carton is no whole number of cartons');
     }
 
     public function testTheRuleOfTheCustomerReplacesTheCatalogForThemOnly(): void

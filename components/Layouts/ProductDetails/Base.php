@@ -918,7 +918,9 @@ class Base
      */
     public function getQuantityRule(): QuantityRuleDTO
     {
-        return QuantityRuleDTO::fromArray($this->currentPse ?? []);
+        $rule = QuantityRuleDTO::fromArray($this->currentPse ?? []);
+
+        return (bool) ($this->formValues['append'] ?? true) ? $rule->forAnAdditionTo($this->getCartQuantityForCurrentPse()) : $rule;
     }
 
     /**

@@ -93,6 +93,31 @@ final readonly class QuantityRuleDTO
         ];
     }
 
+    public function forAnAdditionTo(float $held): self
+    {
+        $scaledHeld = (int) round($held * $this->scale());
+
+        if ($scaledHeld <= 0) {
+            return $this;
+        }
+
+        $step = $this->scaledStep();
+        $next = max($this->smallestScaledQuantity(), intdiv($scaledHeld, $step) * $step + $step);
+
+        return new self(
+            minQuantity: $this->unscaled($next - $scaledHeld),
+            step: $this->step,
+            decimals: $this->decimals,
+            unitQuantity: $this->unitQuantity,
+            referenceUnitQuantity: $this->referenceUnitQuantity,
+            unitCode: $this->unitCode,
+            maxQuantity: $this->maxQuantity,
+            packagingQuantity: $this->packagingQuantity,
+            packagingCode: $this->packagingCode,
+            packagingLabel: $this->packagingLabel,
+        );
+    }
+
     public function isSoldByMeasure(): bool
     {
         return $this->decimals > 0;
@@ -352,12 +377,7 @@ final readonly class QuantityRuleDTO
         $packaging = $this->scaledPackaging();
         $step = $this->scaledStep();
 
-        return match (true) {
-            null === $packaging => null,
-            0 === $packaging % $step => $packaging,
-            0 === $step % $packaging => $step,
-            default => null,
-        };
+        return null === $packaging || 0 !== $step % $packaging ? null : $step;
     }
 
     private function scaledStep(): int

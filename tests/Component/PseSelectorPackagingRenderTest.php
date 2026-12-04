@@ -40,7 +40,7 @@ final class PseSelectorPackagingRenderTest extends KernelTestCase
     public function testCartonsAreTypedAndTheFormReceivesTheUnitsTheyHold(): void
     {
         $crawler = $this->render([
-            'quantityRule' => QuantityRuleDTO::fromArray(['quantityStep' => 6, 'packagingQuantity' => 12, 'packagingCode' => 'carton', 'packagingLabel' => 'carton']),
+            'quantityRule' => QuantityRuleDTO::fromArray(['quantityStep' => 12, 'packagingQuantity' => 12, 'packagingCode' => 'carton', 'packagingLabel' => 'carton']),
             'enteredPackages' => 2,
         ], quantity: '24');
 
@@ -64,7 +64,7 @@ final class PseSelectorPackagingRenderTest extends KernelTestCase
     public function testTheLargestNumberOfCartonsIsTheLastOneTheStockLeftFills(): void
     {
         $crawler = $this->render([
-            'quantityRule' => QuantityRuleDTO::fromArray(['packagingQuantity' => 12]),
+            'quantityRule' => QuantityRuleDTO::fromArray(['quantityStep' => 12, 'packagingQuantity' => 12]),
             'enteredPackages' => 1,
             'remainingStock' => 40,
         ], quantity: '12');

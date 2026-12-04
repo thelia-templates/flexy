@@ -703,6 +703,7 @@ Pre-order: Précommande
 "%count% second|%count% seconds": "%count% seconde|%count% secondes"
 "%count% minute|%count% minutes": "%count% minute|%count% minutes"
 'The quantity of %product% in your cart was adjusted.': 'La quantité de %product% dans votre panier a été ajustée.'
+'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.': 'La quantité de %product% a été mise à %quantity% au lieu de %requested%, la quantité vendue la plus proche.'
 "Some quantities of your cart were adjusted to the rules of their product:": "Certaines quantités de votre panier ont été ajustées aux règles de leur produit :"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title% : il n''en reste que %count% en stock.'

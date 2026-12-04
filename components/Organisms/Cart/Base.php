@@ -112,6 +112,9 @@ class Base
 
     public ?int $refusalIndex = null;
 
+    /** @var array{index: int, product: string, requested: string, quantity: string}|null */
+    public ?array $adjustment = null;
+
     public function __construct(
         private readonly CartFacade $cartFacade,
         private readonly FormServiceInterface $formService,
@@ -536,6 +539,12 @@ class Base
         $rule = $cartItem->rule();
         $newQuantity = $quantity ?? $rule->moveBy($cartItem->quantity, 1);
 
+        if (null !== $quantity) {
+            $this->updateQuantity($cartItem, $newQuantity);
+
+            return;
+        }
+
         if ($cartItem->stockManaged) {
             $newQuantity = min($newQuantity, $rule->largestValidQuantityUpTo($cartItem->stock) ?? $cartItem->stock);
         } elseif (null !== ($largest = $rule->largestQuantity())) {
@@ -553,7 +562,7 @@ class Base
     private function updateQuantity(CartItemDto $cartItem, float $quantity): void
     {
         try {
-            $this->cartFacade->updateItemQuantity(new CartItemUpdateQuantityDTO(
+            $line = $this->cartFacade->updateItemQuantity(new CartItemUpdateQuantityDTO(
                 cart: $this->cartFacade->getOrCreateFromSession(),
                 cartItemId: $cartItem->id,
                 quantity: CartQuantity::forTheCart($quantity),
@@ -568,17 +577,28 @@ class Base
             return;
         }
 
+        $stored = (float) $line->getQuantity();
+        $index = array_search($cartItem, $this->items, true);
+
+        if (!QuantityScale::isTheSameQuantity($stored, $quantity) && false !== $index) {
+            $rule = $cartItem->rule();
+            $this->adjustment = ['index' => (int) $index, 'product' => $cartItem->title, 'requested' => $rule->inputValue($quantity), 'quantity' => $rule->inputValue($stored)];
+        }
+
         $this->emit(CheckoutEvents::UPDATE_ITEM_QUANTITY_EVENT);
-        $this->dispatchQuantityChange($cartItem->productSaleElementsId, $quantity - $cartItem->quantity);
+        $this->dispatchQuantityChange($cartItem->productSaleElementsId, $stored - $cartItem->quantity);
     }
 
     private function suggestionFor(CartItemDto $cartItem, float $requested, ?float $suggested): ?float
     {
+        $rule = $cartItem->rule();
+        $suggested ??= $requested > $cartItem->quantity
+            ? ($cartItem->stockManaged ? $rule->largestValidQuantityUpTo($cartItem->stock) : $rule->largestQuantity())
+            : null;
+
         if (null === $suggested) {
             return null;
         }
-
-        $rule = $cartItem->rule();
 
         if ($cartItem->stockManaged && $suggested > $cartItem->stock) {
             $suggested = $rule->largestValidQuantityUpTo($cartItem->stock);
