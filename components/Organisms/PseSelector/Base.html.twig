@@ -190,7 +190,7 @@
         />
     {% endif %}
 
-    <p class="PseSelector-notice paragraph-4 empty:absolute" role="status" id="{{ field_name(form.quantity)|replace({'[': '-', ']': ''}) }}-notice">{{ quantityNotice }}</p>
+    <p class="PseSelector-notice paragraph-4 empty:absolute" role="status" id="{{ form.quantity.vars.full_name|replace({'[': '-', ']': ''}) }}-notice">{{ quantityNotice }}</p>
 
     {% if noPurchasablePse %}
         <twig:Molecules:SnackBar:Base
