@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\PaymentCard;
 
+use FlexyBundle\Service\OnAccountOffer;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PostMount;
 use Thelia\Domain\Cart\CartFacade;
@@ -45,6 +46,17 @@ class Base
     {
         $this->checked = null !== $this->module
             && $this->module['id'] === $this->cartFacade->getPaymentModuleId();
+    }
+
+    /**
+     * The delay the buyer has to pay within, when this module is offered to them on account: told on the
+     * card, before they order. Null for any other module.
+     *
+     * @return array{days: int, start: string}|null
+     */
+    public function getOnAccountDelay(): ?array
+    {
+        return null === $this->module ? null : OnAccountOffer::delayOf($this->module);
     }
 
     /**
