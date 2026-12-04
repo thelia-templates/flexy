@@ -239,3 +239,7 @@ Pre-order: Preordine
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: ne restano solo %count% in magazzino.'
 Not enough stock for the smallest quantity this product is sold in: Scorte insufficienti per la quantità minima di vendita di questo prodotto
+next_price_tier: "Da %quantity%: %price% al pezzo (ancora %count%)"
+price_tier_saving: "−%percent%%"
+price_tier_announcement: "Il tuo prezzo: %price%"
+'Your price': 'Il tuo prezzo'

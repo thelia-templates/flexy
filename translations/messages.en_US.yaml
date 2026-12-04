@@ -389,6 +389,9 @@ Zoom in: Zoom in
 Zoom out: Zoom out
 only_n_left_in_stock: '%title%: only %count% left in stock.'
 only_one_left_in_stock: '%title%: only one left in stock.'
+next_price_tier: "From %quantity%: %price% each (%count% more)"
+price_tier_saving: "−%percent%%"
+price_tier_announcement: "Your price: %price%"
 Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.: Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.
 Breadcrumb: Breadcrumb
 Pagination: Pagination
@@ -711,6 +714,7 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 'Log in to see the prices': 'Log in to see the prices'
 'Price on request': 'Price on request'
 'Price by quantity': 'Price by quantity'
+'Your price': 'Your price'
 'Request a price': 'Request a price'
 'Not available for purchase': 'Not available for purchase'
 'Price request for %reference%': 'Price request for %reference%'
