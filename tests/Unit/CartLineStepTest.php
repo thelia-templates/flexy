@@ -169,8 +169,10 @@ final class CartLineStepTest extends TestCase
         $cartItems = self::createStub(CartItemService::class);
         $cartItems->method('updateQuantityItem')->willReturnCallback(function (CartItemUpdateQuantityDTO $dto): CartItem {
             $this->sent[] = (float) $dto->toArray()['quantity'];
+            $line = self::createStub(CartItem::class);
+            $line->method('getQuantity')->willReturn((float) $dto->toArray()['quantity']);
 
-            return self::createStub(CartItem::class);
+            return $line;
         });
 
         $cart = new Cart(

@@ -42,7 +42,7 @@
         {% if this.isOffered %}data-cart-item-offered="true"{% endif %}
     >
         <div class="CartItem-mainContent">
-            <a class="CartItem-imgLink" href="{{ this.url }}">
+            <a class="CartItem-imgLink" href="{{ this.url }}" aria-label="{{ this.title }}">
                 {% if this.pseImageId %}
                     {{ getImages({
                         source_type: 'product',
@@ -203,7 +203,7 @@
                                 data-live-base-quantity-param="{{ rule.inputValue(this.cartItem.quantity) }}"
                                 value="{{ this.fieldQuantity }}"
                                 {% if byMeasure %}data-field-value="{{ this.fieldQuantity }}"{% endif %}
-                                {% if this.cartItem.stockManaged and not byMeasure %}max="{{ this.cartItem.stock }}"{% endif %}
+                                {% if this.largestQuantity is not null and not byMeasure %}max="{{ rule.inputValue(this.largestQuantity) }}"{% endif %}
                             >
 
                             <button
@@ -212,9 +212,30 @@
                                 data-action="live#action"
                                 data-live-action-param="plus"
                                 data-live-index-param="{{ index }}"
-                                {% if this.cartItem.stockManaged and this.cartItem.quantity >= this.cartItem.stock %}class="invisible"{% endif %}
+                                {% if this.atLargestQuantity %}class="invisible"{% endif %}
                             >+</button>
                         </div>
+                        {% set constraints = [] %}
+                        {% if rule.constrainsTheMinimum %}
+                            {% set constraints = constraints|merge(['quantity_constraint_minimum'|trans({'%quantity%': rule.smallestQuantity|format_quantity(rule.decimals, rule.unitCode)})]) %}
+                        {% endif %}
+                        {% if rule.constrainsTheStep %}
+                            {% set constraints = constraints|merge(['quantity_constraint_step'|trans({'%quantity%': rule.inputStep|format_quantity(rule.decimals, rule.unitCode)})]) %}
+                        {% endif %}
+                        {% if rule.largestQuantity is not null %}
+                            {% set constraints = constraints|merge(['quantity_constraint_maximum'|trans({'%quantity%': rule.largestQuantity|format_quantity(rule.decimals, rule.unitCode)})]) %}
+                        {% endif %}
+                        {% set packages = rule.packagesIn(this.cartItem.quantity) %}
+                        {% if packages is not null or constraints is not empty %}
+                            <div class="CartItem-quantityNotes">
+                                {% if packages is not null %}
+                                    <p class="CartItem-packaging paragraph-5 text-grey-dark">{{ 'packaging_equivalence'|trans({'%count%': packages, '%packaging%': rule.packagingName ?? 'package'|trans}) }}</p>
+                                {% endif %}
+                                {% if constraints is not empty %}
+                                    <p class="CartItem-constraints paragraph-5 text-grey-dark">{{ constraints|join(', ') }}</p>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                     {% endif %}
                 </div>
             </div>

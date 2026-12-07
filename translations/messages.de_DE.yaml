@@ -314,6 +314,7 @@ Choose a delivery method: Versandart wählen
 In case we need to contact you about your order: Falls wir Sie zu Ihrer Bestellung kontaktieren müssen
 Out of stock: Nicht auf Lager
 You already have the maximum available quantity of this product in your cart: Sie haben bereits die maximal verfügbare Menge dieses Produkts in Ihrem Warenkorb
+You already have the largest quantity of this product one may order in your cart: Sie haben bereits die größte bestellbare Menge dieses Produkts in Ihrem Warenkorb
 Remember to check your spam, then try to: Bitte prüfen Sie Ihren Spam-Ordner und versuchen Sie dann,
 resend the e-mail: die E-Mail erneut zu senden
 Payment: Zahlung
@@ -666,6 +667,8 @@ Pre-order: Vorbestellung
 "%count% second|%count% seconds": "%count% Sekunde|%count% Sekunden"
 "%count% minute|%count% minutes": "%count% Minute|%count% Minuten"
 'The quantity of %product% in your cart was adjusted.': 'Die Menge von %product% in Ihrem Warenkorb wurde angepasst.'
+'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.': 'Die Menge von %product% wurde statt %requested% auf %quantity% gesetzt, die nächste verkaufte Menge.'
+"Some quantities of your cart were adjusted to the rules of their product:": "Einige Mengen in Ihrem Warenkorb wurden an die Regeln ihres Produkts angepasst:"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: nur noch %count% auf Lager.'
 Not enough stock for the smallest quantity this product is sold in: Der Bestand reicht für die kleinste Verkaufsmenge dieses Produkts nicht aus
@@ -798,3 +801,17 @@ Year: Jahr
 'Payment due %days% days end of month': 'Zahlbar %days% Tage zum Monatsende'
 'Payment due at the end of the month': 'Zahlbar zum Monatsende'
 'Payment due on receipt of the invoice': 'Zahlbar bei Erhalt der Rechnung'
+"quantity_constraint_minimum": "mind. %quantity%"
+"quantity_constraint_step": "in Schritten von %quantity%"
+"quantity_constraint_maximum": "max. %quantity%"
+"packaging_equivalence": "%count% × %packaging%"
+"packaging_total": "%count% × %packaging% = %quantity%"
+"packaging_size": "1 %packaging% = %quantity%"
+"package": "Packstück"
+"Quantity in %packaging%": "Menge in %packaging%"
+"Add %quantity%": "%quantity% hinzufügen"
+"Change to %quantity%": "Auf %quantity% ändern"
+"Some quantities of your cart were changed before the order: check them, then order again.": "Einige Mengen in Ihrem Warenkorb wurden vor der Bestellung geändert: Prüfen Sie sie und bestellen Sie dann erneut."
+"quantity_adjusted_from_to": "%requested% → %quantity%"
+"quantity_adjusted_removed": "%requested% → entfernt"
+"Check my cart": "Meinen Warenkorb prüfen"

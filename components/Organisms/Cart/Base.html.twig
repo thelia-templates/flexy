@@ -1,21 +1,38 @@
 <div {{ attributes.defaults(stimulus_controller('live-refresh-on-focus')) }} data-loading="addClass(opacity-50 pointer-events-none)">
     {# Outside the totalItems test: a restore refused on an emptied cart still has to say so.
        The sentence says what was refused, a module's reason follows it. SnackBar prints its text
-       raw, and the reason and the title are not the theme's: escaped here. #}
+       raw, and the reason and the title are not the theme's: escaped here. A refusal tied to a
+       line is told above that line, where the shopper is looking; the others above the cart. #}
+    {% set refusalAlert = null %}
+    {% set refusalIndex = this.lineIndexOf(this.refusalItemId) %}
     {% if this.refusal %}
-        {% set refusalMessages = {
-            quantity: 'The quantity of %product% could not be changed.'|trans({'%product%': this.refusalProduct}),
-            stock: 'There is not enough stock of %product% for this quantity.'|trans({'%product%': this.refusalProduct}),
-            restore: 'The product you removed could not be put back in your cart.'|trans,
-        } %}
-        {% set refusalText = refusalMessages[this.refusal] ~ (this.refusalReason ? ' ' ~ this.refusalReason : '') %}
-        <twig:Molecules:SnackBar:Base
-            variant="error"
-            withIcon
-            role="alert"
-            class="mb-6"
-            text="{{ refusalText|escape('html') }}"
-        />
+        {% set refusalAlert %}
+            {% set refusalMessages = {
+                quantity: 'The quantity of %product% could not be changed.'|trans({'%product%': this.refusalProduct}),
+                stock: 'There is not enough stock of %product% for this quantity.'|trans({'%product%': this.refusalProduct}),
+                restore: 'The product you removed could not be put back in your cart.'|trans,
+            } %}
+            {% set refusalText = refusalMessages[this.refusal] ~ (this.refusalReason ? ' ' ~ this.refusalReason : '') %}
+            {% set refusedRule = refusalIndex is not null ? this.items[refusalIndex].rule : null %}
+            {% set suggestion = refusedRule and this.refusalSuggestion is not null ? this.refusalSuggestion : null %}
+            <twig:Molecules:SnackBar:Base
+                variant="error"
+                withIcon
+                role="alert"
+                class="{{ refusalIndex is not null ? '' : 'mb-6' }}"
+                text="{{ refusalText|escape('html') }}"
+                button="{{ suggestion is not null ? 'Change to %quantity%'|trans({'%quantity%': suggestion|format_quantity(refusedRule.decimals, refusedRule.unitCode)}) : null }}"
+                button:type="button"
+                button:data-action="live#action"
+                button:data-live-action-param="applySuggestion"
+                button:data-live-index-param="{{ refusalIndex }}"
+                button:data-live-quantity-param="{{ suggestion is not null ? refusedRule.inputValue(suggestion) : '' }}"
+            />
+        {% endset %}
+    {% endif %}
+    {% set refusedLineIndex = refusalAlert ? refusalIndex : null %}
+    {% if refusalAlert and refusedLineIndex is null %}
+        {{ refusalAlert }}
     {% endif %}
 
     {% if this.totalItems %}
@@ -69,6 +86,18 @@
 
         <div class="flex flex-col gap-5">
             {% for index, item in this.items %}
+                {% if index is same as(refusedLineIndex) %}
+                    {{ refusalAlert }}
+                {% endif %}
+                <div role="status" class="empty:absolute" id="cart-line-status-{{ item.id }}">
+                    {%- if this.adjustment and item.id is same as(this.adjustment.id) -%}
+                        <twig:Molecules:SnackBar:Base
+                            variant="informative"
+                            withIcon
+                            text="{{ 'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.'|trans({'%product%': this.adjustment.product, '%quantity%': this.adjustment.quantity, '%requested%': this.adjustment.requested})|escape('html') }}"
+                        />
+                    {%- endif -%}
+                </div>
                 <twig:Organisms:CartItem:Base :cartItem="item" :index="index" :key="item.id" />
             {% endfor %}
         </div>

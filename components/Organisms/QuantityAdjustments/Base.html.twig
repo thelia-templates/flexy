@@ -1,10 +1,53 @@
 {# @prop adjustments array|null The lines to tell, [{product, message}]; null reads them from the flash bag #}
+{# @prop checkoutLines array|null The lines a refused order brought back, [{product, requested, quantity, decimals, unitCode, message}]; null reads them from the flash bag #}
 {# A status, not an error: nothing was refused, the cart was set right. The product title and the
    core's sentence are not the theme's: escaped here, SnackBar prints its text raw. #}
 {% set adjustmentsToTell = this.adjustmentsToTell %}
-{% if adjustmentsToTell is not empty %}
+{% set checkoutLines = this.checkoutLinesToTell %}
+{% if adjustmentsToTell is not empty or checkoutLines is not empty %}
     <div {{ attributes }}>
-        {% for adjustment in adjustmentsToTell %}
+        {% if checkoutLines is not empty %}
+            {% set listed %}
+                <p>{{ 'Some quantities of your cart were changed before the order: check them, then order again.'|trans }}</p>
+                <ul class="QuantityAdjustments-lines">
+                    {% for line in checkoutLines %}
+                        <li>
+                            <strong>{{ line.product }}</strong>{{ 'label_colon'|trans }}
+                            {{ line.quantity is null
+                                ? 'quantity_adjusted_removed'|trans({'%requested%': line.requested|format_quantity(line.decimals, line.unitCode)})
+                                : 'quantity_adjusted_from_to'|trans({'%requested%': line.requested|format_quantity(line.decimals, line.unitCode), '%quantity%': line.quantity|format_quantity(line.decimals, line.unitCode)}) }}.
+                            {{ line.message }}
+                        </li>
+                    {% endfor %}
+                </ul>
+                <a class="QuantityAdjustments-cartLink" href="{{ path('checkout_cart') }}">{{ 'Check my cart'|trans }}</a>
+            {% endset %}
+            <twig:Molecules:SnackBar:Base
+                variant="warning"
+                withIcon
+                role="alert"
+                class="mb-6"
+                text="{{ listed }}"
+            />
+        {% endif %}
+        {% if adjustmentsToTell|length > 1 %}
+            {% set adjustedList %}
+                <p>{{ 'Some quantities of your cart were adjusted to the rules of their product:'|trans }}</p>
+                <ul class="QuantityAdjustments-lines">
+                    {% for adjustment in adjustmentsToTell %}
+                        <li><strong>{{ adjustment.product }}</strong>{{ 'label_colon'|trans }} {{ adjustment.message }}</li>
+                    {% endfor %}
+                </ul>
+            {% endset %}
+            <twig:Molecules:SnackBar:Base
+                variant="informative"
+                withIcon
+                role="status"
+                class="mb-6"
+                text="{{ adjustedList }}"
+            />
+        {% elseif adjustmentsToTell is not empty %}
+            {% set adjustment = adjustmentsToTell|first %}
             <twig:Molecules:SnackBar:Base
                 variant="informative"
                 withIcon
@@ -12,6 +55,6 @@
                 class="mb-6"
                 text="{{ ('The quantity of %product% in your cart was adjusted.'|trans({'%product%': adjustment.product}) ~ ' ' ~ adjustment.message)|escape('html') }}"
             />
-        {% endfor %}
+        {% endif %}
     </div>
 {% endif %}

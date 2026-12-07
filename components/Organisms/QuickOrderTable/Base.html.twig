@@ -155,7 +155,7 @@
                                 input:id="quick-order-quantity-{{ row.key }}"
                                 input:name="quick_order_quantity_{{ row.key }}"
                                 input:value="{{ this.quantityFieldOf(index, app.request.locale) }}"
-                                input:max="{{ constant('Thelia\\Domain\\Catalog\\DTO\\ReferenceQuantityLines::MAX_QUANTITY') }}"
+                                input:max="{{ quantityRule.largestQuantity is not null ? quantityRule.inputValue(quantityRule.largestQuantity) : constant('Thelia\\Domain\\Catalog\\DTO\\ReferenceQuantityLines::MAX_QUANTITY') }}"
                                 {{ ...quantityBounds }}
                                 input:aria-label="{{ 'Quantity, line %line%'|trans({'%line%': loop.index}) }}"
                                 input:aria-invalid="{{ quantityError ? 'true' : 'false' }}"
@@ -165,6 +165,10 @@
                                 :decimals="quantityRule.decimals"
                                 unit="{{ quantityRule.unitSymbol ?? '' }}"
                             />
+                            {% set rowPackages = line ? quantityRule.packagesIn(line.quantity) : null %}
+                            {% if rowPackages is not null %}
+                                <p class="QuickOrderTable-detail">{{ 'packaging_equivalence'|trans({'%count%': rowPackages, '%packaging%': quantityRule.packagingName ?? 'package'|trans}) }}</p>
+                            {% endif %}
                             {% if quantityError %}
                                 <p id="quick-order-quantity-{{ row.key }}-error" class="Input-error">{{ 'Enter a quantity above zero, up to %max%, with three decimals at most.'|trans({'%max%': maxQuantity}) }}</p>
                             {% endif %}
@@ -199,6 +203,21 @@
                                 {% if line.status == 'quantity_refused' and line.refusalReason|default(null) %}
                                     {# What the rules of the sale element take: its minimum, its step, or the decimals it is sold with. #}
                                     <span class="QuickOrderTable-detail" data-testid="quick-order-quantity-reason">{{ line.refusalReason }}</span>
+                                    {% set suggestion = this.suggestionOf(index) %}
+                                    {% if suggestion is not null %}
+                                        {% set suggestedRule = this.quantityRuleOf(index) %}
+                                        <twig:Molecules:Button:Base
+                                            type="button"
+                                            color="secondary"
+                                            size="small"
+                                            text="{{ 'Change to %quantity%'|trans({'%quantity%': suggestion|format_quantity(suggestedRule.decimals, suggestedRule.unitCode)}) }}"
+                                            data-testid="quick-order-quantity-suggestion"
+                                            data-action="live#action"
+                                            data-live-action-param="applySuggestion"
+                                            data-live-key-param="{{ row.key }}"
+                                            data-live-quantity-param="{{ suggestedRule.inputValue(suggestion) }}"
+                                        />
+                                    {% endif %}
                                 {% endif %}
                                 {% if line.status == 'destination_refused' and line.refusalReason|default(null) %}
                                     <span class="QuickOrderTable-detail" data-testid="quick-order-destination-reason">{{ line.refusalReason }}</span>

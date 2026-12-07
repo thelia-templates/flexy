@@ -110,6 +110,13 @@
   column-gap: 0.3125rem;
 }
 
+.CartItem-quantityNotes {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
 .CartItem-footerRight {
   display: flex;
   align-items: flex-start;

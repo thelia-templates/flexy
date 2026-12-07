@@ -27,6 +27,7 @@ use Symfony\UX\LiveComponent\LiveResponder;
 use Thelia\Api\Service\DataAccess\AttributeAccessService;
 use Thelia\Core\Form\FormServiceInterface;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
 use Thelia\Domain\Cart\Service\CartGiftWrappingService;
 use Thelia\Domain\Cart\Service\CartItemService;
@@ -159,7 +160,12 @@ final class CartBrowserEventsTest extends TestCase
         $cartItems = self::createStub(CartItemService::class);
 
         if (null === $refusal) {
-            $cartItems->method('updateQuantityItem')->willReturn(self::createStub(CartItem::class));
+            $cartItems->method('updateQuantityItem')->willReturnCallback(static function (CartItemUpdateQuantityDTO $dto): CartItem {
+                $line = self::createStub(CartItem::class);
+                $line->method('getQuantity')->willReturn((float) $dto->toArray()['quantity']);
+
+                return $line;
+            });
         } else {
             $cartItems->method('updateQuantityItem')->willThrowException($refusal);
         }

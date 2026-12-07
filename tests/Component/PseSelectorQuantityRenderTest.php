@@ -113,6 +113,16 @@ final class PseSelectorQuantityRenderTest extends KernelTestCase
         self::assertStringContainsString('maximum available quantity', $reached);
     }
 
+    public function testTheLargestQuantityOneMayOrderIsNotSaidToBeTheStock(): void
+    {
+        $upToFortyEight = QuantityRuleDTO::fromArray(['quantityStep' => 6, 'maxQuantity' => 48]);
+
+        $reached = $this->render(['quantityRule' => $upToFortyEight, 'maxQuantityReached' => true, 'orderMaximumReached' => true], quantity: '6')->filter('.SnackBar')->text();
+
+        self::assertStringContainsString('largest quantity of this product one may order', $reached);
+        self::assertStringNotContainsString('maximum available quantity', $reached);
+    }
+
     public function testTheSentenceOfTheCartRefusingAQuantityIsShownAsText(): void
     {
         $alert = $this->render(['quantityRule' => QuantityRuleDTO::fromArray(['quantityStep' => 6])], quantity: '7', error: 'Sold <b>by 6</b>: 6, 12, 18…')

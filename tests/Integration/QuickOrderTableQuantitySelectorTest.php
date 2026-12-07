@@ -76,6 +76,42 @@ final class QuickOrderTableQuantitySelectorTest extends IntegrationTestCase
         self::assertStringNotContainsString('ButtonQuantity__unit', $html);
     }
 
+    public function testARefusedRowIsOfferedTheLargestQuantityTheStockHolds(): void
+    {
+        $bySix = $this->saleElement(new QuantityRule(step: 6.0));
+        $bySix->setQuantity(10)->save();
+
+        self::assertSame('6', $this->suggestionOf($this->renderRefused($bySix, 7)));
+    }
+
+    public function testARowAboveTheMaximumIsOfferedTheMaximum(): void
+    {
+        $upToTen = $this->saleElement(new QuantityRule());
+        $upToTen->setMaxQuantity('10')->setQuantity(100)->save();
+
+        self::assertSame('10', $this->suggestionOf($this->renderRefused($upToTen, 30)));
+    }
+
+    private function renderRefused(ProductSaleElements $saleElement, float $quantity): string
+    {
+        $id = (int) $saleElement->getId();
+        $ref = (string) $saleElement->getRef();
+
+        return $this->renderTemplate(\sprintf(
+            '<twig:Organisms:QuickOrderTable:Base :rows="[{key: \'k1\', reference: \'%1$s\', quantity: %2$s, productSaleElementsId: %3$d}]" :lines="[{reference: \'%1$s\', quantity: %2$s, status: \'quantity_refused\', refusalReason: \'Refused\', availableQuantity: null, title: \'Item\', productSaleElementsId: %3$d, candidates: []}]" />',
+            $ref,
+            var_export($quantity, true),
+            $id,
+        ), 'en_US');
+    }
+
+    private function suggestionOf(string $html): ?string
+    {
+        self::assertSame(1, preg_match('/data-testid="quick-order-quantity-suggestion"(?:"[^"]*"|[^>"])*data-live-quantity-param="([^"]*)"/', $html, $match), 'the row offers a quantity');
+
+        return $match[1];
+    }
+
     private function saleElement(QuantityRule $rule): ProductSaleElements
     {
         $factory = $this->createFixtureFactory();

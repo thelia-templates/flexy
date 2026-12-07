@@ -293,6 +293,7 @@ The product you removed could not be put back in your cart.: Le produit retiré 
 This product combination is currently out of stock.: Cette combinaison de produit est actuellement en rupture de stock
 Out of stock: Rupture de stock
 You already have the maximum available quantity of this product in your cart: Vous avez déjà la quantité maximale disponible de ce produit dans votre panier
+You already have the largest quantity of this product one may order in your cart: 'Vous avez déjà dans votre panier la plus grande quantité de ce produit que l''on peut commander'
 Select your state: Sélectionner votre état
 State: État
 Register me: Valider mon inscription
@@ -702,6 +703,8 @@ Pre-order: Précommande
 "%count% second|%count% seconds": "%count% seconde|%count% secondes"
 "%count% minute|%count% minutes": "%count% minute|%count% minutes"
 'The quantity of %product% in your cart was adjusted.': 'La quantité de %product% dans votre panier a été ajustée.'
+'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.': 'La quantité de %product% a été mise à %quantity% au lieu de %requested%, la quantité vendue la plus proche.'
+"Some quantities of your cart were adjusted to the rules of their product:": "Certaines quantités de votre panier ont été ajustées aux règles de leur produit :"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title% : il n''en reste que %count% en stock.'
 Not enough stock for the smallest quantity this product is sold in: Le stock ne suffit pas pour la plus petite quantité vendue de ce produit
@@ -834,3 +837,17 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Payment due %days% days end of month": "Paiement à %days% jours fin de mois"
 "Payment due at the end of the month": "Paiement à la fin du mois"
 "Payment due on receipt of the invoice": "Paiement à réception de la facture"
+"quantity_constraint_minimum": "min. %quantity%"
+"quantity_constraint_step": "par %quantity%"
+"quantity_constraint_maximum": "max. %quantity%"
+"packaging_equivalence": "%count% × %packaging%"
+"packaging_total": "%count% × %packaging% = %quantity%"
+"packaging_size": "1 %packaging% = %quantity%"
+"package": "colis"
+"Quantity in %packaging%": "Quantité en %packaging%"
+"Add %quantity%": "Ajouter %quantity%"
+"Change to %quantity%": "Passer à %quantity%"
+"Some quantities of your cart were changed before the order: check them, then order again.": "Certaines quantités de votre panier ont été modifiées avant la commande : vérifiez-les, puis commandez à nouveau."
+"quantity_adjusted_from_to": "%requested% → %quantity%"
+"quantity_adjusted_removed": "%requested% → retiré"
+"Check my cart": "Vérifier mon panier"

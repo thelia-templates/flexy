@@ -14,9 +14,10 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Tests\Component\Checkout;
 
+use FlexyBundle\EventListener\QuantityAdjustedFlashListener;
+use FlexyBundle\Service\CheckoutQuantityAdjustments;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Checkout\Service\ConsentAcceptanceStore;
@@ -27,13 +28,12 @@ use Thelia\Model\Map\CartTableMap;
 use Thelia\Model\Map\CustomerTableMap;
 use Thelia\Model\ModuleQuery;
 use Thelia\Model\OrderQuery;
-use FlexyBundle\EventListener\QuantityAdjustedFlashListener;
 use Thelia\Test\IntegrationTestCase;
 
 /**
  * The core brought a line back to how its product is sold and refused the payment once, so that the
- * buyer reads the cart again. The buyer is told what moved by the adjustment of each line, shown on the
- * cart; the refusal itself adds no second, vaguer message among the errors.
+ * buyer reads the cart again. The buyer is shown the list of the lines that moved, with a way back to
+ * the cart; the refusal itself adds no second, vaguer message among the errors.
  */
 final class QuantitiesAdjustedRefusalTest extends IntegrationTestCase
 {
@@ -52,7 +52,12 @@ final class QuantitiesAdjustedRefusalTest extends IntegrationTestCase
         self::assertTrue($response->isRedirection(), 'The payment is refused with a redirection, got '.$response->getStatusCode());
         self::assertStringEndsWith('/checkout/cart', (string) parse_url((string) $response->headers->get('Location'), \PHP_URL_PATH));
         self::assertNull(OrderQuery::create()->findOneByCartId($cart->getId()), 'No order is written.');
-        self::assertCount(1, $this->session()->getFlashBag()->peek(QuantityAdjustedFlashListener::FLASH_KEY), 'The line adjusted is told.');
+        $lines = $this->session()->getFlashBag()->peek(CheckoutQuantityAdjustments::FLASH_KEY);
+        self::assertCount(1, $lines, 'The line adjusted is listed.');
+        self::assertArrayHasKey('quantity', $lines[0]);
+        self::assertNull($lines[0]['quantity'], 'Below the minimum, the line is removed.');
+        self::assertNotSame('', $lines[0]['product']);
+        self::assertSame([], $this->session()->getFlashBag()->peek(QuantityAdjustedFlashListener::FLASH_KEY), 'Listed once, not told a second time.');
         self::assertSame([], $this->session()->getFlashBag()->peek('error'), 'No second message beside it.');
     }
 

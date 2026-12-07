@@ -122,6 +122,43 @@ final class ProductDetailsQuantityRuleTest extends TestCase
         self::assertFalse($used->isStockBelowSmallestQuantity(), 'six are already in the cart: that is the maximum');
     }
 
+    public function testTheMaximumOfTheRulesReachedIsToldFromTheStockRunningOut(): void
+    {
+        $byTheRules = $this->component(['id' => 8, 'quantity' => 100, 'maxQuantity' => 12] + self::LOT, stockManaged: true, inCart: 12.0);
+        self::assertTrue($byTheRules->isMaxQuantityReached());
+        self::assertTrue($byTheRules->isOrderMaximumReached());
+
+        $byTheStock = $this->component(['id' => 8, 'quantity' => 12, 'maxQuantity' => 48] + self::LOT, stockManaged: true, inCart: 12.0);
+        self::assertTrue($byTheStock->isMaxQuantityReached());
+        self::assertFalse($byTheStock->isOrderMaximumReached());
+    }
+
+    public function testALineAlreadyAtTheMinimumIsOfferedTheStepsThatKeepItAQuantitySold(): void
+    {
+        $atTheMinimum = $this->component(['id' => 8, 'quantity' => 100, 'minQuantity' => 24, 'quantityStep' => 6, 'maxQuantity' => 48], stockManaged: true, inCart: 24.0);
+        self::assertSame(['6', '12', '18', '24'], array_column($atTheMinimum->getQuantityChoices(), 'value'));
+
+        $aboveIt = $this->component(['id' => 8, 'quantity' => 100, 'minQuantity' => 24, 'quantityStep' => 6, 'maxQuantity' => 48], stockManaged: true, inCart: 30.0);
+        self::assertFalse($aboveIt->isMaxQuantityReached(), '36, 42 and 48 are still sold');
+        self::assertSame(['6', '12', '18'], array_column($aboveIt->getQuantityChoices(), 'value'));
+    }
+
+    public function testALineAPromotionOfferedIsNoPartOfTheLineTheShopperAddsTo(): void
+    {
+        $component = $this->component(['id' => 8, 'quantity' => 100, 'minQuantity' => 6, 'quantityStep' => 6, 'maxQuantity' => 48], stockManaged: true, offered: 1.0);
+
+        self::assertSame(['6', '12', '18'], \array_slice(array_column($component->getQuantityChoices(), 'value'), 0, 3));
+        self::assertSame(48.0, (float) $component->getRemainingStock(), 'the gift takes one of the stock, not of the maximum');
+    }
+
+    public function testALineOffTheStepIsOfferedWhatBringsItBackToAQuantitySold(): void
+    {
+        $component = $this->component(['id' => 8, 'quantity' => 100, 'minQuantity' => 6, 'quantityStep' => 6, 'maxQuantity' => 48], stockManaged: true, inCart: 7.0);
+
+        self::assertSame(['5', '11', '17'], \array_slice(array_column($component->getQuantityChoices(), 'value'), 0, 3));
+        self::assertSame(41.0, (float) $component->getRemainingStock());
+    }
+
     public function testAStockLeftOfHalfAPieceIsTheMaximumOfASaleElementSoldByThePiece(): void
     {
         $component = $this->component(['id' => 7, 'quantity' => 7.5], stockManaged: true, inCart: 7.0);
@@ -180,7 +217,7 @@ final class ProductDetailsQuantityRuleTest extends TestCase
      * @param array<string, mixed>       $currentPse
      * @param list<array<string, mixed>> $pses
      */
-    private function component(array $currentPse, array $pses = [], bool $stockManaged = false, float $inCart = 0.0): ProductDetails
+    private function component(array $currentPse, array $pses = [], bool $stockManaged = false, float $inCart = 0.0, float $offered = 0.0): ProductDetails
     {
         $cartItems = self::createStub(CartItemService::class);
         $cartItems->method('addItem')->willReturnCallback(function (CartItemAddDTO $added): CartItem {
@@ -199,7 +236,14 @@ final class ProductDetailsQuantityRuleTest extends TestCase
         $line->method('getQuantity')->willReturn($inCart);
 
         $cartOfTheSession = self::createStub(Cart::class);
-        $cartOfTheSession->method('getCartItems')->willReturn(new ObjectCollection(0.0 === $inCart ? [] : [$line]));
+        $gift = self::createStub(CartItem::class);
+        $gift->method('getId')->willReturn(101);
+        $gift->method('hashCode')->willReturn('line-101');
+        $gift->method('getProductSaleElementsId')->willReturn((int) $currentPse['id']);
+        $gift->method('getQuantity')->willReturn($offered);
+        $gift->method('getIsOffered')->willReturn(1);
+
+        $cartOfTheSession->method('getCartItems')->willReturn(new ObjectCollection(array_merge(0.0 === $offered ? [] : [$gift], 0.0 === $inCart ? [] : [$line])));
         $cartRetriever = self::createStub(CartRetriever::class);
         $cartRetriever->method('fromSessionOrCreateNew')->willReturn(self::createStub(Cart::class));
         $cartRetriever->method('fromSession')->willReturn($cartOfTheSession);

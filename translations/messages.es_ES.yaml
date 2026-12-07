@@ -236,6 +236,22 @@ Pre-order: Preventa
 "%count% second|%count% seconds": "%count% segundo|%count% segundos"
 "%count% minute|%count% minutes": "%count% minuto|%count% minutos"
 'The quantity of %product% in your cart was adjusted.': 'Se ha ajustado la cantidad de %product% en su carrito.'
+'The quantity of %product% was set to %quantity% instead of %requested%, the nearest quantity it is sold in.': 'La cantidad de %product% se ha fijado en %quantity% en lugar de %requested%, la cantidad vendida más cercana.'
+"Some quantities of your cart were adjusted to the rules of their product:": "Algunas cantidades de su carrito se ajustaron a las reglas de su producto:"
 reference_unit_price: '%price% / %unit%'
 only_quantity_left_in_stock: '%title%: solo quedan %count% en stock.'
 Not enough stock for the smallest quantity this product is sold in: No hay existencias suficientes para la cantidad mínima de venta de este producto
+"quantity_constraint_minimum": "mín. %quantity%"
+"quantity_constraint_step": "de %quantity% en %quantity%"
+"quantity_constraint_maximum": "máx. %quantity%"
+"packaging_equivalence": "%count% × %packaging%"
+"packaging_total": "%count% × %packaging% = %quantity%"
+"packaging_size": "1 %packaging% = %quantity%"
+"package": "bulto"
+"Quantity in %packaging%": "Cantidad en %packaging%"
+"Add %quantity%": "Añadir %quantity%"
+"Change to %quantity%": "Cambiar a %quantity%"
+"Some quantities of your cart were changed before the order: check them, then order again.": "Algunas cantidades de su carrito se modificaron antes del pedido: revíselas y vuelva a hacer el pedido."
+"quantity_adjusted_from_to": "%requested% → %quantity%"
+"quantity_adjusted_removed": "%requested% → retirado"
+"Check my cart": "Revisar mi carrito"

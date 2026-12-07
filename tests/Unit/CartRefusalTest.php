@@ -23,6 +23,7 @@ use Symfony\UX\LiveComponent\LiveResponder;
 use Thelia\Api\Service\DataAccess\AttributeAccessService;
 use Thelia\Core\Form\FormServiceInterface;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
 use Thelia\Domain\Cart\Service\CartGiftWrappingService;
@@ -92,6 +93,17 @@ final class CartRefusalTest extends TestCase
         self::assertSame([], $responder->getEventsToEmit());
     }
 
+    public function testARefusalThatIsNotAboutTheQuantityOffersNoOtherQuantity(): void
+    {
+        $component = $this->component(new InvalidCartException('This bundle cannot be ordered'), new LiveResponder());
+        $component->items[0]->quantityRule = ['maxQuantity' => 12];
+
+        $component->plus(0, 30.0);
+
+        self::assertSame('quantity', $component->refusal);
+        self::assertNull($component->refusalSuggestion);
+    }
+
     public function testAModuleRefusalWithoutAReasonFallsBackToTheGenericSentence(): void
     {
         $component = $this->component(new InvalidCartException(''), new LiveResponder());
@@ -130,7 +142,12 @@ final class CartRefusalTest extends TestCase
         $cartItems = self::createStub(CartItemService::class);
 
         if (null === $refusal) {
-            $cartItems->method('updateQuantityItem')->willReturn(self::createStub(CartItem::class));
+            $cartItems->method('updateQuantityItem')->willReturnCallback(static function (CartItemUpdateQuantityDTO $dto): CartItem {
+                $line = self::createStub(CartItem::class);
+                $line->method('getQuantity')->willReturn((float) $dto->toArray()['quantity']);
+
+                return $line;
+            });
         } else {
             $cartItems->method('updateQuantityItem')->willThrowException($refusal);
         }

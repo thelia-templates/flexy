@@ -92,6 +92,24 @@ class Base
         return $this->cartItem->rule()->fieldValue($this->cartItem->quantity, $this->langService->getLocale());
     }
 
+    public function getLargestQuantity(): ?float
+    {
+        $rule = $this->cartItem->rule();
+
+        if (!$this->cartItem->stockManaged && !$rule->hasMaximum()) {
+            return null;
+        }
+
+        return $rule->largestValidQuantityUpTo($this->cartItem->stockManaged ? (float) $this->cartItem->stock : (float) \PHP_INT_MAX) ?? 0.0;
+    }
+
+    public function isAtLargestQuantity(): bool
+    {
+        $largest = $this->getLargestQuantity();
+
+        return null !== $largest && $this->cartItem->quantity >= $largest;
+    }
+
     public function mount(CartItemDto $cartItem): void
     {
         $this->cartItem = $cartItem;

@@ -7,9 +7,13 @@
 {# @prop remainingStock float Stock left once what is already in the cart is deducted, in the unit the sale element is sold in #}
 {# @prop maxQuantityReached bool The stock left is below the smallest quantity the sale element is sold in #}
 {# @prop stockBelowSmallestQuantity bool With maxQuantityReached: nothing of it is in the cart, the stock is short of the smallest quantity #}
+{# @prop orderMaximumReached bool With maxQuantityReached: the limit met is the largest quantity one may order, not the stock #}
 {# @prop quantityRule QuantityRuleDTO|null Minimum, step, decimals and unit of the selected sale element; null sells one at a time #}
 {# @prop quantityValue string|null The quantity in the field, with the decimals of the rule in the language of the page; null shows the form's own value #}
 {# @prop quantityChoices array The quantities to list, [{value, label}], for a lot sold by a whole step above one; empty when the quantity is typed #}
+{# @prop enteredPackages int|null The quantity is typed in packages (cartons) and this many are entered, the form still receiving units; null types units #}
+{# @prop suggestedQuantity float|null The quantity the cart would take instead of the one refused, offered in one click #}
+{# @prop quantityNotice string What the cart did to the quantity added (raised to the next valid one) #}
 {# @prop cartRefused bool The cart refused the last add (a module rule, the stock gone meanwhile) #}
 {# @prop cartRefusalReason string The reason a module gave with its refusal, printed escaped after the sentence #}
 {# @prop bundlePricing array|null The price of the composition a shopper picked on a bundle priced by its components, taxes included: {price, originalPrice, saving}. Replaces the price of the sale element #}
@@ -28,6 +32,7 @@
     remainingStock = 0,
     maxQuantityReached = false,
     stockBelowSmallestQuantity = false,
+    orderMaximumReached = false,
     cartRefused = false,
     cartRefusalReason = '',
     bundlePricing = null,
@@ -36,6 +41,9 @@
     quantityRule = null,
     quantityValue = null,
     quantityChoices = [],
+    enteredPackages = null,
+    suggestedQuantity = null,
+    quantityNotice = '',
     subscriptionPlans = [],
     selectedPlan = 0,
     subscriptionSignedIn = false
@@ -59,8 +67,12 @@
 {% set smallestQuantity = rule ? rule.inputValue(rule.smallestQuantity) : '1' %}
 {# The highest quantity the rule accepts under the stock left, not the stock itself: seven left
    of a lot of six is six. #}
-{% set largestQuantity = bounded and rule ? rule.largestValidQuantityUpTo(remainingStock) : null %}
-{% set quantityBounds = bounded ? {'input:max': largestQuantity is not null ? rule.inputValue(largestQuantity) : remainingStock} : {} %}
+{% set limited = bounded or (rule and rule.hasMaximum) %}
+{% set largestQuantity = limited and rule ? rule.largestValidQuantityUpTo(remainingStock) : null %}
+{% set quantityBounds = limited ? {'input:max': largestQuantity is not null ? rule.inputValue(largestQuantity) : remainingStock} : {} %}
+{% set packagingName = rule and rule.hasPackaging ? (rule.packagingName ?? 'package'|trans) : null %}
+{% set suggestionButton = suggestedQuantity is not null ? 'Add %quantity%'|trans({'%quantity%': suggestedQuantity|format_quantity(rule ? rule.decimals : 0, rule ? rule.unitCode : null)}) : null %}
+{% set suggestionValue = suggestedQuantity is not null ? (rule ? rule.inputValue(suggestedQuantity) : suggestedQuantity) : '' %}
 {# The cart judges the quantity by the rules of the sale element and says why it refuses it
    ("Sold by 6: 6, 12, 18…"): that sentence is shown as it is, escaped like a module's reason. #}
 {% set quantityErrors = form.quantity.vars.errors|default([])|map(error => error.message) %}
@@ -158,6 +170,11 @@
             withIcon
             role="alert"
             text="{{ quantityErrors|join(' ')|escape('html') }}"
+            button="{{ suggestionButton }}"
+            button:type="button"
+            button:data-action="live#action"
+            button:data-live-action-param="addSuggestedQuantity"
+            button:data-live-quantity-param="{{ suggestionValue }}"
         />
     {% endif %}
 
@@ -167,8 +184,15 @@
             withIcon
             role="alert"
             text="{{ ('This product could not be added to your cart.'|trans ~ (cartRefusalReason ? ' ' ~ cartRefusalReason : ''))|escape('html') }}"
+            button="{{ quantityErrors|length ? null : suggestionButton }}"
+            button:type="button"
+            button:data-action="live#action"
+            button:data-live-action-param="addSuggestedQuantity"
+            button:data-live-quantity-param="{{ suggestionValue }}"
         />
     {% endif %}
+
+    <p class="PseSelector-notice paragraph-4 empty:absolute" role="status" id="{{ form.quantity.vars.full_name|replace({'[': '-', ']': ''}) }}-notice">{{ quantityNotice }}</p>
 
     {% if noPurchasablePse %}
         <twig:Molecules:SnackBar:Base
@@ -239,14 +263,28 @@
             <twig:Molecules:SnackBar:Base
                 variant="warning"
                 withIcon
-                text="{{ (stockBelowSmallestQuantity ? 'Not enough stock for the smallest quantity this product is sold in' : 'You already have the maximum available quantity of this product in your cart')|trans }}"
+                text="{{ (stockBelowSmallestQuantity ? 'Not enough stock for the smallest quantity this product is sold in' : (orderMaximumReached ? 'You already have the largest quantity of this product one may order in your cart' : 'You already have the maximum available quantity of this product in your cart'))|trans }}"
             />
             {{ form_widget(form.quantity, {type: 'hidden'}) }}
         {% else %}
             {# Sold by measure, the field holds a value and its unit: the add-to-cart goes under it,
                full width, as it does on a phone. #}
-            <div class="PseSelector-addToCart{{ rule and rule.soldByMeasure ? ' PseSelector-addToCart--stacked' : '' }}">
-                {% if quantityChoices is not empty %}
+            <div class="PseSelector-addToCart{{ rule and (rule.soldByMeasure or enteredPackages is not null) ? ' PseSelector-addToCart--stacked' : '' }}">
+                {% if enteredPackages is not null %}
+                    {% set packages = enteredPackages %}
+                    {% set largestPackages = limited ? rule.largestPackagesUpTo(remainingStock) : null %}
+                    {% set packageBounds = largestPackages is not null ? {'input:max': largestPackages} : {} %}
+                    <twig:Molecules:Button:Quantity
+                        input:value="{{ packages }}"
+                        input:min="{{ rule.smallestPackages }}"
+                        {{ ...packageBounds }}
+                        input:aria-label="{{ 'Quantity in %packaging%'|trans({'%packaging%': packagingName}) }}"
+                        step="{{ rule.packagesPerStep }}"
+                        :decimals="0"
+                        unit="{{ packagingName }}"
+                        :packaging="{name: field_name(form.quantity), value: rule.inputValue(rule.quantityOfPackages(packages)), quantity: rule.packagingInputValue, decimals: rule.decimals}"
+                    />
+                {% elseif quantityChoices is not empty %}
                     {# A lot of six is bought in six, twelve, eighteen: listed, up to the stock left. #}
                     <twig:Fields:Select:Base
                         class="PseSelector-quantity"
@@ -275,6 +313,11 @@
                     fill
                 />
             </div>
+            {% if enteredPackages is not null %}
+                <p class="PseSelector-packaging paragraph-5 text-grey-dark">{{ 'packaging_total'|trans({'%count%': packages, '%packaging%': packagingName, '%quantity%': rule.quantityOfPackages(packages)|format_quantity(rule.decimals, rule.unitCode)}) }}</p>
+            {% elseif packagingName and rule.packagingQuantity %}
+                <p class="PseSelector-packaging paragraph-5 text-grey-dark">{{ 'packaging_size'|trans({'%packaging%': packagingName, '%quantity%': rule.packagingQuantity|format_quantity(rule.decimals, rule.unitCode)}) }}</p>
+            {% endif %}
         {% endif %}
     {% endif %}
 

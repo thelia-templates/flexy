@@ -20,6 +20,7 @@ use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Thelia\Core\Event\Cart\CartItemQuantityAdjustedEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Model\CartItem;
 
 /**
  * A line of a cart read back no longer met the rules of its combination (a cart restored, rules
@@ -65,9 +66,39 @@ final readonly class QuantityAdjustedFlashListener implements EventSubscriberInt
             return;
         }
 
+        $locale = $this->langService->getLocale();
+        $line = $event->getCartItem();
+        $title = (string) $line->getProduct(null, $locale)->getTitle();
+        $variant = $this->variantOf($line, $locale);
+
         $session->getFlashBag()->add(self::FLASH_KEY, [
-            'product' => (string) $event->getCartItem()->getProduct(null, $this->langService->getLocale())->getTitle(),
+            'product' => '' === $variant ? $title : $title.' ('.$variant.')',
             'message' => $message,
         ]);
+    }
+
+    /**
+     * The values of the combination of the line ("Rose, M"): several lines of one product are
+     * told apart by them.
+     */
+    private function variantOf(CartItem $line, string $locale): string
+    {
+        $saleElements = $line->getProductSaleElements();
+
+        if (null === $saleElements) {
+            return '';
+        }
+
+        $values = [];
+
+        foreach ($saleElements->getAttributeCombinations() as $combination) {
+            $value = (string) $combination->getAttributeAv()?->setLocale($locale)->getTitle();
+
+            if ('' !== $value) {
+                $values[] = $value;
+            }
+        }
+
+        return implode(', ', $values);
     }
 }

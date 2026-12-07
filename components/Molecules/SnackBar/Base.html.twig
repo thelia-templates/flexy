@@ -2,6 +2,7 @@
 {# @prop withIcon bool Show a variant-matched icon (no icon for neutral-light/neutral-dark) #}
 {# @prop text string Message, rendered raw #}
 {# @prop button ?string Optional secondary button label #}
+{# @prop button:* Attributes of the secondary button, its action among them #}
 {% props variant = 'neutral-light', withIcon = false, text = '', button = null %}
 
 {% set icon = {
@@ -38,7 +39,7 @@
     </div>
     {% if button %}
         <div class="SnackBar-button">
-            <twig:Molecules:Button:Base text="{{ button }}" color="secondary" />
+            <twig:Molecules:Button:Base text="{{ button }}" color="secondary" {{ ...attributes.nested('button') }} />
         </div>
     {% endif %}
 </div>

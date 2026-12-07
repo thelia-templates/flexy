@@ -26,8 +26,11 @@ use Thelia\Domain\Catalog\Quantity\QuantityAdjustment;
 use Thelia\Domain\Catalog\Quantity\QuantityDecision;
 use Thelia\Domain\Catalog\Quantity\QuantityRule;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Model\AttributeAv;
+use Thelia\Model\AttributeCombination;
 use Thelia\Model\CartItem;
 use Thelia\Model\Product;
+use Thelia\Model\ProductSaleElements;
 
 /**
  * A line the core brought back to the rules of its product is left in the flash bag with the
@@ -70,6 +73,20 @@ final class QuantityAdjustedFlashListenerTest extends TestCase
         );
     }
 
+    public function testALineOfACombinationIsNamedWithItsValuesSoThatTwoLinesOfAProductAreToldApart(): void
+    {
+        [$listener, $session] = $this->listener();
+        $decision = new QuantityDecision(12.0, 6.0, QuantityAdjustment::AboveMaximum, new QuantityRule(maxQuantity: 6.0));
+
+        $listener->remember(new CartItemQuantityAdjustedEvent($this->line('Nigel', ['Rose', 'M']), $decision));
+        $listener->remember(new CartItemQuantityAdjustedEvent($this->line('Nigel', ['Blue', 'M']), $decision));
+
+        self::assertSame(
+            ['Nigel (Rose, M)', 'Nigel (Blue, M)'],
+            array_column($session->getFlashBag()->get(QuantityAdjustedFlashListener::FLASH_KEY), 'product'),
+        );
+    }
+
     public function testALineKeptAsItWasTellsNothing(): void
     {
         [$listener, $session] = $this->listener();
@@ -95,12 +112,29 @@ final class QuantityAdjustedFlashListenerTest extends TestCase
         return [new QuantityAdjustedFlashListener($requests, $languages), $session];
     }
 
-    private function line(string $title): CartItem
+    /**
+     * @param list<string> $values
+     */
+    private function line(string $title, array $values = []): CartItem
     {
         $product = self::createStub(Product::class);
         $product->method('getTitle')->willReturn($title);
+        $combinations = [];
+
+        foreach ($values as $value) {
+            $attributeAv = self::createStub(AttributeAv::class);
+            $attributeAv->method('setLocale')->willReturnSelf();
+            $attributeAv->method('getTitle')->willReturn($value);
+            $combination = self::createStub(AttributeCombination::class);
+            $combination->method('getAttributeAv')->willReturn($attributeAv);
+            $combinations[] = $combination;
+        }
+
+        $saleElements = self::createStub(ProductSaleElements::class);
+        $saleElements->method('getAttributeCombinations')->willReturn($combinations);
         $line = self::createStub(CartItem::class);
         $line->method('getProduct')->willReturn($product);
+        $line->method('getProductSaleElements')->willReturn($saleElements);
 
         return $line;
     }
