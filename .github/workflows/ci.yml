@@ -82,6 +82,18 @@ jobs:
         run: |
           composer config repositories.flexy-checkout '{"type":"path","url":"../theme","options":{"symlink":false,"versions":{"thelia/flexy":"1.99.0"}}}'
 
+      - name: Resolve the other themes from their development branch
+        # Same step as the core CI: the tip of Flexy is tested with the tip of the
+        # core and of the other themes. A feature spread over Flexy and the PDF or
+        # e-mail theme would otherwise test its Flexy side against the released
+        # documents, which do not have it yet.
+        working-directory: thelia
+        run: |
+          composer require --no-update --no-scripts --no-audit \
+            "thelia/backoffice-default-twig-template:dev-main as 1.99.0" \
+            "thelia/email-default-template:dev-main as 1.99.0" \
+            "thelia/pdf-default-template:dev-main as 1.99.0"
+
       - name: Install Composer dependencies
         working-directory: thelia
         env:
