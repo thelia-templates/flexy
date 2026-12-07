@@ -5,7 +5,7 @@
 
 <div
     class="{{ ('Tooltip ' ~ attributes.render('class'))|tailwind_merge }}"
-    {{ attributes.defaults({...stimulus_controller('Molecules--Tooltip--base')}).without('class') }}
+    {{ attributes.defaults({...stimulus_controller('Molecules--Tooltip--base')|stimulus_action('Molecules--Tooltip--base', 'close', 'keydown.esc')}).without('class') }}
 >
     {% block content %}{% endblock %}
     <span
