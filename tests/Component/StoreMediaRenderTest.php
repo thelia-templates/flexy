@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Tests\Component;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +36,10 @@ final class StoreMediaRenderTest extends KernelTestCase
 
     private const string FAVICON = 'flexy-test-favicon.png';
 
+    private const string ICO_FAVICON = 'flexy-test-favicon.ico';
+
+    private const string JPEG_FAVICON = 'flexy-test-favicon.jpg';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -47,9 +52,12 @@ final class StoreMediaRenderTest extends KernelTestCase
 
     protected function tearDown(): void
     {
-        foreach ([self::LOGO, self::FAVICON] as $file) {
+        foreach ([self::LOGO, self::FAVICON, self::ICO_FAVICON, self::JPEG_FAVICON] as $file) {
             @unlink($this->storeDirectory().\DIRECTORY_SEPARATOR.$file);
         }
+
+        // The processed copies are kept under the name of their source: a later run must not read them.
+        array_map(unlink(...), glob(THELIA_WEB_DIR.'cache'.\DIRECTORY_SEPARATOR.'images'.\DIRECTORY_SEPARATOR.'store'.\DIRECTORY_SEPARATOR.'*flexy-test*') ?: []);
 
         ConfigQuery::resetCache();
 
@@ -112,6 +120,63 @@ final class StoreMediaRenderTest extends KernelTestCase
         self::assertStringNotContainsString('flexy-test', $icons->html());
     }
 
+    public function testTheTouchIconIsTheFaviconOfTheStoreAt180Pixels(): void
+    {
+        $this->saveStoreMedia(favicon: self::FAVICON);
+
+        $touch = $this->favicons()->filter('link[rel="apple-touch-icon"]');
+
+        self::assertCount(1, $touch);
+        self::assertSame('180x180', $touch->attr('sizes'));
+        self::assertStringContainsString(self::FAVICON, (string) $touch->attr('href'));
+        self::assertStringNotContainsString('apple-touch-icon.png', (string) $touch->attr('href'));
+        self::assertSame([180, 180], \array_slice(getimagesize($this->publishedFile((string) $touch->attr('href'))), 0, 2));
+    }
+
+    public function testTheManifestIsTheOneOfTheStoreWhenItHasAPngFavicon(): void
+    {
+        $this->saveStoreMedia(favicon: self::FAVICON);
+
+        $manifest = $this->favicons()->filter('link[rel="manifest"]');
+
+        self::assertCount(1, $manifest);
+        self::assertStringEndsWith('/site.webmanifest', (string) $manifest->attr('href'));
+        self::assertStringNotContainsString('/assets/', (string) $manifest->attr('href'));
+    }
+
+    /** An .ico cannot be resized, a JPEG can but is not the PNG the manifest declares: neither is used. */
+    #[DataProvider('faviconsThatAreNotPng')]
+    public function testAFaviconThatIsNotAPngLeavesTheTouchIconAndTheManifestToTheTheme(string $favicon): void
+    {
+        $this->saveStoreMedia(favicon: $favicon);
+
+        $icons = $this->favicons();
+
+        self::assertMatchesRegularExpression('#favicons/apple-touch-icon(-[A-Za-z0-9_-]+)?\.png$#', (string) $icons->filter('link[rel="apple-touch-icon"]')->attr('href'));
+        self::assertMatchesRegularExpression('#favicons/site(-[A-Za-z0-9_-]+)?\.webmanifest$#', (string) $icons->filter('link[rel="manifest"]')->attr('href'));
+        self::assertStringNotContainsString('flexy-test', (string) $icons->filter('link[rel="apple-touch-icon"]')->attr('href').$icons->filter('link[rel="manifest"]')->attr('href'));
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function faviconsThatAreNotPng(): iterable
+    {
+        yield 'ico' => [self::ICO_FAVICON];
+        yield 'jpeg' => [self::JPEG_FAVICON];
+    }
+
+    public function testWithoutAFaviconTheTouchIconAndTheManifestStayThoseOfTheTheme(): void
+    {
+        $this->saveStoreMedia();
+
+        $icons = $this->favicons();
+
+        self::assertCount(1, $icons->filter('link[rel="apple-touch-icon"]'));
+        self::assertSame('180x180', $icons->filter('link[rel="apple-touch-icon"]')->attr('sizes'));
+        self::assertMatchesRegularExpression('#favicons/apple-touch-icon(-[A-Za-z0-9_-]+)?\.png$#', (string) $icons->filter('link[rel="apple-touch-icon"]')->attr('href'));
+        self::assertCount(1, $icons->filter('link[rel="manifest"]'));
+        self::assertMatchesRegularExpression('#favicons/site(-[A-Za-z0-9_-]+)?\.webmanifest$#', (string) $icons->filter('link[rel="manifest"]')->attr('href'));
+    }
+
     private function saveStoreMedia(?string $logo = null, ?string $favicon = null): void
     {
         $directory = $this->storeDirectory();
@@ -127,8 +192,21 @@ final class StoreMediaRenderTest extends KernelTestCase
                 continue;
             }
 
-            $image = imagecreatetruecolor(64, 64);
-            imagepng($image, $directory.\DIRECTORY_SEPARATOR.$file);
+            if (str_ends_with($file, '.ico')) {
+                // A 1x1 icon: the image processing cannot read the format, as for any real .ico.
+                file_put_contents($directory.\DIRECTORY_SEPARATOR.$file, pack('vvv', 0, 1, 1).pack('CCCCvvVV', 1, 1, 0, 0, 1, 32, 48, 22).pack('VVVvvVVVVVV', 40, 1, 2, 1, 32, 0, 4, 0, 0, 0, 0).pack('V', 0xFF0000FF).pack('V', 0));
+
+                $configs[$name] = $file;
+
+                continue;
+            }
+
+            // The favicon is large enough to be resized down to every size a page asks for.
+            $side = 'favicon_file' === $name ? 600 : 64;
+            $image = imagecreatetruecolor($side, $side);
+            str_ends_with($file, '.jpg')
+                ? imagejpeg($image, $directory.\DIRECTORY_SEPARATOR.$file)
+                : imagepng($image, $directory.\DIRECTORY_SEPARATOR.$file);
             $configs[$name] = $file;
         }
 
@@ -158,8 +236,18 @@ final class StoreMediaRenderTest extends KernelTestCase
         return new Crawler($renderer->createAndRender($component));
     }
 
+    /** The file a cache URL of the image processing points to, under the public directory. */
+    private function publishedFile(string $url): string
+    {
+        return THELIA_WEB_DIR.ltrim((string) parse_url($url, \PHP_URL_PATH), '/');
+    }
+
     private function favicons(): Crawler
     {
+        $request = Request::create('/');
+        $request->setSession(new Session(new MockArraySessionStorage()));
+        self::getContainer()->get('request_stack')->push($request);
+
         /** @var Environment $twig */
         $twig = self::getContainer()->get('twig');
 
