@@ -29,6 +29,7 @@ use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\Service\CartGuard;
 use Thelia\Domain\Checkout\DTO\CheckoutStepView;
 use Thelia\Domain\Checkout\Exception\DeliveryAddressMovedException;
+use Thelia\Domain\Checkout\Exception\DeliveryExcludedByProductException;
 use Thelia\Domain\Checkout\Exception\DestinationRestrictedException;
 use Thelia\Domain\Checkout\Exception\EmptyCartException;
 use Thelia\Domain\Checkout\Exception\IncompleteInvoiceAddressException;
@@ -235,7 +236,7 @@ class Base
     }
 
     /**
-     * An address to choose again and a carrier to choose again are told apart; a carrier
+     * An address to choose again, a carrier to choose again and products no carrier can ship are told apart; a carrier
      * that stands leaves the day as the only thing still missing.
      *
      * @throws PropelException
@@ -246,6 +247,9 @@ class Base
             $this->cartGuard->checkValidDeliveryWithoutPostage($cart);
         } catch (MissingAddressException|DeliveryAddressMovedException|DestinationRestrictedException) {
             return 'delivery_address';
+        } catch (DeliveryExcludedByProductException $exception) {
+            // No carrier can ship some products: asking for another carrier would lead nowhere.
+            return $exception->noCarrierLeft ? 'cart_products' : 'delivery_module';
         } catch (InvalidDeliveryException) {
             return 'delivery_module';
         }
