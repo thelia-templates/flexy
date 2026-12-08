@@ -64,7 +64,8 @@
     </div>
 
     <dl class="flex flex-col gap-1 ms-auto w-full max-w-sm" data-testid="quote-totals">
-        {% if negotiated %}
+        {# Only a discount is shown: a line priced above the catalogue is not a negative discount. #}
+        {% if negotiated and grantedSum > 0 %}
             <div class="flex justify-between gap-4" data-testid="quote-granted-discount">
                 <dt>{{ 'Discount granted on the lines'|trans }}</dt>
                 <dd class="m-0"><span dir="ltr">{{ grantedSum|format_currency(currencyCode, locale: lang_code) }} ({{ (grantedPercent / 100)|format_number({max_fraction_digit: 2}, 'percent', locale: lang_code) }})</span></dd>
