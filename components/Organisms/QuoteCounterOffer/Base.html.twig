@@ -1,11 +1,13 @@
 {# @prop quoteId int The quote the buyer answers #}
 {# @prop revisionNumber int The revision the table was drawn for: the one the quote stands at #}
+{# @prop lines array|null Lines to draw instead of asking the API (id, title, productRef, quantity, price): for the toolkit, which has no signed-in customer #}
+{# @prop currencyCode string|null The currency of the given lines #}
 {#
    The table of the counter-proposal. Every field is bound with `norender`: typing re-renders nothing, and the only
    request is the submission, which carries the token of the account. Each field has a real <label>, visible on a
    narrow screen where the columns fold, and read out by the column header elsewhere.
 #}
-{% set currencyCode = (resources('/api/front/account/quotes/' ~ this.quoteId).currencyCode|default('EUR')) %}
+{% set currencyCode = this.givenCurrencyCode ?? (resources('/api/front/account/quotes/' ~ this.quoteId).currencyCode|default('EUR')) %}
 {% set lines = this.lines %}
 
 <div class="{{ ('QuoteCounterOffer ' ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class') }} data-loading="addClass(opacity-50 pointer-events-none)">

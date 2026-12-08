@@ -332,7 +332,7 @@ final class FlexyExampleProviderTest extends TestCase
 
         self::assertTrue($examples['layouts-header']->preview->needsData);
         self::assertTrue($examples['organisms-productcard']->preview->needsData);
-        self::assertTrue($examples['organisms-quotecounteroffer']->preview->needsData, 'It asks for a signed-in customer.');
+        self::assertNull($examples['organisms-quotecounteroffer']->preview->needsData, 'Its story gives its own lines.');
         self::assertNull($examples['molecules-button']->preview->needsData);
     }
 
