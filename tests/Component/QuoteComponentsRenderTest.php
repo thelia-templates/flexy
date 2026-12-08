@@ -106,6 +106,25 @@ final class QuoteComponentsRenderTest extends KernelTestCase
         self::assertStringContainsString('line-through', $html, 'The catalogue price is struck where the shop gives another one.');
     }
 
+    public function testTheLinesNameTheDiscountTheShopGrantsOnThem(): void
+    {
+        $html = $this->render('Organisms:QuoteLines:Base', ['revision' => $this->revision('admin'), 'currencyCode' => 'EUR']);
+
+        self::assertStringContainsString('data-testid="quote-granted-discount"', $html);
+    }
+
+    public function testAQuotePricedAboveTheCatalogueShowsNoDiscountLine(): void
+    {
+        $revision = $this->revision('admin');
+        $revision['items'][0]['price'] = '127.000000';
+        $revision['items'][1]['price'] = '50.000000';
+
+        $html = $this->render('Organisms:QuoteLines:Base', ['revision' => $revision, 'currencyCode' => 'EUR']);
+
+        self::assertStringNotContainsString('data-testid="quote-granted-discount"', $html, 'A negative discount is not a discount: the line is left out.');
+        self::assertStringNotContainsString('Discount granted on the lines', $html);
+    }
+
     public function testWhatTheBuyerAskedForHasTheCatalogueColumnAlone(): void
     {
         $html = $this->render('Organisms:QuoteLines:Base', ['revision' => $this->revision('customer'), 'currencyCode' => 'EUR']);
