@@ -28,8 +28,11 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\Service\CartGuard;
 use Thelia\Domain\Checkout\DTO\CheckoutStepView;
+use Thelia\Domain\Checkout\Exception\DeliveryAddressMovedException;
+use Thelia\Domain\Checkout\Exception\DestinationRestrictedException;
 use Thelia\Domain\Checkout\Exception\EmptyCartException;
 use Thelia\Domain\Checkout\Exception\IncompleteInvoiceAddressException;
+use Thelia\Domain\Checkout\Exception\InvalidDeliveryException;
 use Thelia\Domain\Checkout\Exception\MissingAddressException;
 use Thelia\Domain\Checkout\Exception\MissingConsentException;
 use Thelia\Domain\Checkout\Service\CheckoutPaymentOffer;
@@ -48,10 +51,11 @@ use Thelia\Model\ModuleQuery;
  * button greyed out forever, waiting for a carrier nobody is ever asked for.
  *
  * Whether a step is settled is answered here rather than by the progression. The
- * deliberate compromise: the progression's delivery check asks every shipping module for
- * a quote — a module call, possibly an outgoing HTTP request — and this runs on every
- * live event, down to each consent box ticked on the payment step. So the delivery is
- * judged on the columns that step writes, and the real check is left where it is enforced
+ * deliberate compromise: the progression's delivery check asks the carrier for a quote —
+ * a module call, possibly an outgoing HTTP request — and this runs on every live event,
+ * down to each consent box ticked on the payment step. So the delivery is judged by the
+ * part of the core's delivery guard that only reads rows (the carrier exists, is active
+ * and serves this cart and this address), and the quote is left where it is enforced
  * (CheckoutValidationService, at the placement) and where it is run once per mutation
  * (CheckoutOnePage::reconsiderTheTunnel).
  *
@@ -224,14 +228,29 @@ class Base
     {
         return match ($code) {
             CheckoutStep::CODE_CART => 'cart_empty',
-            CheckoutStep::CODE_DELIVERY => match (true) {
-                null === $cart->getAddressDeliveryId() => 'delivery_address',
-                null === $cart->getDeliveryModuleId() => 'delivery_module',
-                default => 'delivery_date',
-            },
+            CheckoutStep::CODE_DELIVERY => $this->deliveryReason($cart),
             CheckoutStep::CODE_PAYMENT => $this->paymentReason($cart),
             default => null,
         };
+    }
+
+    /**
+     * An address to choose again and a carrier to choose again are told apart; a carrier
+     * that stands leaves the day as the only thing still missing.
+     *
+     * @throws PropelException
+     */
+    private function deliveryReason(Cart $cart): string
+    {
+        try {
+            $this->cartGuard->checkValidDeliveryWithoutPostage($cart);
+        } catch (MissingAddressException|DeliveryAddressMovedException|DestinationRestrictedException) {
+            return 'delivery_address';
+        } catch (InvalidDeliveryException) {
+            return 'delivery_module';
+        }
+
+        return 'delivery_date';
     }
 
     /**
@@ -264,16 +283,32 @@ class Base
     {
         return match ($code) {
             CheckoutStep::CODE_CART => $this->hasSomethingInIt($cart),
-            CheckoutStep::CODE_DELIVERY => null !== $cart->getAddressDeliveryId()
-                && null !== $cart->getDeliveryModuleId()
-                // The day the carrier asks for, judged by the same guard as the placement.
-                && $this->deliveryDates->isSettled($cart),
+            CheckoutStep::CODE_DELIVERY => $this->isDeliverySettled($cart),
             CheckoutStep::CODE_PAYMENT => $this->isPaymentSettled($cart),
             // A step declared by a module: its provider knows what it waits for, and its
             // check is the one the progression and the placement already ask. A step no
             // provider declares any more is left to the placement.
             default => ModuleStepSettlement::isSettled($this->stepProviders, $cart, $code),
         };
+    }
+
+    /**
+     * The address and the carrier, asked of the core's delivery guard short of the postage
+     * quote: a carrier deactivated or no longer serving the address greys the button out
+     * here instead of being refused one click later. Then the day the carrier asks for,
+     * judged by the same guard as the placement.
+     *
+     * @throws PropelException
+     */
+    private function isDeliverySettled(Cart $cart): bool
+    {
+        try {
+            $this->cartGuard->checkValidDeliveryWithoutPostage($cart);
+        } catch (InvalidDeliveryException|MissingAddressException) {
+            return false;
+        }
+
+        return $this->deliveryDates->isSettled($cart);
     }
 
     /**
