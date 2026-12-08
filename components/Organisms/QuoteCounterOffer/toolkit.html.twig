@@ -1,9 +1,16 @@
-{# Needs a quote of the account to answer: the story shows nothing for a quote the account does not reach. #}
+{# The table answers a quote of the signed-in customer, which the toolkit has none of: the story gives its own
+   lines, shaped as the API hands them over, and its submission answers 403 here. #}
+{% set sampleLines = [
+    {id: 1, title: 'Hexagon head screw M6 x 20', productRef: 'VIS-M6-20', quantity: 500, price: 0.35},
+    {id: 2, title: 'Hexagon nut M6', productRef: 'ECROU-M6', quantity: 500, price: 0.15},
+    {id: 3, title: 'Steel wire, sold by the metre', productRef: 'FIL-ACIER-2', quantity: 12.5, price: 1.8},
+] %}
+
 <div class="Story">
     <div class="Story-section">
-        <h4 class="Story-title">Base (a quote the shop answered: the table stays empty when none is at hand)</h4>
+        <h4 class="Story-title">Base (a quote the shop answered, three lines)</h4>
         <div class="Story-stage Story-stage--narrow">
-            <twig:Organisms:QuoteCounterOffer:Base :quoteId="0" :revisionNumber="0" />
+            <twig:Organisms:QuoteCounterOffer:Base :quoteId="0" :revisionNumber="1" :lines="sampleLines" currencyCode="EUR" />
         </div>
     </div>
 </div>

@@ -69,6 +69,20 @@ class Base
     #[LiveProp(writable: true)]
     public array $requests = [];
 
+    /**
+     * Lines given by the caller in place of the ones the API hands over, as the API shapes them (`id`, `title`,
+     * `productRef`, `quantity`, `price`): the toolkit and the showcase have no signed-in customer, whose quotes the
+     * API answers for alone. A submission still asks the core, which knows only the lines of the revision.
+     *
+     * @var list<array<string, mixed>>|null
+     */
+    #[LiveProp]
+    public ?array $givenLines = null;
+
+    /** The currency the given lines are priced in; read from the quote when null. */
+    #[LiveProp]
+    public ?string $givenCurrencyCode = null;
+
     /** What the answer was refused for: the sentence, translated. Not a LiveProp: it answers this request only. */
     public ?string $error = null;
 
@@ -97,12 +111,20 @@ class Base
     }
 
     /**
-     * @param list<int|string> $lineIds the lines of the revision, so that every field bound to one has its place from the start
+     * @param list<int|string>                $lineIds      the lines of the revision, so that every field bound to one has its place from the start
+     * @param list<array<string, mixed>>|null $lines        lines to draw instead of asking the API, see `$givenLines`
+     * @param string|null                     $currencyCode the currency of the given lines
      */
-    public function mount(int $quoteId, int $revisionNumber, array $lineIds = []): void
+    public function mount(int $quoteId, int $revisionNumber, array $lineIds = [], ?array $lines = null, ?string $currencyCode = null): void
     {
         $this->quoteId = $quoteId;
         $this->revisionNumber = $revisionNumber;
+
+        if (null !== $lines) {
+            $this->givenLines = array_values(array_filter($lines, \is_array(...)));
+            $this->givenCurrencyCode = $currencyCode;
+            $lineIds = [...$lineIds, ...array_column($this->givenLines, 'id')];
+        }
 
         foreach ($lineIds as $lineId) {
             $this->requests[(int) $lineId] = ['quantity' => '', 'price' => ''];
@@ -119,6 +141,10 @@ class Base
     {
         if (null !== $this->linesOfTheRevision) {
             return $this->linesOfTheRevision;
+        }
+
+        if (null !== $this->givenLines) {
+            return $this->linesOfTheRevision = $this->givenLines;
         }
 
         try {
