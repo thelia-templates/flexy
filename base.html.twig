@@ -87,8 +87,16 @@
                 <link rel="icon" type="image/svg+xml" href="{{ asset('favicons/favicon.svg') }}"/>
                 <link rel="shortcut icon" href="{{ asset('favicons/favicon.ico') }}"/>
             {% endif %}
-            <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicons/apple-touch-icon.png') }}"/>
-            <link rel="manifest" href="{{ asset('favicons/site.webmanifest') }}"/>
+            {# A PNG is the one image the home screen and the manifest can use: the touch icon is
+               that favicon at 180 pixels and the manifest, rendered by the theme, announces it at
+               192 and 512. Any other format keeps the files of the theme. #}
+            {% if storeFavicon and storeFaviconType == 'image/png' and media_url('favicon', {width: 180, height: 180}) %}
+                <link rel="apple-touch-icon" sizes="180x180" href="{{ media_url('favicon', {width: 180, height: 180}) }}"/>
+                <link rel="manifest" href="{{ path('front_web_manifest') }}"/>
+            {% else %}
+                <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('favicons/apple-touch-icon.png') }}"/>
+                <link rel="manifest" href="{{ asset('favicons/site.webmanifest') }}"/>
+            {% endif %}
         {% endblock %}
 
         {% block stylesheets %}
