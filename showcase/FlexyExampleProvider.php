@@ -68,6 +68,8 @@ final readonly class FlexyExampleProvider implements ExampleProviderInterface
         'layouts-footer',
         'layouts-header',
         'organisms-headermenuitem',
+        // A quote is asked for or answered from the account of a signed-in customer.
+        'organisms-quotecounteroffer',
         // Module story (TheliaCMS): every section type fed with products, categories and contents.
         'cms-all-sections',
     ];
