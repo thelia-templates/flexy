@@ -14,22 +14,46 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\DeliveryMode;
 
-use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
+use FlexyBundle\Event\CheckoutEvents;
+use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
+use Symfony\UX\LiveComponent\Attribute\LiveListener;
+use Symfony\UX\LiveComponent\Attribute\LiveProp;
+use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Api\Service\DataAccess\AttributeAccessService;
 use Thelia\Domain\Cart\CartFacade;
 
-#[AsTwigComponent]
+/**
+ * A live component as the cards of the other modes: the step does not render its cards again when the buyer
+ * chooses one, each card reads the cart on its own once the step answered.
+ */
+#[AsLiveComponent]
 class Store
 {
+    use DefaultActionTrait;
+
     public string $type = 'StoreDelivery';
+
+    #[LiveProp(updateFromParent: true)]
     public int $moduleId = 0;
+
+    #[LiveProp(updateFromParent: true)]
     public string $optionCode = '';
+
+    #[LiveProp(updateFromParent: true)]
     public string $title = '';
+
+    #[LiveProp(updateFromParent: true)]
     public string $description = '';
+
+    #[LiveProp(updateFromParent: true)]
     public string $price = '';
+
     /** The first day the parcel may arrive, Y-m-d, empty when the option gives no estimate. */
+    #[LiveProp(updateFromParent: true)]
     public string $earliestDelivery = '';
+
     /** The last day the parcel may arrive, Y-m-d, empty when the option gives no estimate. */
+    #[LiveProp(updateFromParent: true)]
     public string $latestDelivery = '';
 
     public function __construct(
@@ -49,6 +73,9 @@ class Store
         ];
     }
 
+    // Read once the step answered a choice, as the cards of the other modes.
+    #[LiveListener(CheckoutEvents::DELIVERY_MODULE_OPTION_SAVED)]
+    #[LiveListener(CheckoutEvents::DELIVERY_MODULE_OPTION_REFUSED)]
     public function getChecked(): bool
     {
         return $this->cartFacade->getDeliveryModuleId() === $this->moduleId;

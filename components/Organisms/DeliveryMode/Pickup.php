@@ -58,10 +58,11 @@ class Pickup
     ) {
     }
 
-    #[LiveListener(CheckoutEvents::SET_DELIVERY_MODULE_OPTION)]
-    // Heard again once the step wrote the carrier on the cart: the click reaches this card
-    // and the step at the same time, and the card can render before the cart says so.
+    // Read once the step answered a choice, never on the click: the click reaches the step
+    // at the same time, and a card reading the cart then reads it before the step wrote it.
+    // The card marks itself on the click (base_controller.js).
     #[LiveListener(CheckoutEvents::DELIVERY_MODULE_OPTION_SAVED)]
+    #[LiveListener(CheckoutEvents::DELIVERY_MODULE_OPTION_REFUSED)]
     public function getChecked(): bool
     {
         return $this->cartFacade->getDeliveryModuleId() === $this->moduleId;
