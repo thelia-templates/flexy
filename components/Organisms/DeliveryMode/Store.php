@@ -56,6 +56,20 @@ class Store
     #[LiveProp(updateFromParent: true)]
     public string $latestDelivery = '';
 
+    /**
+     * Not read by the card: the step passes it so that the card is rendered again when the buyer changes the address,
+     * which takes the carrier off the cart.
+     */
+    #[LiveProp(updateFromParent: true)]
+    public ?int $deliveryAddressId = null;
+
+    /**
+     * The carrier of the cart as the step knows it. Not read by the card: the step passes it so that the card is
+     * rendered again when the carrier leaves the cart while the address keeps its id, chosen again or edited.
+     */
+    #[LiveProp(updateFromParent: true)]
+    public ?int $deliveryModuleId = null;
+
     public function __construct(
         private readonly AttributeAccessService $attributeAccessService,
         private readonly CartFacade $cartFacade,
