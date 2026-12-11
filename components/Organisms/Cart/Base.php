@@ -18,6 +18,7 @@ use FlexyBundle\DTO\CartItemDto;
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Service\BundleLines;
 use FlexyBundle\Service\CartItemCount;
+use FlexyBundle\Service\CartNextPriceTier;
 use FlexyBundle\Service\CartQuantity;
 use FlexyBundle\Service\CartStockService;
 use FlexyBundle\Service\SaleElementQuantityRules;
@@ -116,6 +117,8 @@ class Base
         // Optional so that a child theme calling this constructor keeps working: without it the
         // lines are read with the rule built from their own sale element all the same.
         private readonly ?SaleElementQuantityRules $quantityRules = null,
+        // Optional for the same reason: without it no line announces a next tier.
+        private readonly ?CartNextPriceTier $nextPriceTier = null,
     ) {
     }
 
@@ -174,6 +177,7 @@ class Base
             }
         }
         $stocks = $this->cartStockService->stocksOf($stockedLines, $cart);
+        $nextTiers = $this->nextPriceTier?->forLines($lines) ?? [];
 
         foreach ($lines as $cartItemModel) {
             $item = $cartItemModel->toArray(TableMap::TYPE_CAMELNAME, true, [], true);
@@ -207,6 +211,10 @@ class Base
                 // (CartItem::getProduct: the default language for a product not translated) runs without a query.
                 'title' => $cartItemModel->setProduct($pse->getProduct())->getProduct(null, $locale)->getTitle(),
                 ...($linePrices[(int) $item['id']] ?? []),
+                'nextTierMissing' => $nextTiers[(int) $item['id']]['missing'] ?? 0,
+                'nextTierQuantity' => $nextTiers[(int) $item['id']]['quantity'] ?? 0,
+                'nextTierPrice' => $nextTiers[(int) $item['id']]['price'] ?? null,
+                'nextTierTaxedPrice' => $nextTiers[(int) $item['id']]['taxedPrice'] ?? null,
             ]);
 
             $this->items[] = $cartItem;

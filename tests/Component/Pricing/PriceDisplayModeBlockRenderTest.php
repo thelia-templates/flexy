@@ -174,7 +174,7 @@ final class PriceDisplayModeBlockRenderTest extends IntegrationTestCase
 
         $rows = $block->filter('[data-testid="price-tiers"] li')->each(static fn (Crawler $row): string => trim((string) preg_replace('/\s+/u', ' ', str_replace("\u{a0}", ' ', $row->text()))));
 
-        self::assertSame(['From 1: €10.00 excl. tax', 'From 10: €9.00 excl. tax'], $rows);
+        self::assertSame(['From 1: €10.00 excl. tax', 'From 10: €9.00 excl. tax −10%'], $rows);
     }
 
     public function testASingleTierFromOneUnitIsThePriceItselfAndIsNotListed(): void

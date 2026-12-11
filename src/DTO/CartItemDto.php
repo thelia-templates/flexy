@@ -85,6 +85,15 @@ class CartItemDto
      * @var array<string, mixed>
      */
     public array $quantityRule = [];
+    /**
+     * How many more units bring the line to the next quantity tier of its price list; 0 when the line announces none.
+     * The units are counted on the whole combination in the cart, so the quantity the tier starts from is given apart.
+     * The figures are the unit price of that tier, untaxed and taxed, as the core publishes them.
+     */
+    public int $nextTierMissing = 0;
+    public int $nextTierQuantity = 0;
+    public ?float $nextTierPrice = null;
+    public ?float $nextTierTaxedPrice = null;
 
     public static function fromArray(array $data): self
     {
@@ -121,6 +130,10 @@ class CartItemDto
         $cartItem->bundleOrderable = (bool) ($data['bundleOrderable'] ?? true);
         $cartItem->bundleRefusal = (string) ($data['bundleRefusal'] ?? '');
         $cartItem->quantityRule = \is_array($data['quantityRule'] ?? null) ? $data['quantityRule'] : [];
+        $cartItem->nextTierMissing = (int) ($data['nextTierMissing'] ?? 0);
+        $cartItem->nextTierQuantity = (int) ($data['nextTierQuantity'] ?? 0);
+        $cartItem->nextTierPrice = isset($data['nextTierPrice']) ? (float) $data['nextTierPrice'] : null;
+        $cartItem->nextTierTaxedPrice = isset($data['nextTierTaxedPrice']) ? (float) $data['nextTierTaxedPrice'] : null;
 
         if (isset($data['product'])) {
             $cartItem->product = $data['product'] instanceof ProductDTO
