@@ -44,6 +44,10 @@
 
     {{ theme_hook('brand.top', {brand: brand}) }}
 
+    {# Rendered here and printed below the heading: the heading shows the total the listing found,
+       instead of counting the brand a second time. #}
+    {% set listing %}<twig:Layouts:ProductListing:Base :brandId="brandId" />{% endset %}
+
     {# container 'large': a brand listing has no category sidebar to align with, so the page takes
        the geometry of the all-products one. hasFilters is left to its default, like the category
        page: a brand page now offers the facets of the categories its products are filed in, so the
@@ -56,10 +60,10 @@
         :breadcrumb="breadcrumb"
         container="large"
         filtersId="product-listing"
-        :productCount="loopCount('product', {brand: brandId, visible: 1})"
+        :productCount="productListingTotal()"
     />
 
-    <twig:Layouts:ProductListing:Base :brandId="brandId" />
+    {{ listing }}
 
     {% if hasEditorialContent %}
         <div id="description" class="container-single-3 pb-20 lg:pb-30">
