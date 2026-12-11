@@ -45,7 +45,7 @@
         <twig:Molecules:Rating:Base :average="ratingAverage" :count="ratingCount" class="mb-3" />
 
         {% if chapo %}
-            {# Editorial html, sanitized by the core on save, like the category description #}
+            {# Editorial html entered by an admin and printed as saved, like the category description: the core does not sanitize it #}
             <div class="paragraph-3 text-grey">{{ chapo|raw }}</div>
         {% endif %}
 

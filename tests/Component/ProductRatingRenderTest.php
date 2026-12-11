@@ -113,9 +113,8 @@ final class ProductRatingRenderTest extends KernelTestCase
     }
 
     /**
-     * Neither the colour of the stars nor their count is readable by a screen reader, and
-     * the core's HTML sanitizer drops aria-* attributes on some rendering paths: the value
-     * and the number of reviews are asserted as text of the served markup.
+     * Neither the colour of the stars nor their count is readable by a screen reader: the
+     * value and the number of reviews are asserted as text of the served markup.
      */
     public function testTheRatingIsReadableAsTextWithoutAnyAriaAttribute(): void
     {
