@@ -32,9 +32,17 @@ final class CheckoutEvents
 
     /**
      * Emitted by the delivery step once the carrier is written on the cart, for the cards
-     * that show which carrier is selected.
+     * that show which carrier is selected. Carries `choice`, the number the card gave the
+     * choice it answers, null when the choice came without one.
      */
     public const DELIVERY_MODULE_OPTION_SAVED = 'DELIVERY_MODULE_OPTION_SAVED';
+
+    /**
+     * Emitted by the delivery step when it does not write the carrier chosen on the cart: an
+     * option the cart is not offered, or the carrier of a quote. The cards read the cart again
+     * and take the mark off the one refused. Carries `choice`, as the event above.
+     */
+    public const DELIVERY_MODULE_OPTION_REFUSED = 'DELIVERY_MODULE_OPTION_REFUSED';
 
     /**
      * Emitted by the delivery date picker once a day, or a slot, is written on the cart.

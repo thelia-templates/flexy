@@ -391,13 +391,19 @@ class Base
         return $this->shippingFacade->postalCodeWithoutCarrier($this->cartFacade->getOrCreateFromSession());
     }
 
+    /**
+     * @param int|null $choice the number the card gave the choice, handed back to the cards with the answer so that
+     *                         they tell it from the answer to an earlier choice
+     */
     #[LiveListener(CheckoutEvents::SET_DELIVERY_MODULE_OPTION)]
-    public function selectDeliveryModuleOption(#[LiveArg] string $optionCode, #[LiveArg] int $moduleId): void
+    public function selectDeliveryModuleOption(#[LiveArg] string $optionCode, #[LiveArg] int $moduleId, #[LiveArg] ?int $choice = null): void
     {
         // The option and the module come from the page: only one the cart can be shipped
         // with is written to it.
         if (!DeliveryOptionChoice::isOffered($this->getDeliveryModulesOptions(), $optionCode, $moduleId)) {
             $this->logger->warning(\sprintf('Delivery option %s of module #%d is not offered for this cart', $optionCode, $moduleId));
+            // The card marked itself on the click: it takes the mark off once it read the cart again.
+            $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_REFUSED, ['choice' => $choice]);
 
             return;
         }
@@ -417,6 +423,7 @@ class Base
             $this->quoteDeliveryRefusal = $refusal->getMessage();
             $this->invoiceAddressId = $this->cartFacade->getInvoiceAddressId();
             $this->deliveryModuleId = $this->cartFacade->getDeliveryModuleId();
+            $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_REFUSED, ['choice' => $choice]);
             $this->emit('updateNextButton');
 
             return;
@@ -436,7 +443,7 @@ class Base
 
         $this->stockRefusal = $this->stockHold->extend($this->cartFacade->getOrCreateFromSession());
 
-        $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_SAVED);
+        $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_SAVED, ['choice' => $choice]);
         $this->emit('syncSummary');
         $this->emit('updateNextButton');
     }
