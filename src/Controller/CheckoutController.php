@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace FlexyBundle\Controller;
 
 use FlexyBundle\Service\BundleLines;
+use FlexyBundle\Service\CartPageCheckoutReset;
 use FlexyBundle\Service\CartStockService;
 use FlexyBundle\Service\CheckoutModuleStepScreen;
 use FlexyBundle\Service\CheckoutStepRouteResolver;
@@ -105,6 +106,7 @@ class CheckoutController extends FlexyController
         CheckoutStepRouteResolver $routes,
         CheckoutTrail $trail,
         QuoteCartInspector $quoteCartInspector,
+        CartPageCheckoutReset $cartPageReset,
     ): Response {
         $cart = $cartFacade->getOrCreateFromSession();
 
@@ -130,7 +132,8 @@ class CheckoutController extends FlexyController
         // Not for the cart of a quote: its lines cannot change, so there is nothing for the buyer to settle again, and the
         // reset would take back the carrier and the addresses the quote carries.
         if (!PrefetchRequest::is($this->getRequest()) && !$quoteCartInspector->isQuoteCart($cart)) {
-            $checkoutFacade->resetCheckout();
+            // Takes the carrier and the payment back, not the delivery address the buyer picked.
+            $cartPageReset->reset();
 
             // The reset gave the cart its delivery and its payment back: what the progression
             // answered a moment ago was about the cart as it was before that.
