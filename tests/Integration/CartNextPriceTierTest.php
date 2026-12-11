@@ -210,6 +210,44 @@ final class CartNextPriceTierTest extends IntegrationTestCase
         self::assertSame([2, 3], [$items[0]->nextTierMissing, $items[1]->nextTierMissing]);
     }
 
+    public function testAQuotedLineAnnouncesNothing(): void
+    {
+        $line = $this->line($this->productWithTiers(), 3);
+
+        if (!method_exists($line, 'getQuoteItemId')) {
+            self::markTestSkipped('This core has no quotes.');
+        }
+
+        // The quoted line keeps the price agreed on: the cart never prices it on a tier.
+        $this->writeColumn($line, 'quote_item_id', '1');
+
+        self::assertSame(0, $this->cartItems()[0]->nextTierMissing);
+    }
+
+    public function testTwoLinesOfTheSameCombinationCountTheirUnitsTogether(): void
+    {
+        $product = $this->productWithTiers();
+        // The cart charges both lines the tier from 5 units: they hold 6 together.
+        $this->line($product, 3, ['price' => '90.000000', 'promoPrice' => '90.000000']);
+        $this->line($product, 3, ['price' => '90.000000', 'promoPrice' => '90.000000']);
+
+        $items = $this->cartItems();
+
+        self::assertSame([4, 4], [$items[0]->nextTierMissing, $items[1]->nextTierMissing]);
+        self::assertStringContainsString('From 10:', $this->text($items[0]), 'the mention names the quantity the tier starts from, not the line plus the units missing');
+    }
+
+    public function testAGiftOfTheSameCombinationDoesNotCountTowardsTheTier(): void
+    {
+        $product = $this->productWithTiers();
+        $this->line($product, 3, ['isOffered' => 1]);
+        $this->line($product, 3);
+
+        $items = $this->cartItems();
+
+        self::assertSame([0, 2], [$items[0]->nextTierMissing, $items[1]->nextTierMissing]);
+    }
+
     private function writeColumn(CartItemModel $line, string $column, string $sqlValue): void
     {
         $connection = $this->getPropelConnection();

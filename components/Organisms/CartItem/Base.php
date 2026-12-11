@@ -52,6 +52,8 @@ class Base
     /** The unit price of the next quantity tier of the line, as the buyer reads it; null when the line announces none. */
     public ?DisplayedPrice $nextTierPrice = null;
     public int $nextTierMissing = 0;
+    /** The quantity the next tier starts from: the units of the combination the whole cart holds plus the ones missing. */
+    public int $nextTierQuantity = 0;
     public string $title = '';
     public ?string $desc = '';
     public string $url = '';
@@ -131,6 +133,7 @@ class Base
         if ($cartItem->nextTierMissing > 0) {
             $this->nextTierPrice = $this->priceDisplay->choose($display, $cartItem->nextTierPrice, $cartItem->nextTierTaxedPrice);
             $this->nextTierMissing = null === $this->nextTierPrice ? 0 : $cartItem->nextTierMissing;
+            $this->nextTierQuantity = $cartItem->nextTierQuantity;
         }
 
         $this->prices = [

@@ -28,6 +28,9 @@ use Thelia\Model\Customer;
  *
  * The tiers are the ones the core publishes for the buyer (PriceTierPublisher, the `priceTiers` of the front
  * API): nothing is priced here. They are read once per product of the cart, never once per line.
+ *
+ * The units missing are counted as the cart prices the tier: on the units of the combination its lines hold
+ * together (CartLinePricer), gifts, packs, subscriptions and quoted lines left out.
  */
 final readonly class CartNextPriceTier
 {
@@ -41,14 +44,20 @@ final readonly class CartNextPriceTier
     /**
      * @param iterable<CartItem> $lines
      *
-     * @return array<int, array{missing: int, price: float, taxedPrice: float|null}> by line id; a line with no next tier is absent
+     * @return array<int, array{missing: int, quantity: int, price: float, taxedPrice: float|null}> by line id, `quantity` the one the tier starts from; a line with no next tier is absent
      */
     public function forLines(iterable $lines): array
     {
         $candidates = [];
         $saleElementsByProduct = [];
+        $unitsBySaleElement = [];
 
         foreach ($lines as $line) {
+            if ($this->countsTowardsTheTier($line)) {
+                $saleElementsId = (int) $line->getProductSaleElementsId();
+                $unitsBySaleElement[$saleElementsId] = ($unitsBySaleElement[$saleElementsId] ?? 0.0) + (float) $line->getQuantity();
+            }
+
             if (!$this->canAnnounce($line)) {
                 continue;
             }
@@ -74,7 +83,7 @@ final readonly class CartNextPriceTier
         $next = [];
 
         foreach ($candidates as $line) {
-            $quantity = (float) $line->getQuantity();
+            $quantity = floor($unitsBySaleElement[(int) $line->getProductSaleElementsId()] ?? (float) $line->getQuantity());
             $currentPrice = $this->atStoredPrecision($line->getRealPrice());
 
             // The tiers are published in order of quantity and a tier may raise the price: the one announced is the
@@ -86,6 +95,7 @@ final readonly class CartNextPriceTier
 
                 $next[(int) $line->getId()] = [
                     'missing' => (int) ($tier['minQuantity'] - $quantity),
+                    'quantity' => (int) $tier['minQuantity'],
                     'price' => $tier['price'],
                     'taxedPrice' => $tier['taxedPrice'],
                 ];
@@ -104,6 +114,20 @@ final readonly class CartNextPriceTier
      */
     private function canAnnounce(CartItem $line): bool
     {
+        if (!$this->countsTowardsTheTier($line)) {
+            return false;
+        }
+
+        $quantity = (float) $line->getQuantity();
+
+        return $quantity >= 0.0 && floor($quantity) === $quantity;
+    }
+
+    /**
+     * The lines the cart prices on the tiers of the price list. A quoted line keeps the price agreed on.
+     */
+    private function countsTowardsTheTier(CartItem $line): bool
+    {
         if ($line->getIsOffered() || null !== $line->getBundleComposition()) {
             return false;
         }
@@ -112,9 +136,7 @@ final readonly class CartNextPriceTier
             return false;
         }
 
-        $quantity = (float) $line->getQuantity();
-
-        return $quantity >= 0.0 && floor($quantity) === $quantity;
+        return !method_exists($line, 'getQuoteItemId') || null === $line->getQuoteItemId();
     }
 
     // Both prices are compared at the precision they are stored in, so a float that drifts does not hide a tier.
