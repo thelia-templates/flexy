@@ -56,6 +56,13 @@ class Home
     #[LiveProp(updateFromParent: true)]
     public ?int $deliveryAddressId = null;
 
+    /**
+     * The carrier of the cart as the step knows it. Not read by the card: the step passes it so that the card is
+     * rendered again when the carrier leaves the cart while the address keeps its id, chosen again or edited.
+     */
+    #[LiveProp(updateFromParent: true)]
+    public ?int $deliveryModuleId = null;
+
     #[LiveProp(updateFromParent: true)]
     public ?int $invoiceAddressId = null;
 
