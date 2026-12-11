@@ -60,7 +60,7 @@
 			<a href="{{ this.product.publicUrl }}" class="ProductCard-title">{{ this.product.title }}</a>
 
 			{% if this.product.chapo %}
-				{# Editorial html, sanitized by the core on save, like the category description #}
+				{# Editorial html entered by an admin and printed as saved, like the category description: the core does not sanitize it #}
 				<div class="ProductCard-subtitle">{{ this.product.chapo|raw }}</div>
 			{% endif %}
 

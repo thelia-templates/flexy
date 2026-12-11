@@ -15,8 +15,7 @@
 		   unnamed graphics in its place would only get in the way. #}
 		<twig:Molecules:Score:Base :score="(average * 2)|round / 2" :maxScore="maxScore" aria-hidden="true" />
 
-		{# Stars carry nothing for a screen reader, and the core's HTML sanitizer strips aria-*
-		   attributes on some rendering paths: what says the score out loud is text, completed
+		{# Stars carry nothing for a screen reader: what says the score out loud is text, completed
 		   here so the value reads as "4.5 out of 5 stars" instead of a bare number. #}
 		<span class="Rating-value">{{ average|format_number({fraction_digit: 1}) }}<span class="sr-only"> {{ 'out of %maxScore% stars'|trans({'%maxScore%': maxScore}) }}</span></span>
 
