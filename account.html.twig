@@ -33,6 +33,18 @@
                 />
             {% endif %}
 
+            {# The core refuses the identity, the e-mail address, the password and the export of the
+               personal data while an administrator acts on behalf of the customer: the forms are
+               replaced by a word saying so. #}
+            {% if acting_on_behalf() %}
+                <twig:Molecules:SnackBar:Base
+                    variant="informative"
+                    :withIcon="true"
+                    text="{{ 'While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.'|trans }}"
+                    class="col-span-full"
+                    data-testid="account-impersonation-notice"
+                />
+            {% else %}
             <div class="flex flex-col gap-6">
                 <h2 class="h4 text-black">{{ 'My contact information'|trans }}</h2>
                 <twig:Forms:Customer:Update />
@@ -81,6 +93,7 @@
                     />
                 </form>
             </div>
+            {% endif %}
         </div>
     </div>
 

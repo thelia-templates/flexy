@@ -915,3 +915,6 @@ Year: Jahr
 'Some products of this order can no longer be ordered: %lines%': 'Einige Produkte dieser Bestellung können nicht mehr bestellt werden: %lines%'
 'This link is being followed at this very moment. Please try again in a few seconds.': 'Dieser Link wird gerade verwendet. Bitte versuchen Sie es in einigen Sekunden erneut.'
 'This link is no longer valid.': 'Dieser Link ist nicht mehr gültig.'
+"You are using the shop on behalf of %customer%. What you do here is logged in your name.": "Sie nutzen den Shop im Namen von %customer%. Was Sie hier tun, wird unter Ihrem Namen protokolliert."
+"Back to the back office": "Zurück zum Backoffice"
+"While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.": "Solange Sie im Namen des Kunden handeln, können seine Kontaktdaten, sein Passwort und seine persönlichen Daten weder geändert noch heruntergeladen werden."

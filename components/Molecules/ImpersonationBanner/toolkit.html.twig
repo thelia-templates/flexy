@@ -1,0 +1,20 @@
+<div class="Story">
+
+    <div class="Story-section">
+        <h4 class="Story-title">Acting on behalf of a customer</h4>
+        <div class="Story-col">
+            <section class="ImpersonationBanner" aria-labelledby="impersonation-banner-story-message">
+                <div class="ImpersonationBanner-content container-l">
+                    <div class="ImpersonationBanner-message" id="impersonation-banner-story-message">
+                        <span class="ImpersonationBanner-icon">{{ ux_icon('warning') }}</span>
+                        <p>{{ 'You are using the shop on behalf of %customer%. What you do here is logged in your name.'|trans({'%customer%': 'Jane Doe'}) }}</p>
+                    </div>
+                    <div class="ImpersonationBanner-form">
+                        <twig:Molecules:Button:Base text="{{ 'Back to the back office'|trans }}" size="small" />
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+</div>

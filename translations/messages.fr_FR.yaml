@@ -1000,3 +1000,6 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Approvers reminded": "Valideurs relancés"
 "Cart rebuilt for the payment": "Panier reconstitué pour le paiement"
 "Order placed": "Commande passée"
+"You are using the shop on behalf of %customer%. What you do here is logged in your name.": "Vous utilisez la boutique au nom de %customer%. Ce que vous faites ici est enregistré à votre nom."
+"Back to the back office": "Revenir au back-office"
+"While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.": "Pendant que vous agissez au nom du client, ses coordonnées, son mot de passe et ses données personnelles ne peuvent être ni modifiés ni téléchargés."

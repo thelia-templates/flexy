@@ -127,6 +127,9 @@
     <body class="no-js {% block body_class %}{% endblock %}">
         {# First tab stop of every page (RGAA 12.7): hidden until focused. #}
         <a href="#main-content" class="SkipLink">{{ 'Skip to content'|trans }}</a>
+        {# Outside of any block: a page cannot leave out the sign that an administrator acts on
+           behalf of the customer. Renders nothing otherwise. #}
+        <twig:Molecules:ImpersonationBanner:Base />
         {{ theme_hook('layout.body.top') }}
         {# Offers the detected country on every page; it renders nothing in the checkout or once answered. #}
         <twig:Molecules:CountrySuggestion:Base />
