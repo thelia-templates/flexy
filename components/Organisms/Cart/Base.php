@@ -212,6 +212,7 @@ class Base
                 'title' => $cartItemModel->setProduct($pse->getProduct())->getProduct(null, $locale)->getTitle(),
                 ...($linePrices[(int) $item['id']] ?? []),
                 'nextTierMissing' => $nextTiers[(int) $item['id']]['missing'] ?? 0,
+                'nextTierQuantity' => $nextTiers[(int) $item['id']]['quantity'] ?? 0,
                 'nextTierPrice' => $nextTiers[(int) $item['id']]['price'] ?? null,
                 'nextTierTaxedPrice' => $nextTiers[(int) $item['id']]['taxedPrice'] ?? null,
             ]);
