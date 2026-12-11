@@ -1,0 +1,17 @@
+{# In the flow of the page, above the header and after the skip link: it covers nothing and the
+   skip link stays the first tab stop. No close button, on purpose. The stop form posts to the
+   core, which gives the administrator their identity back and sends them to the back office. #}
+{% if this.active %}
+    <section class="ImpersonationBanner" aria-labelledby="impersonation-banner-message" data-testid="impersonation-banner">
+        <div class="ImpersonationBanner-content container-l">
+            <div class="ImpersonationBanner-message" id="impersonation-banner-message">
+                <span class="ImpersonationBanner-icon">{{ ux_icon('warning') }}</span>
+                <p>{{ 'You are using the shop on behalf of %customer%. What you do here is logged in your name.'|trans({'%customer%': this.customerName}) }}</p>
+            </div>
+            <form method="post" action="{{ path(this.stopRoute) }}" class="ImpersonationBanner-form">
+                <input type="hidden" name="_token" value="{{ csrf_token(this.stopTokenId) }}">
+                <twig:Molecules:Button:Base type="submit" text="{{ 'Back to the back office'|trans }}" size="small" data-testid="impersonation-banner-stop" />
+            </form>
+        </div>
+    </section>
+{% endif %}
