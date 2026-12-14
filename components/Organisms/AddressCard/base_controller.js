@@ -4,7 +4,8 @@ import { Controller } from "@hotwired/stimulus";
 // case-insensitively in HTML documents, so the lowercase form is safe here.
 const CONFIRM_SELECTOR = '[data-molecules--modal--base-target~="confirm"]';
 
-/* stimulusFetch: 'lazy' */
+// Not lazy: a click on "Delete" or "Set as default" that comes before a lazily fetched controller is connected
+// has no action bound and is lost. LazyControllersTest keeps it in the start-up graph.
 export default class extends Controller {
   openModal(event) {
     const trigger = event.currentTarget;
