@@ -21,7 +21,6 @@ use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TelType;
 use Symfony\Component\Validator\Constraints\Callback;
 use Symfony\Component\Validator\Constraints\IsTrue;
-use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfonycasts\DynamicForms\DependentField;
@@ -86,12 +85,11 @@ class CustomerInformationsForm extends AddressCreateForm
         $this->formBuilder->add('is_default', HiddenType::class, [
             'data' => true,
         ])->add('cellphone', TelType::class, [
-            'constraints' => [new NotBlank()],
             'label' => $this->translation->trans('Mobile phone'),
             'label_attr' => [
                 'for' => 'cellphone',
             ],
-            'required' => true,
+            'required' => false,
         ]);
 
         // The shop switched the newsletter off: no box, so nothing is offered or submitted.
