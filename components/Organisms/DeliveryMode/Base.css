@@ -45,13 +45,6 @@
   .RadioButton {
     margin-top: 0.25rem;
     margin-inline-end: 0.5rem;
-    visibility: hidden;
-    max-width: 0;
-
-    @variant md {
-      visibility: visible;
-      max-width: initial;
-    }
   }
 }
 
