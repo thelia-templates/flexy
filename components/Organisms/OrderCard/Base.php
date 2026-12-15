@@ -14,7 +14,10 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\OrderCard;
 
+use FlexyBundle\DTO\DisplayedPrice;
+use FlexyBundle\Service\OrderLineType;
 use FlexyBundle\Service\OrderProductResolver;
+use FlexyBundle\Service\PriceDisplay;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Thelia\Api\Service\DataAccess\DataAccessService;
 use Thelia\Model\OrderQuery;
@@ -37,6 +40,7 @@ class Base
     public function __construct(
         private readonly DataAccessService $dataAccessService,
         private readonly OrderProductResolver $orderProductResolver,
+        private readonly PriceDisplay $priceDisplay,
     ) {
     }
 
@@ -55,6 +59,14 @@ class Base
     }
 
     /**
+     * What the order cost, in the display its buyer had when it was placed.
+     */
+    public function getTotal(): DisplayedPrice
+    {
+        return $this->priceDisplay->orderTotal($this->priceDisplay->forOrder($this->order), $this->order);
+    }
+
+    /**
      * The currency the order was placed in: the API payload does not publish its code.
      */
     public function getCurrencyCode(): string
@@ -68,7 +80,7 @@ class Base
 
     public function getItemCount(): int
     {
-        return \count($this->order['orderProducts'] ?? []);
+        return \count($this->visibleLines());
     }
 
     /**
@@ -80,9 +92,24 @@ class Base
     public function getThumbnails(): array
     {
         return $this->thumbnails ??= $this->orderProductResolver->resolveThumbnails(
-            $this->order['orderProducts'] ?? [],
+            $this->visibleLines(),
             self::RESOLVED_THUMBNAILS,
         );
+    }
+
+    /**
+     * The lines the card counts and shows: the components of a bundle are left out, the bundle
+     * line stands for them (a card that counted both would say twice the articles bought, and
+     * show the same product twice among the thumbnails).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function visibleLines(): array
+    {
+        return array_values(array_filter(
+            $this->order['orderProducts'] ?? [],
+            static fn (array $orderProduct): bool => !OrderLineType::isBundleComponent($orderProduct),
+        ));
     }
 
     /**

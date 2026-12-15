@@ -12,6 +12,21 @@
   label {
     cursor: pointer;
   }
+
+  /* The card marks itself on the click, before the server renders it again (base_controller.js):
+     its radio, and what it shows once chosen, follow that mark. */
+  &.selected .RadioButton-checkmark::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background-color: var(--color-black);
+  }
+
+  &:not(.selected) .RadioButton-checkmark::after,
+  &:not(.selected) .DeliveryMode-children {
+    display: none;
+  }
 }
 
 .DeliveryMode-content {
@@ -30,13 +45,6 @@
   .RadioButton {
     margin-top: 0.25rem;
     margin-inline-end: 0.5rem;
-    visibility: hidden;
-    max-width: 0;
-
-    @variant md {
-      visibility: visible;
-      max-width: initial;
-    }
   }
 }
 
@@ -49,6 +57,11 @@
 .DeliveryMode-description {
   font-weight: var(--font-weight-normal);
   color: var(--color-grey);
+}
+
+.DeliveryMode-estimate {
+  margin-top: 0.5rem;
+  color: var(--color-black);
 }
 
 .DeliveryMode-price {

@@ -56,13 +56,6 @@ final class ComponentStatus
             // Components that will never be integrated, and whose story is dropped:
             // 'Organisms/Example' => self::HIDDEN,
 
-            // The gift block of the checkout, shipped with the core feature it renders.
-            'Organisms/GiftWrapping' => self::READY,
-
-            // The day and slot of a carrier that offers delivery dates, shipped with the core
-            // feature it renders.
-            'Organisms/DeliveryDatePicker' => self::READY,
-
             // The guide waits on the one thing the theme cannot do for a project: being read,
             // then removed. Deleting `components/Toolkit/getting-started.html.twig` retires the
             // page; remove this arm and its SECTIONS entry by hand — nothing here does it for you.
@@ -72,14 +65,9 @@ final class ComponentStatus
             // only described. `welcome` is meant to be rewritten by the project, not deleted.
             // Keys: a component is keyed by its directory (`Molecules/Button`), a toolkit page by
             // its file without extension (`Toolkit/welcome`).
+            // No component goes here: a child cannot take a status of this list back, so one set
+            // on a component would follow every project built on the theme.
             'Toolkit/welcome' => self::READY,
-
-            'Organisms/VideoPlayer' => self::READY,
-            // Stories handled on our side and open to review:
-            'Organisms/OrderNotes' => self::READY,
-            // Waiting for the design of the lines of a parcel: listed as quantity and title
-            // until the mockup says whether they get the full product card.
-            'Organisms/Shipment' => self::WAITING,
 
             default => null,
         };

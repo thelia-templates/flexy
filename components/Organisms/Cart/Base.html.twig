@@ -7,6 +7,7 @@
             quantity: 'The quantity of %product% could not be changed.'|trans({'%product%': this.refusalProduct}),
             stock: 'There is not enough stock of %product% for this quantity.'|trans({'%product%': this.refusalProduct}),
             restore: 'The product you removed could not be put back in your cart.'|trans,
+            quote: 'The lines of a quote cannot be changed: ask the shop for another quote.'|trans,
         } %}
         {% set refusalText = refusalMessages[this.refusal] ~ (this.refusalReason ? ' ' ~ this.refusalReason : '') %}
         <twig:Molecules:SnackBar:Base
@@ -48,6 +49,10 @@
                 text="{{ 'promotion_unavailable_out_of_stock'|trans({'%promotion%': promotion})|escape('html') }}"
             />
         {% endfor %}
+
+        {# The other steps open on their title. The design shows none above the lines, but
+           the page still needs one to start its outline (RGAA 9.1). #}
+        <{{ this.headingLevel }} class="sr-only">{{ 'Cart'|trans }}</{{ this.headingLevel }}>
 
         <div class="text-end mb-1 paragraph-6 hidden sm:block">
             <bdi>{{ this.totalItems }} {{ (this.totalItems <= 1 ? 'item' : 'items')|trans }}</bdi>

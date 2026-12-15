@@ -16,12 +16,20 @@ namespace FlexyBundle\Service;
 
 use FlexyBundle\DTO\ProductDTO;
 use FlexyBundle\Search\ProductSearchEngineInterface;
+use FlexyBundle\Search\ProductSearchEngineWithAlternativeTermsInterface;
 use FlexyBundle\Search\VisibleProductIds;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Thelia\Api\Service\DataAccess\DataAccessService;
 use Thelia\Core\Event\Product\ProductSearchedEvent;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Domain\Search\Document\SearchQuery;
+use Thelia\Domain\Search\Provider\ProductDocumentProvider;
+use Thelia\Domain\Search\SearchService;
 
 /**
  * Single entry point for product search: the search page, the listing and the suggestions all
@@ -52,6 +60,8 @@ final readonly class ProductSearch
      */
     public const ENGINE_LIMIT = 1000;
 
+    private const ENGINE_ALLOWED_ATTRIBUTE = '_flexy_product_search_engine_allowed';
+
     private ?ProductSearchEngineInterface $engine;
 
     /**
@@ -65,6 +75,11 @@ final readonly class ProductSearch
         #[AutowireIterator('flexy.product_search_engine')]
         iterable $engines = [],
         private ?VisibleProductIds $visibleProductIds = null,
+        private ?SearchService $coreSearch = null,
+        #[Autowire(service: 'limiter.flexy_product_search')]
+        private ?RateLimiterFactoryInterface $searchLimiter = null,
+        private ?RequestStack $requestStack = null,
+        private ?LoggerInterface $logger = null,
     ) {
         $engine = null;
 
@@ -86,11 +101,21 @@ final readonly class ProductSearch
             return ['products' => [], 'total' => 0];
         }
 
-        if ($this->engine !== null) {
-            return $this->searchWithEngine($this->engine, trim($term), max(1, $page), $itemsPerPage, $sort);
+        $term = trim($term);
+        $locale = (string) $this->langService->getLocale();
+        $terms = $this->termsOf($term, $locale);
+
+        if ($terms === []) {
+            return ['products' => [], 'total' => 0];
         }
 
-        return $this->fetch($this->parameters(['title' => trim($term)], $page, $itemsPerPage, $sort));
+        $matches = $this->engineMatches($term, $terms, $locale);
+
+        if ($matches !== null) {
+            return $this->searchWithEngine($matches, max(1, $page), $itemsPerPage, $sort);
+        }
+
+        return $this->fetch($this->parameters(['title' => $this->titleFilter($terms)], $page, $itemsPerPage, $sort));
     }
 
     public function count(string $term): int
@@ -117,6 +142,93 @@ final readonly class ProductSearch
     }
 
     /**
+     * @param non-empty-list<string> $terms
+     *
+     * @return list<int>|null
+     */
+    private function engineMatches(string $term, array $terms, string $locale): ?array
+    {
+        $coreEngine = $this->engine === null && $this->coreSearch?->hasEngine() === true;
+
+        if ($this->engine === null && !$coreEngine) {
+            return null;
+        }
+
+        if (!$this->engineAllowed()) {
+            return null;
+        }
+
+        if ($this->engine instanceof ProductSearchEngineWithAlternativeTermsInterface) {
+            return array_map('intval', $this->engine->productIdsMatchingAnyTerm($terms[0], \array_slice($terms, 1), $locale, self::ENGINE_LIMIT));
+        }
+
+        if ($this->engine !== null) {
+            return array_map('intval', $this->engine->productIds($terms[0], $locale, self::ENGINE_LIMIT));
+        }
+
+        return $this->coreEngineMatches($term, $locale);
+    }
+
+    /**
+     * @return list<int>|null
+     */
+    private function coreEngineMatches(string $term, string $locale): ?array
+    {
+        \assert($this->coreSearch !== null);
+        $ids = [];
+
+        for ($offset = 0; $offset < self::ENGINE_LIMIT; $offset += SearchQuery::MAX_LIMIT) {
+            $result = $this->coreSearch->search(new SearchQuery(
+                $term,
+                $locale,
+                families: [ProductDocumentProvider::FAMILY],
+                limit: min(SearchQuery::MAX_LIMIT, self::ENGINE_LIMIT - $offset),
+                offset: $offset,
+            ));
+
+            if ($result === null) {
+                return null;
+            }
+
+            foreach ($result->hits as $hit) {
+                $ids[] = $hit->id;
+            }
+
+            $engineTotal = property_exists($result, 'unfilteredTotal') ? $result->unfilteredTotal : $result->total;
+
+            if ($offset + SearchQuery::MAX_LIMIT >= $engineTotal) {
+                break;
+            }
+        }
+
+        return $ids;
+    }
+
+    private function engineAllowed(): bool
+    {
+        $request = $this->requestStack?->getMainRequest();
+
+        if ($this->searchLimiter === null || $request === null) {
+            return true;
+        }
+
+        $decided = $request->attributes->get(self::ENGINE_ALLOWED_ATTRIBUTE);
+
+        if (\is_bool($decided)) {
+            return $decided;
+        }
+
+        $allowed = $this->searchLimiter->create($request->getClientIp() ?? 'unknown')->consume()->isAccepted();
+        $request->attributes->set(self::ENGINE_ALLOWED_ATTRIBUTE, $allowed);
+
+        if (!$allowed) {
+            $this->logger?->notice('Product search rate limit reached: the database answers instead of the search engine.');
+        }
+
+        return $allowed;
+    }
+
+    /**
      * The engine's matches are first narrowed to the visible ones, so that both paths paginate
      * the same list and agree on the total.
      *
@@ -126,14 +238,13 @@ final readonly class ProductSearch
      * would scatter the best match anywhere in the results. Page n is thus always the n-th slice
      * of one ordered list, whatever the page size.
      *
+     * @param list<int> $matches
+     *
      * @return array{products: list<ProductDTO>, total: int}
      */
-    private function searchWithEngine(ProductSearchEngineInterface $engine, string $term, int $page, int $itemsPerPage, ?string $sort): array
+    private function searchWithEngine(array $matches, int $page, int $itemsPerPage, ?string $sort): array
     {
-        $ids = array_values(array_unique(array_map(
-            'intval',
-            $engine->productIds($term, (string) $this->langService->getLocale(), self::ENGINE_LIMIT),
-        )));
+        $ids = array_values(array_unique($matches));
 
         if ($this->visibleProductIds !== null) {
             $ids = $this->visibleProductIds->filter($ids);
@@ -165,6 +276,41 @@ final readonly class ProductSearch
         usort($products, static fn (ProductDTO $left, ProductDTO $right): int => ($rank[$left->id] ?? \PHP_INT_MAX) <=> ($rank[$right->id] ?? \PHP_INT_MAX));
 
         return ['products' => $products, 'total' => \count($ids)];
+    }
+
+    /**
+     * @param non-empty-list<string> $terms
+     *
+     * @return string|list<string>
+     */
+    private function titleFilter(array $terms): string|array
+    {
+        if (\count($terms) === 1) {
+            return self::literal($terms[0]);
+        }
+
+        return array_map(self::literal(...), $terms);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function termsOf(string $term, string $locale): array
+    {
+        if ($this->coreSearch === null) {
+            return [$term];
+        }
+
+        if (method_exists($this->coreSearch, 'termsOf')) {
+            return $this->coreSearch->termsOf($term, $locale);
+        }
+
+        return method_exists($this->coreSearch, 'expand') ? [$term, ...$this->coreSearch->expand($term, $locale)] : [$term];
+    }
+
+    private static function literal(string $term): string
+    {
+        return addcslashes($term, '%_\\');
     }
 
     /**

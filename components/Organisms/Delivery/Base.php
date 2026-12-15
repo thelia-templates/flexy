@@ -15,11 +15,15 @@ declare(strict_types=1);
 namespace FlexyBundle\Components\Organisms\Delivery;
 
 use FlexyBundle\Event\CheckoutEvents;
+use FlexyBundle\Service\CheckoutStockHold;
 use FlexyBundle\Service\DeliveryAddressCopy;
 use FlexyBundle\Service\DeliveryDateBridge;
+use FlexyBundle\Service\DeliveryEstimate;
 use FlexyBundle\Service\DeliveryOptionChoice;
 use FlexyBundle\Service\GuestCheckoutGate;
 use FlexyBundle\Service\GuestDeliveryAddress;
+use FlexyBundle\Service\PriceDisplay;
+use FlexyBundle\Service\QuoteDeliveryTerms;
 use Propel\Runtime\Exception\PropelException;
 use Psr\Log\LoggerInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
@@ -35,6 +39,8 @@ use Thelia\Domain\Addressing\Exception\AddressNotFoundException;
 use Thelia\Domain\Addressing\Service\AddressService;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Checkout\DTO\CheckoutDTO;
+use Thelia\Domain\Checkout\Exception\DestinationRestrictedException;
+use Thelia\Domain\Checkout\Exception\QuoteDeliveryImposedException;
 use Thelia\Domain\Customer\Exception\CustomerException;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Shipping\ShippingFacade;
@@ -82,6 +88,30 @@ class Base
     #[LiveProp]
     public ?string $deliveryDateNotice = null;
 
+    /**
+     * The products of the cart that cannot ship to the address the buyer just picked (or to the
+     * default one the step selected on its own), each as the core labels it: title and reason.
+     * Data only: the template words and translates the warning. The address is refused before it
+     * is written, so the cart keeps the one it had.
+     *
+     * @var list<string>
+     */
+    #[LiveProp]
+    public array $restrictedProducts = [];
+
+    /**
+     * The sentence said when the core refused a carrier or an address because the cart is the cart of a quote,
+     * which ships the way the quote was agreed: the sentence of the core, translated by the template.
+     */
+    #[LiveProp]
+    public ?string $quoteDeliveryRefusal = null;
+
+    /**
+     * Said when the line another cart holds keeps the stock from being held for this buyer after their choice. Not live
+     * state: it is read by the render that follows the choice.
+     */
+    public ?string $stockRefusal = null;
+
     public function __construct(
         private readonly Session $session,
         private readonly ShippingFacade $shippingFacade,
@@ -92,18 +122,31 @@ class Base
         private readonly GuestCheckoutGate $guestCheckoutGate,
         private readonly DeliveryDateBridge $deliveryDates,
         private readonly DeliveryAddressCopy $deliveryAddressCopy,
+        private readonly PriceDisplay $priceDisplay,
+        private readonly CheckoutStockHold $stockHold,
+        private readonly QuoteDeliveryTerms $quoteTerms,
         private readonly GuestDeliveryAddress $guestDeliveryAddress,
     ) {
     }
 
     public function mount(): void
     {
+        $cart = $this->cartFacade->getOrCreateFromSession();
+        $isQuoteCart = $this->quoteTerms->isQuoteCart($cart);
+        $quoteAddress = $this->quoteTerms->addressToApply($cart);
+
+        if (null !== $quoteAddress) {
+            // The quote names where it ships: the cart is given that address, never the default one.
+            $this->applyDeliveryAddress($quoteAddress);
+        }
+
         $this->deliveryAddressId = $this->cartFacade->getDeliveryAddressId();
 
         if (null !== $this->deliveryAddressId) {
             // Edited since it was chosen, from the account or another step: the cart follows.
             $this->followTheDeliveryAddress($this->deliveryAddressId);
-        } else {
+        } elseif (!$isQuoteCart) {
+            // A quote that names no address asks the buyer for it once: no default one is chosen for them.
             $defaultAddresses = array_filter(
                 $this->getAddressList(),
                 static fn (array $address): bool => (bool) $address['isDefault'],
@@ -112,12 +155,65 @@ class Base
             $defaultAddress = reset($defaultAddresses);
 
             if (false !== $defaultAddress) {
-                $this->selectDeliveryAddress($defaultAddress['id']);
+                $this->applyDeliveryAddress($defaultAddress['id']);
             }
         }
 
         $this->invoiceAddressId = $this->cartFacade->getInvoiceAddressId();
         $this->deliveryModuleId = $this->cartFacade->getDeliveryModuleId();
+
+        $quoteCarrier = $this->quoteTerms->carrierToApply($this->cartFacade->getOrCreateFromSession());
+
+        if (null !== $quoteCarrier) {
+            $this->applyQuoteCarrier($quoteCarrier);
+        }
+    }
+
+    /**
+     * The carrier the quote names is written on the cart as the one option the cart is offered.
+     */
+    private function applyQuoteCarrier(int $moduleId): void
+    {
+        foreach ($this->getDeliveryModulesOptions() as $option) {
+            if ($option['moduleId'] === $moduleId) {
+                $this->selectDeliveryModuleOption($option['code'], $moduleId);
+
+                return;
+            }
+        }
+    }
+
+    public function isQuoteCart(): bool
+    {
+        return $this->quoteTerms->isQuoteCart($this->cartFacade->getOrCreateFromSession());
+    }
+
+    public function getImposedCarrierId(): ?int
+    {
+        return $this->quoteTerms->imposedCarrierId($this->cartFacade->getOrCreateFromSession());
+    }
+
+    /**
+     * The address of a quote cart as the buyer reads it, once it can no longer be chosen.
+     *
+     * @return array{name: string, company: string, lines: list<string>, zipcode: string, city: string, country: string}|null
+     */
+    public function getImposedAddress(): ?array
+    {
+        $address = $this->quoteTerms->imposedAddress($this->cartFacade->getOrCreateFromSession());
+
+        if (null === $address) {
+            return null;
+        }
+
+        return [
+            'name' => trim($address->getFirstname().' '.$address->getLastname()),
+            'company' => (string) $address->getCompany(),
+            'lines' => array_values(array_filter([$address->getAddress1(), $address->getAddress2(), $address->getAddress3()], static fn (?string $line): bool => null !== $line && '' !== $line)),
+            'zipcode' => (string) $address->getZipcode(),
+            'city' => (string) $address->getCity(),
+            'country' => (string) $address->getCountry()?->setLocale($this->langService->getLocale())->getTitle(),
+        ];
     }
 
     #[LiveListener('cancelAddressForm')]
@@ -196,6 +292,7 @@ class Base
         $deliveryModulesWithOption = $this->shippingFacade->listValidMethods($cart);
         $locale = $this->langService->getLocale();
         $deliveryOptions = [];
+        $display = $this->priceDisplay->forVisitor();
 
         foreach ($deliveryModulesWithOption as $deliveryModuleWithOptionDTO) {
             $options = $deliveryModuleWithOptionDTO->getDeliveryModuleOption();
@@ -215,18 +312,25 @@ class Base
 
             foreach ($options as $option) {
                 $code = $option->getCode();
+                $estimate = DeliveryEstimate::of($option->getMinimumDeliveryDate(), $option->getMaximumDeliveryDate());
                 $deliveryOptions[$code] = [
                     'code' => $code,
                     'title' => $title,
                     'moduleId' => $module->getId(),
                     'deliveryMode' => $module->getDeliveryMode(),
                     'postage' => $option->getPostage(),
+                    // What the buyer reads: the postage the carrier quoted, with or without its taxes.
+                    'price' => $this->priceDisplay->ofDeliveryOption($display, $option)?->amount,
                     // What the module tells the buyer about the option: the pickup hours of a
                     // store, the delay of a carrier. Plain text, escaped where it is printed.
                     'description' => self::descriptionOf($option),
                     // What the buyer picks with this carrier: none, a day, or a slot. A core
                     // that predates delivery dates answers nothing, which is none.
                     'deliveryDateChoice' => method_exists($module, 'getDeliveryDateChoice') ? $module->getDeliveryDateChoice() : 'none',
+                    // The days the parcel is expected between, when something filled the two
+                    // dates of the option; empty otherwise, and the card then says nothing.
+                    'earliestDelivery' => $estimate['earliest'] ?? '',
+                    'latestDelivery' => $estimate['latest'] ?? '',
                 ];
             }
         }
@@ -289,25 +393,45 @@ class Base
         return $this->shippingFacade->postalCodeWithoutCarrier($this->cartFacade->getOrCreateFromSession());
     }
 
+    /**
+     * @param int|null $choice the number the card gave the choice, handed back to the cards with the answer so that
+     *                         they tell it from the answer to an earlier choice
+     */
     #[LiveListener(CheckoutEvents::SET_DELIVERY_MODULE_OPTION)]
-    public function selectDeliveryModuleOption(#[LiveArg] string $optionCode, #[LiveArg] int $moduleId): void
+    public function selectDeliveryModuleOption(#[LiveArg] string $optionCode, #[LiveArg] int $moduleId, #[LiveArg] ?int $choice = null): void
     {
         // The option and the module come from the page: only one the cart can be shipped
         // with is written to it.
         if (!DeliveryOptionChoice::isOffered($this->getDeliveryModulesOptions(), $optionCode, $moduleId)) {
             $this->logger->warning(\sprintf('Delivery option %s of module #%d is not offered for this cart', $optionCode, $moduleId));
+            // The card marked itself on the click: it takes the mark off once it read the cart again.
+            $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_REFUSED, ['choice' => $choice]);
 
             return;
         }
 
-        $this->cartFacade->setDeliveryAddress(new CheckoutDTO($this->cartFacade->getOrCreateFromSession()));
+        $isQuoteCart = $this->quoteTerms->isQuoteCart($this->cartFacade->getOrCreateFromSession());
 
-        $this->invoiceAddressId = null;
+        try {
+            $this->cartFacade->setDeliveryAddress(new CheckoutDTO($this->cartFacade->getOrCreateFromSession()));
 
-        $this->cartFacade->setDeliveryModule(new CheckoutDTO(
-            cart: $this->cartFacade->getOrCreateFromSession(),
-            deliveryModuleId: $moduleId,
-        ));
+            $this->invoiceAddressId = null;
+
+            $this->cartFacade->setDeliveryModule(new CheckoutDTO(
+                cart: $this->cartFacade->getOrCreateFromSession(),
+                deliveryModuleId: $moduleId,
+            ));
+        } catch (QuoteDeliveryImposedException $refusal) {
+            $this->quoteDeliveryRefusal = $refusal->getMessage();
+            $this->invoiceAddressId = $this->cartFacade->getInvoiceAddressId();
+            $this->deliveryModuleId = $this->cartFacade->getDeliveryModuleId();
+            $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_REFUSED, ['choice' => $choice]);
+            $this->emit('updateNextButton');
+
+            return;
+        }
+
+        $this->quoteDeliveryRefusal = null;
 
         $this->session->set('deliveryModuleOption', $optionCode);
         $this->deliveryDateNotice = null;
@@ -315,11 +439,13 @@ class Base
         $this->deliveryModuleId = $moduleId;
         $this->deliveryModuleOptionCode = $optionCode;
 
-        if (strtolower($optionCode) === 'localpickup') {
+        if (strtolower($optionCode) === 'localpickup' && !$isQuoteCart) {
             $this->putTheBuyersAddressOnAPickup($moduleId);
         }
 
-        $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_SAVED);
+        $this->stockRefusal = $this->stockHold->extend($this->cartFacade->getOrCreateFromSession());
+
+        $this->emit(CheckoutEvents::DELIVERY_MODULE_OPTION_SAVED, ['choice' => $choice]);
         $this->emit('syncSummary');
         $this->emit('updateNextButton');
     }
@@ -377,17 +503,49 @@ class Base
     #[LiveListener(CheckoutEvents::SET_DELIVERY_ORDER_ADDRESS_ID)]
     public function selectDeliveryAddress(#[LiveArg] int $addressId): void
     {
+        $this->applyDeliveryAddress($addressId);
+        $this->stockRefusal = $this->stockHold->extend($this->cartFacade->getOrCreateFromSession());
+    }
+
+    private function applyDeliveryAddress(int $addressId): void
+    {
         $this->guestCheckoutGate->assertVisible($addressId);
 
         $cart = $this->cartFacade->getOrCreateFromSession();
         $carrierOfTheDay = null === $this->deliveryDates->chosenOn($cart, null) ? null : $cart->getDeliveryModuleId();
 
-        $this->cartFacade->setDeliveryAddress(new CheckoutDTO(
-            cart: $cart,
-            deliveryAddressId: $addressId,
-        ));
+        try {
+            $this->cartFacade->setDeliveryAddress(new CheckoutDTO(
+                cart: $cart,
+                deliveryAddressId: $addressId,
+            ));
+        } catch (QuoteDeliveryImposedException $refusal) {
+            $this->quoteDeliveryRefusal = $refusal->getMessage();
+            $this->deliveryAddressId = $this->cartFacade->getDeliveryAddressId();
+            $this->emit('updateNextButton');
+
+            return;
+        } catch (DestinationRestrictedException $exception) {
+            // The buyer's business, not a server error: nothing was written, the step names what to remove.
+            $this->restrictedProducts = array_map(static fn ($line): string => $line->label(), $exception->lines);
+            $this->deliveryAddressId = $this->cartFacade->getDeliveryAddressId();
+            $this->emit('updateNextButton');
+
+            return;
+        }
+
+        $this->restrictedProducts = [];
+        $this->quoteDeliveryRefusal = null;
         $this->deliveryAddressId = $this->cartFacade->getDeliveryAddressId();
         $this->deliveryDateNotice = null;
+
+        if ($this->quoteTerms->isQuoteCart($cart)) {
+            // The carrier and its postage are the quote's: an address that is the quote's changes neither.
+            $this->emit('syncSummary');
+            $this->emit('updateNextButton');
+
+            return;
+        }
 
         if (null !== $carrierOfTheDay && $this->offersModule($carrierOfTheDay)) {
             // The buyer picked a day: it stays as long as the carrier serves the new address
@@ -452,6 +610,7 @@ class Base
             invoiceAddressId: $addressId,
         ));
         $this->invoiceAddressId = $this->cartFacade->getInvoiceAddressId();
+        $this->stockRefusal = $this->stockHold->extend($this->cartFacade->getOrCreateFromSession());
 
         $this->emit('syncSummary');
     }

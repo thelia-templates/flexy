@@ -18,6 +18,7 @@ Log in: Accedi
 Your cart is empty.: Il tuo carrello è vuoto.
 Choose a delivery address to continue.: Scegli un indirizzo di spedizione per continuare.
 Choose a delivery method to continue.: Scegli un metodo di spedizione per continuare.
+Remove the products that no carrier can ship to continue.: Rimuovi i prodotti che nessun corriere può spedire per continuare.
 Choose a payment method to continue.: Scegli un metodo di pagamento per continuare.
 Choose a billing address to continue.: Scegli un indirizzo di fatturazione per continuare.
 Complete your billing address with your company identifiers to continue.: Completa il tuo indirizzo di fatturazione con gli identificativi della tua azienda per continuare.
@@ -46,13 +47,14 @@ Messages from the shop: Messaggi del negozio
 'The table could not be checked: a reference is too long, or the table holds more than 500 lines.': 'Non è stato possibile verificare la tabella: un riferimento è troppo lungo oppure la tabella contiene più di 500 righe.'
 'The text is too long: a table takes at most 500 lines.': 'Il testo è troppo lungo: una tabella può contenere al massimo 500 righe.'
 'expected a reference and a quantity': 'attesi un riferimento e una quantità'
-'the quantity is not a whole number from 1 to %max%': 'la quantità non è un numero intero da 1 a %max%'
+'the quantity is not a number above zero, up to %max%, with three decimals at most': 'la quantità non è un numero maggiore di zero, fino a %max% e con al massimo tre decimali'
+'with commas between the columns, write the decimals with a point: 1.25': 'con le virgole tra le colonne, scrivi i decimali con un punto: 1.25'
 '%count% line(s) added to your cart.': '%count% riga/righe aggiunta/e al tuo carrello.'
 'See my cart': 'Vedi il mio carrello'
 'Paste from a spreadsheet or import a CSV file': 'Incolla da un foglio di calcolo o importa un file CSV'
 'The file is too large: a table takes at most 500 lines.': 'Il file è troppo grande: una tabella può contenere al massimo 500 righe.'
 'Only a CSV file can be imported.': 'È possibile importare solo un file CSV.'
-'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma.': 'Una riga per prodotto: il riferimento, poi la quantità, separati da una tabulazione, un punto e virgola o una virgola.'
+'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma. A quantity sold by measure takes its decimals: 1,25 or 1.25, with a point when the columns are separated by commas.': 'Una riga per prodotto: il riferimento, poi la quantità, separati da una tabulazione, un punto e virgola o una virgola. Una quantità venduta a misura accetta i decimali: 1,25 o 1.25, con un punto quando le colonne sono separate da virgole.'
 'Lines to import': 'Righe da importare'
 'Import these lines': 'Importa queste righe'
 'Or choose a CSV file': 'Oppure scegli un file CSV'
@@ -67,7 +69,7 @@ Messages from the shop: Messaggi del negozio
 'Actions': 'Azioni'
 'Reference, line %line%': 'Riferimento, riga %line%'
 'Quantity, line %line%': 'Quantità, riga %line%'
-'Enter a whole number from 1 to %max%.': 'Inserisci un numero intero da 1 a %max%.'
+'Enter a quantity above zero, up to %max%, with three decimals at most.': 'Inserisci una quantità maggiore di zero, fino a %max% e con al massimo tre decimali.'
 'Variant, line %line%': 'Variante, riga %line%'
 '%quantity% in stock': '%quantity% disponibili'
 'To check': 'Da verificare'
@@ -109,7 +111,7 @@ Messages from the shop: Messaggi del negozio
 'Save': 'Salva'
 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.': "Non è stato possibile salvare la lista: il nome è vuoto o supera i 255 caratteri, oppure l'account contiene già 100 liste."
 'The list could not be saved: a list holds at most 500 lines.': 'Non è stato possibile salvare la lista: una lista può contenere al massimo 500 righe.'
-'There is no line to save: type a reference and a whole quantity above zero.': "Non c'è nessuna riga da salvare: digita un riferimento e una quantità intera maggiore di zero."
+'There is no line to save: type a reference and a quantity above zero.': 'Non c''è nessuna riga da salvare: digita un riferimento e una quantità maggiore di zero.'
 'The lines have been added to the list.': 'Le righe sono state aggiunte alla lista.'
 'Cart of %date%': 'Carrello del %date%'
 'Order %ref%': 'Ordine %ref%'
@@ -118,3 +120,123 @@ Track my package: Traccia il mio pacco
 'No carrier can ship: %products%. Remove it from your cart to complete your order.': "Nessun corriere può spedire: %products%. Rimuovilo dal carrello per completare l'ordine."
 'No carrier can ship: %products%. Remove them from your cart to complete your order.': "Nessun corriere può spedire: %products%. Rimuovili dal carrello per completare l'ordine."
 Currency: Valuta
+'Cannot be delivered to: %destinations%.': "Non può essere consegnato in: %destinations%."
+'Can only be delivered to: %destinations%.': "Consegnabile solo in: %destinations%."
+'This product cannot be delivered to your address.': "Questo prodotto non può essere consegnato al tuo indirizzo."
+'%products% cannot be shipped to this address. Remove it from your cart or choose another address.': "%products% non può essere spedito a questo indirizzo. Rimuovilo dal carrello o scegli un altro indirizzo."
+'%products% cannot be shipped to this address. Remove them from your cart or choose another address.': "%products% non possono essere spediti a questo indirizzo. Rimuovili dal carrello o scegli un altro indirizzo."
+'Not available for your address': "Non disponibile per il tuo indirizzo"
+'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.': "Nulla è stato aggiunto al carrello: un prodotto non può essere consegnato al tuo indirizzo. Rimuovi la sua riga per aggiungere le altre."
+
+# Payment methods saved by the customer (account)
+'My payment methods': 'I miei metodi di pagamento'
+'Your payment method has been deleted': 'Il tuo metodo di pagamento è stato eliminato'
+'Your default payment method has been updated': 'Il tuo metodo di pagamento predefinito è stato aggiornato'
+'Your payment provider refused to delete this payment method, it has been kept. Please try again later.': 'Il tuo fornitore di pagamento ha rifiutato di eliminare questo metodo di pagamento, che è stato mantenuto. Riprova più tardi.'
+'You have no saved payment method yet': 'Non hai ancora nessun metodo di pagamento salvato'
+'A payment method you choose to keep while paying an order will be listed here.': 'Un metodo di pagamento che scegli di conservare pagando un ordine sarà elencato qui.'
+'Are you sure you want to delete this payment method ?': 'Sei sicuro di voler eliminare questo metodo di pagamento?'
+'Are you sure you want to choose this payment method by default ?': 'Sei sicuro di voler scegliere questo metodo di pagamento come predefinito?'
+'Expired (valid until %date%)': 'Scaduto (valido fino a %date%)'
+'Default': 'Predefinito'
+'Expires %date%': 'Scade il %date%'
+'My account': 'Il mio account'
+'An error has occurred, please try again later': 'Si è verificato un errore, riprova più tardi'
+'Cancel': 'Annulla'
+'Yes': 'Sì'
+'Delete': 'Elimina'
+Close: Chiudi
+'You seem to be in %country%.': 'Sembra che tu sia in %country%.'
+'See prices for %country%': 'Vedi i prezzi per %country%'
+delivery_estimation: Consegna prevista tra %min% e %max%
+delivery_estimation_day: Consegna prevista il %date%
+
+
+# Returns of the customer (account)
+'My returns': 'I miei resi'
+'You have no returns yet': 'Non hai ancora nessun reso'
+'This order has been cancelled and can no longer be returned.': 'Questo ordine è stato annullato e non può più essere reso.'
+'This order has already been refunded and can no longer be returned.': 'Questo ordine è già stato rimborsato e non può più essere reso.'
+'This order has not been paid yet and cannot be returned.': 'Questo ordine non è ancora stato pagato e non può essere reso.'
+'Another request is being processed on this order, please try again.': "È in corso un'altra richiesta su questo ordine, riprova."
+'Returns': 'Resi'
+'Return %ref%': 'Reso %ref%'
+'Request a return': 'Richiedi un reso'
+'Return request': 'Richiesta di reso'
+'Products to return': 'Prodotti da rendere'
+'Quantity to return (up to %quantity%)': 'Quantità da rendere (fino a %quantity%)'
+'Reason for the return': 'Motivo del reso'
+'Select a reason': 'Scegli un motivo'
+'What do you expect?': 'Cosa desideri?'
+'What you wish to receive in exchange': 'Cosa desideri ricevere in cambio'
+'A refund': 'Un rimborso'
+'A store credit': "Un buono d'acquisto"
+'An exchange': 'Una sostituzione'
+'Comment': 'Commento'
+'Anything the shop should know about this return': 'Tutto ciò che il negozio deve sapere su questo reso'
+'Send my return request': 'Invia la mia richiesta di reso'
+'Your return request has been sent. You will be notified as soon as it has been reviewed.': 'La tua richiesta di reso è stata inviata. Ti avviseremo non appena sarà stata esaminata.'
+'Reason given by the shop': 'Motivo indicato dal negozio'
+'Returned products': 'Prodotti resi'
+'Refundable amount': 'Importo rimborsabile'
+'Back to the order': "Torna all'ordine"
+'Download the return document': 'Scarica il documento di reso'
+'Select at least one product to return.': 'Seleziona almeno un prodotto da rendere.'
+'The expected resolution is not one the shop offers.': 'La soluzione richiesta non è offerta dal negozio.'
+'The comment is too long.': 'Il commento è troppo lungo.'
+'The wished exchange is too long.': 'La sostituzione desiderata è troppo lunga.'
+'Too many return requests, please try again later.': 'Troppe richieste di reso, riprova più tardi.'
+'The return could not be opened.': 'Non è stato possibile aprire la richiesta di reso.'
+'The product returns feature is disabled.': 'Questo negozio non offre il reso dei prodotti.'
+'This order cannot be used for a return.': 'Questo ordine non può essere oggetto di un reso.'
+'The return window for this order has closed.': 'Il termine per rendere questo ordine è scaduto.'
+'A virtual product cannot be returned.': 'Un prodotto digitale non può essere reso.'
+'The returned quantity must be positive.': 'La quantità da rendere deve essere superiore a zero.'
+'The returned quantity exceeds the returnable quantity of this line.': 'La quantità richiesta supera quella ancora restituibile per questo prodotto.'
+'The order does not exist.': 'Questo ordine non esiste.'
+'Unknown order product in a return line.': "Una riga della richiesta non corrisponde ad alcun prodotto dell'ordine."
+'This product line does not belong to the order.': 'Questo prodotto non appartiene a questo ordine.'
+'The postage of this order is already included in another return.': 'Le spese di spedizione di questo ordine sono già incluse in un altro reso.'
+'Return %product%': 'Rendi %product%'
+'My orders': 'I miei ordini'
+'Order N°': 'Ordine n°'
+'Quantity': 'Quantità'
+'label_colon': ':'
+My account menu: Menu del mio account
+Skip to content: Vai al contenuto
+
+# Product bundles
+'Included in the bundle': 'Incluso nel pack'
+'You save %amount%': 'Risparmi %amount%'
+'Optional': 'Facoltativo'
+'Bundle composition': 'Composizione del pack'
+'Include %title% in the bundle': 'Aggiungi %title% al pack'
+'Quantity of %title%': 'Quantità di %title%'
+'This bundle is currently unavailable': 'Questo pack non è al momento disponibile'
+'This composition cannot be sold as chosen, the default one is shown.': 'Questa composizione non può essere venduta come scelta, viene mostrata quella predefinita.'
+'This item is part of a bundle and cannot be returned on its own.': 'Questo articolo fa parte di un pack e non può essere reso singolarmente.'
+'The pack %ref can no longer be ordered as it is in your cart. Please remove it and add it again.': 'Il pack %ref non può più essere ordinato così com''è nel carrello. Rimuovilo e aggiungilo di nuovo.'
+'Another order took the same products at the same moment. Please try again.': 'Un altro ordine ha preso gli stessi prodotti nello stesso momento. Riprova.'
+# Mention written beside a price (Atoms/TaxMention): with or without the taxes
+incl. tax: IVA incl.
+excl. tax: IVA escl.
+Total excl. tax: Totale IVA esclusa
+VAT: IVA
+Total incl. tax to pay: Totale IVA inclusa da pagare
+# Checkout: the core refused the payment because a price moved since the cart was read
+The prices of your cart have changed. Check your cart before paying.: I prezzi del tuo carrello sono cambiati. Controlla il carrello prima di pagare.
+This order is now in your customer account. Please sign in to see it.: Questo ordine è ora nel tuo account cliente. Accedi per vederlo.
+Pre-order: Preordine
+'Restock expected on %date%': 'Rifornimento previsto il %date%'
+
+# Hold of the stock refused at the checkout (Service/CheckoutStockRefusal)
+"Another buyer took the same products at the same moment. Please try again.": "Un altro acquirente ha preso gli stessi prodotti nello stesso momento. Riprova."
+"%reference% is held in another cart for the moment. Please adjust your cart or try again later.": "%reference% è trattenuto in un altro carrello per il momento. Modifica il carrello o riprova più tardi."
+"Some products in your cart are held in another cart for the moment. Please adjust your cart or try again later.": "Alcuni prodotti del tuo carrello sono trattenuti in un altro carrello per il momento. Modifica il carrello o riprova più tardi."
+"Too many attempts to hold your products. Please try again in %delay%.": "Troppi tentativi di riservare i tuoi prodotti. Riprova tra %delay%."
+"%count% second|%count% seconds": "%count% secondo|%count% secondi"
+"%count% minute|%count% minutes": "%count% minuto|%count% minuti"
+'The quantity of %product% in your cart was adjusted.': 'La quantità di %product% nel carrello è stata adeguata.'
+reference_unit_price: '%price% / %unit%'
+only_quantity_left_in_stock: '%title%: ne restano solo %count% in magazzino.'
+Not enough stock for the smallest quantity this product is sold in: Scorte insufficienti per la quantità minima di vendita di questo prodotto

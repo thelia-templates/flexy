@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Controller;
 
+use FlexyBundle\Service\BundleLines;
+use FlexyBundle\Service\CartPageCheckoutReset;
 use FlexyBundle\Service\CartStockService;
 use FlexyBundle\Service\CheckoutModuleStepScreen;
 use FlexyBundle\Service\CheckoutStepRouteResolver;
@@ -23,19 +25,27 @@ use FlexyBundle\Service\GuestCheckoutGate;
 use FlexyBundle\Service\GuestDeliveryAddress;
 use FlexyBundle\Service\GuestOrderTracking;
 use FlexyBundle\Service\GuestOrderView;
+use FlexyBundle\Service\InstantPaymentParts;
 use FlexyBundle\Service\PlacedOrderMemory;
 use FlexyBundle\Service\PrefetchRequest;
+use FlexyBundle\Service\RestoredCartLines;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\Session\FlashBagAwareSessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Thelia\Core\HttpFoundation\Request;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\HttpKernel\Exception\RedirectException;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\Cart\Exception\CartPricesChangedException;
 use Thelia\Domain\Cart\Service\CartGuard;
+use Thelia\Domain\Catalog\Stock\Exception\StockReservationRateLimitedException;
 use Thelia\Domain\Checkout\CheckoutFacade;
 use Thelia\Domain\Checkout\DTO\CheckoutDTO;
+use Thelia\Domain\Checkout\DTO\CheckoutViolation;
+use Thelia\Domain\Checkout\Enum\CheckoutViolationCode;
+use Thelia\Domain\Checkout\Exception\CartQuantitiesAdjustedException;
 use Thelia\Domain\Checkout\Exception\CheckoutException;
 use Thelia\Domain\Checkout\Exception\EmptyCartException;
 use Thelia\Domain\Checkout\Exception\GuestCheckoutNotAllowedException;
@@ -44,10 +54,21 @@ use Thelia\Domain\Checkout\Exception\InvalidDeliveryException;
 use Thelia\Domain\Checkout\Exception\InvalidPaymentException;
 use Thelia\Domain\Checkout\Exception\MissingAddressException;
 use Thelia\Domain\Checkout\Exception\MissingConsentException;
+use Thelia\Domain\Checkout\Exception\OrderApprovalRequestedException;
+use Thelia\Domain\Checkout\Exception\QuoteDeliveryImposedException;
+use Thelia\Domain\Checkout\Exception\QuoteRequiredException;
 use Thelia\Domain\Checkout\Service\CheckoutProgressionService;
+use Thelia\Domain\Credit\Checkout\Exception\CreditOrderRefusedException;
 use Thelia\Domain\Customer\Service\AuthenticationReturnUrl;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Domain\Order\Exception\BundleLineNotOrderableException;
+use Thelia\Domain\Order\Exception\OrderPlacementConflictException;
 use Thelia\Domain\Order\Exception\StockShortageException;
+use Thelia\Domain\Payment\Exception\StoredMethodPaymentRateLimitedException;
+use Thelia\Domain\Quote\Cart\QuoteCartGuard;
+use Thelia\Domain\Quote\Cart\QuoteCartInspector;
+use Thelia\Domain\Quote\Exception\QuoteException;
+use Thelia\Log\Tlog;
 use Thelia\Model\Cart;
 use Thelia\Model\CheckoutStep;
 use Thelia\Model\Order;
@@ -79,15 +100,25 @@ class CheckoutController extends FlexyController
     #[Route('/cart', name: 'cart')]
     public function cartAction(
         CheckoutFacade $checkoutFacade,
+        CheckoutStockRefusal $stockRefusal,
         CartGuard $cartGuard,
         CartFacade $cartFacade,
         GuestCheckoutGate $guestCheckoutGate,
         CheckoutProgressionService $progression,
         CheckoutStepRouteResolver $routes,
         CheckoutTrail $trail,
+        QuoteCartInspector $quoteCartInspector,
+        CartPageCheckoutReset $cartPageReset,
         GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
         $cart = $cartFacade->getOrCreateFromSession();
+
+        // A line read again against rules that changed since it was put there is brought to
+        // them before the page shows it, and the shopper is told. Not for a page fetched ahead
+        // of a click: the message would be spent on a page nobody sees.
+        if (!PrefetchRequest::is($this->getRequest())) {
+            (new RestoredCartLines($cartGuard))->adjust($cart);
+        }
 
         // The trail has to name the step the "next" button actually leads to. A visitor
         // the session does not know yet is taken to the identification page whenever
@@ -95,13 +126,17 @@ class CheckoutController extends FlexyController
         $identifiesNext = !$guestCheckoutGate->mayEnterCheckout() && $guestCheckoutGate->isOfferedForCurrentCart();
 
         if ($routes->isOnePage()) {
-            return $this->renderTheWholeTunnel($cart, $cartGuard, $checkoutFacade, $routes, $guestDeliveryAddress);
+            return $this->renderTheWholeTunnel($cart, $cartGuard, $checkoutFacade, $stockRefusal, $routes, $guestDeliveryAddress);
         }
 
         // A page fetched ahead of a click (hovering "Previous step" on the payment step) is not a visit to the
         // cart: it must not give the cart its delivery and its payment back under the buyer's feet.
-        if (!PrefetchRequest::is($this->getRequest())) {
-            $checkoutFacade->resetCheckout();
+        //
+        // Not for the cart of a quote: its lines cannot change, so there is nothing for the buyer to settle again, and the
+        // reset would take back the carrier and the addresses the quote carries.
+        if (!PrefetchRequest::is($this->getRequest()) && !$quoteCartInspector->isQuoteCart($cart)) {
+            // Takes the carrier and the payment back, not the delivery address the buyer picked.
+            $cartPageReset->reset();
 
             // The reset gave the cart its delivery and its payment back: what the progression
             // answered a moment ago was about the cart as it was before that.
@@ -130,20 +165,34 @@ class CheckoutController extends FlexyController
     #[Route('/delivery', name: 'delivery')]
     public function deliveryModesAction(
         CartFacade $cartFacade,
+        CheckoutFacade $checkoutFacade,
+        CheckoutStockRefusal $stockRefusal,
         GuestCheckoutGate $guestCheckoutGate,
         CheckoutProgressionService $progression,
         CheckoutStepRouteResolver $routes,
         CheckoutTrail $trail,
+        QuoteCartGuard $quoteCartGuard,
     ): Response {
         $this->checkCheckoutAccess($guestCheckoutGate);
 
         $cart = $cartFacade->getOrCreateFromSession();
 
+        if (null !== $refusal = $this->sendBackIfTheShopSellsOnQuotesOnly($cart, $quoteCartGuard)) {
+            return $refusal;
+        }
+
         // On a one-page checkout the delivery is a section of the cart page, so this
         // route has no screen of its own left to serve.
-        if ($routes->isOnePage() || !$progression->isReachable($cart, CheckoutStep::CODE_DELIVERY)) {
-            return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
+        if ($routes->isOnePage()) {
+            return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);
         }
+
+        if (!$progression->isReachable($cart, CheckoutStep::CODE_DELIVERY)) {
+            return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);
+        }
+
+        // After the reachability: a step the buyer is sent away from holds nothing.
+        $this->holdTheStockOfTheCart($cart, $checkoutFacade, $stockRefusal, $routes);
 
         return $this->render('checkout-delivery', [
             'current' => CheckoutStep::CODE_DELIVERY,
@@ -160,23 +209,38 @@ class CheckoutController extends FlexyController
     public function paymentAction(
         CartFacade $cartFacade,
         CheckoutFacade $checkoutFacade,
+        CheckoutStockRefusal $stockRefusal,
         GuestCheckoutGate $guestCheckoutGate,
         CheckoutProgressionService $progression,
         CheckoutStepRouteResolver $routes,
         CheckoutTrail $trail,
+        QuoteCartGuard $quoteCartGuard,
         GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
         $this->checkCheckoutAccess($guestCheckoutGate);
 
         $cart = $cartFacade->getOrCreateFromSession();
 
+        if (null !== $refusal = $this->sendBackIfTheShopSellsOnQuotesOnly($cart, $quoteCartGuard)) {
+            return $refusal;
+        }
+
         if ($routes->isOnePage()) {
-            return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
+            return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);
         }
 
         // A guest's own address first: the core would put the default one of the guest row.
         $guestDeliveryAddress->beforeAVirtualDelivery($cart);
         $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
+
+        // A payment on account the core no longer lets this buyer use (their account was blocked, the order
+        // outgrew their limit) is dropped from the cart: left on it, the step that judges the credit would
+        // turn the buyer back before this screen, which is where the other ways to pay are. The reason is
+        // told here, once, by the list of payment methods.
+        if (CheckoutTrail::CREDIT_ON_ACCOUNT_STEP === BundleLines::firstViolationOf($progression, $cart)?->stepCode) {
+            $this->releaseThePaymentModule($cart);
+            $progression->forget();
+        }
 
         // Deliberately not guarded on the legal identifiers here: the billing address form
         // lives on this very page, so refusing to render it would leave the buyer with no
@@ -185,8 +249,10 @@ class CheckoutController extends FlexyController
         // own. The rule is enforced on leaving the step instead, by
         // CheckoutValidationService, and surfaced early by the NextButton.
         if (!$progression->isReachable($cart, CheckoutStep::CODE_PAYMENT)) {
-            return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
+            return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);
         }
+
+        $this->holdTheStockOfTheCart($cart, $checkoutFacade, $stockRefusal, $routes);
 
         return $this->render('checkout-payment', [
             'current' => CheckoutStep::CODE_PAYMENT,
@@ -194,6 +260,78 @@ class CheckoutController extends FlexyController
             'next_step_url' => $routes->pathAfter($cart, CheckoutStep::CODE_PAYMENT),
             'previous_step_url' => $routes->pathBefore($cart, CheckoutStep::CODE_PAYMENT),
         ]);
+    }
+
+    /**
+     * A shop that only sells through quotes places no ordinary cart: the buyer who reaches a step past the cart with one
+     * (the address typed, a bookmark) is sent back to the cart with the sentence of the core, instead of walking the
+     * steps until the order is refused. The cart of a quote goes on, and so does a cart with nothing in it, which the
+     * steps already send back to the cart with the sentence that fits it.
+     */
+    private function sendBackIfTheShopSellsOnQuotesOnly(Cart $cart, QuoteCartGuard $quoteCartGuard): ?Response
+    {
+        if (0 === $cart->countCartItems()) {
+            return null;
+        }
+
+        try {
+            $quoteCartGuard->refuseAnOrdinaryCartWhenQuotesAreRequired($cart);
+        } catch (QuoteRequiredException $refusal) {
+            $this->addFlash('error', $this->translator->trans($refusal->getMessage()));
+
+            return $this->generateRedirect($this->generateUrl('checkout_cart'));
+        }
+
+        return null;
+    }
+
+    /**
+     * Back to the step that still has something to do, saying why when it is the cart that refuses.
+     *
+     * A redirect carries no wording of its own: the buyer who clicks "Order" and lands on the cart again, with a
+     * pack the catalogue changed under, would be left with a button that does nothing. The refusal of the cart
+     * step is flashed here, the one place the delivery, payment and module step screens send the buyer back
+     * from. An empty cart says so on the cart page itself, and the refusals of the later steps are the screens
+     * that settle them.
+     *
+     * @throws PropelException
+     */
+    private function redirectToTheFirstIncompleteStep(Cart $cart, CheckoutProgressionService $progression, CheckoutStepRouteResolver $routes): Response
+    {
+        $violation = BundleLines::firstViolationOf($progression, $cart);
+
+        if (null !== $violation && CheckoutStep::CODE_CART === $violation->stepCode && !$this->isEmptyCartViolation($violation)) {
+            // The code is compared as written: a core that predates the bundles has no case of that name to read it from.
+            $this->addFlash('error', 'bundle-line-not-orderable' === $violation->code
+                ? BundleLines::notOrderableMessage($this->translator, (string) ($violation->details['productReference'] ?? ''))
+                : $violation->message);
+        }
+
+        // The company of a buyer refuses the order (suspended, role, limit): a step with no screen
+        // of its own, whose reason would be lost on the way back to the last screen before it.
+        if (null !== $violation && CheckoutTrail::COMPANY_SPENDING_STEP === $violation->stepCode) {
+            $this->addFlash('error', $violation->message);
+        }
+
+        return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
+    }
+
+    /**
+     * Lets the buyer choose again: the payment module the cart names is dropped, so that the step that judges
+     * the credit (it only judges a cart paid on account) no longer turns the buyer back before the payment
+     * screen, which is where the other ways to pay are.
+     *
+     * @throws PropelException
+     */
+    private function releaseThePaymentModule(Cart $cart): void
+    {
+        // The core's entry casts a missing module to 0: the model is where null is written.
+        $cart->setPaymentModuleId(null)->setCustomerPaymentMethodId(null)->save();
+    }
+
+    private function isEmptyCartViolation(CheckoutViolation $violation): bool
+    {
+        return CheckoutViolationCode::CartEmpty->value === $violation->code;
     }
 
     /**
@@ -209,14 +347,21 @@ class CheckoutController extends FlexyController
     public function moduleStepAction(
         string $code,
         CartFacade $cartFacade,
+        CheckoutFacade $checkoutFacade,
+        CheckoutStockRefusal $stockRefusal,
         GuestCheckoutGate $guestCheckoutGate,
         CheckoutProgressionService $progression,
         CheckoutStepRouteResolver $routes,
         CheckoutTrail $trail,
+        QuoteCartGuard $quoteCartGuard,
     ): Response {
         $this->checkCheckoutAccess($guestCheckoutGate);
 
         $cart = $cartFacade->getOrCreateFromSession();
+
+        if (null !== $refusal = $this->sendBackIfTheShopSellsOnQuotesOnly($cart, $quoteCartGuard)) {
+            return $refusal;
+        }
 
         $component = null;
 
@@ -229,8 +374,10 @@ class CheckoutController extends FlexyController
         }
 
         if ($routes->isOnePage() || null === $component || '' === $component || !$progression->isReachable($cart, $code)) {
-            return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
+            return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);
         }
+
+        $this->holdTheStockOfTheCart($cart, $checkoutFacade, $stockRefusal, $routes);
 
         return $this->render('checkout-step', [
             'current' => $code,
@@ -275,6 +422,8 @@ class CheckoutController extends FlexyController
         CheckoutStockRefusal $stockRefusal,
         GuestCheckoutGate $guestCheckoutGate,
         CheckoutStepRouteResolver $routes,
+        InstantPaymentParts $paymentParts,
+        QuoteCartInspector $quoteCartInspector,
         GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
         $cart = $cartFacade->getCartFromSession();
@@ -286,6 +435,11 @@ class CheckoutController extends FlexyController
                 throw new EmptyCartException();
             }
 
+            // A cart the instant payment means (gift card, wallet) pay whole names no
+            // provider, and the placement needs a payment module: the one the core makes
+            // the module of such an order is written, as the payment step does on its own.
+            $paymentParts->settleThePaymentModuleOfTheCart($cart);
+
             // Replayed here and not only on the step that leads to this one: on a
             // one-page checkout the cart can lose its last shippable line after the
             // sections above were settled, and the delivery step it was asked about is
@@ -294,7 +448,20 @@ class CheckoutController extends FlexyController
             $guestDeliveryAddress->beforeAVirtualDelivery($cart);
             $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
-            $checkoutFacade->validateForOrder($cart);
+            // The total can have changed with the delivery just settled: what the instant
+            // means were read to apply under the old one is read again by whoever asks next.
+            $paymentParts->forget();
+
+            try {
+                $checkoutFacade->validateForOrder($cart);
+            } catch (StockReservationRateLimitedException $rateLimited) {
+                // validateForOrder() holds the stock once more. Over the budget of holds, back to the payment step, which
+                // says how long to wait: not a shortage, and never a server error.
+                $message = $stockRefusal->sentenceOfRateLimit($rateLimited);
+                $this->flashOnce($message, $stockRefusal->stemOfRateLimit());
+
+                throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND, $message);
+            }
 
             // validateForOrder() does not look at stock, and the core only re-checks it once the
             // order row exists — failing there leaves a dangling order and shows the visitor a raw
@@ -316,9 +483,21 @@ class CheckoutController extends FlexyController
             );
 
             // A gateway form page answers 200, a hosted payment page is reached through the
-            // redirection the module answers with: both are where the buyer goes next.
-            if ($response instanceof Response && ($response->getStatusCode() === 200 || $response->isRedirection())) {
-                return $response;
+            // redirection the module answers with: both are where the buyer goes next. A 200
+            // with nothing in it is a module saying it settled the payment on the spot, and
+            // there is no page to show: sent on as it is, it was a blank screen.
+            if ($response instanceof Response) {
+                if ($response->isRedirection()) {
+                    return $response;
+                }
+
+                if (200 === $response->getStatusCode()) {
+                    if (!$this->isBlank($response)) {
+                        return $response;
+                    }
+
+                    Tlog::getInstance()->warning(\sprintf('Payment module %d answered the payment with an empty page: treated as paid on the spot.', (int) $cart->getPaymentModuleId()));
+                }
             }
 
             // A payment that needs no gateway (a cheque, a bank transfer, a gift card
@@ -327,6 +506,10 @@ class CheckoutController extends FlexyController
             // that page lets it go. Rendered here, the cart stayed full after the order,
             // and reloading the page placed the same order a second time.
             return $this->generateRedirect($this->generateUrl('checkout_confirm'));
+        } catch (OrderApprovalRequestedException $requested) {
+            // Not a refusal: a rule of the company sent the order to an approver. The core froze the cart and
+            // emptied it, so the buyer goes to the page that explains the wait, never back to the payment.
+            throw new RedirectException($this->generateUrl('checkout_approval_waiting', ['approvalRequestId' => (int) $requested->request->getId()]), Response::HTTP_FOUND);
         } catch (GuestCheckoutNotAllowedException) {
             // The shop's answer changed while the buyer was in the checkout: the setting
             // was turned off, or the cart gained a product that requires an account. Back
@@ -338,6 +521,34 @@ class CheckoutController extends FlexyController
         } catch (StockShortageException $e) {
             // The pre-check above covers the stock read before the placement; this one is the stock lost during it.
             throw $stockRefusal->answer($e, $routes->pathFor(CheckoutStep::CODE_CART), $this->getRequest()->getSession());
+        } catch (BundleLineNotOrderableException $e) {
+            // A pack of the cart the catalogue changed under it (a component taken offline, a bound that moved): the buyer
+            // puts it together again from the cart, which is where this goes. The core words it in the shop's own catalogue,
+            // which this theme does not feed: the sentence is read from the theme's, with the reference of the pack.
+            // (A core that predates the bundles never raises it: a catch of a class that does not exist is inert.)
+            $message = BundleLines::notOrderableMessage($this->translator, $e->productReference);
+            $this->addFlash('error', $message);
+
+            throw new RedirectException($routes->pathFor(CheckoutStep::CODE_CART), Response::HTTP_FOUND, $message);
+        } catch (StoredMethodPaymentRateLimitedException) {
+            // Paid with a saved method too often this hour: the core refused before any
+            // order was written. The buyer goes back to the payment step, where a new
+            // method is still a way to pay; nothing of the limit's mechanics is shown.
+            $message = $this->translator->trans('Too many payments with a saved payment method in a short time. Please try again later, or pay with a new payment method.');
+            $this->addFlash('error', $message);
+
+            throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND, $message);
+        } catch (CreditOrderRefusedException) {
+            // The payment on account was refused for the credit of the buyer: the balance moved between the
+            // payment step and the click, or an order placed at the same time used it up. The buyer goes back to
+            // the payment step with the module dropped from the cart; the one reason is told there, by the list
+            // of payment methods, and neither the core's wording nor a flash repeats it. Before the generic
+            // refusal below, which it is a case of. (A core without the credit account never raises it.)
+            if (null !== $cart) {
+                $this->releaseThePaymentModule($cart);
+            }
+
+            throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND);
         } catch (InvalidPaymentException $e) {
             // The payment mode chosen cannot take this order any more (a module that went unavailable, a
             // mode a module refuses for the cart, a gift card that can no longer pay its share): the buyer
@@ -345,6 +556,12 @@ class CheckoutController extends FlexyController
             $this->addFlash('error', $e->getMessage());
 
             throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND, $e->getMessage());
+        } catch (QuoteDeliveryImposedException $e) {
+            // The cart of a quote ships the way the quote was agreed: said in the catalogue of the theme.
+            $message = $this->translator->trans($e->getMessage());
+            $this->addFlash('error', $message);
+
+            throw new RedirectException($routes->pathOfTheFirstIncompleteStep($cart), Response::HTTP_FOUND, $message);
         } catch (MissingAddressException|InvalidDeliveryException|IncompleteInvoiceAddressException|MissingConsentException $e) {
             // The rule, not the greyed-out button: a request that reaches here without a
             // carrier, without the legal identifiers of a business invoice or without the
@@ -363,6 +580,38 @@ class CheckoutController extends FlexyController
             $this->addFlash('error', $e->getMessage());
 
             throw new RedirectException($routes->pathOfTheFirstIncompleteStep($cart), Response::HTTP_FOUND, $e->getMessage());
+        } catch (OrderPlacementConflictException) {
+            // Another order took the same stock at the same moment and the database broke the tie: nothing was
+            // written, and placing the order again is judged on the stock the other one left. The sentence is
+            // read from the theme's catalogue, as the core words it in a catalogue this theme does not feed.
+            $message = $this->translator->trans('Another order took the same products at the same moment. Please try again.');
+            $this->addFlash('error', $message);
+
+            throw new RedirectException($routes->pathOfTheFirstIncompleteStep($cart), Response::HTTP_FOUND, $message);
+        } catch (CartPricesChangedException) {
+            // The price of a line moved between the cart the buyer read and the payment (their
+            // group changed, a price rule or an operation started or ended). The core priced the
+            // lines again before refusing and wrote no order: the cart shows the new prices, and
+            // the buyer decides on those. Before the generic refusal below, which it is a case of,
+            // and with a wording of the theme rather than the core's.
+            $this->addFlash('error', $this->translator->trans('The prices of your cart have changed. Check your cart before paying.'));
+
+            throw new RedirectException($routes->pathFor(CheckoutStep::CODE_CART), Response::HTTP_FOUND);
+        } catch (CartQuantitiesAdjustedException) {
+            // The core brought lines back to how their product is sold and refused this one placement so that
+            // the buyer reads the cart again. The adjustment flashes (QuantityAdjustedFlashListener) already tell
+            // each line, shown by the page: the generic refusal below would add a second, vaguer message
+            // ("Quantities of your cart were adjusted...") on top of them. Nothing but the cart is shown.
+            throw new RedirectException($routes->pathOfTheFirstIncompleteStep($cart), Response::HTTP_FOUND);
+        } catch (QuoteException $e) {
+            // The quote this cart was built from can no longer be ordered as it was accepted (a product gone, a currency
+            // unavailable, a cart that is not the accepted one, an order already placed): nothing was written. The buyer is
+            // sent to the page of the quote, where the reason is said and the quote can be looked at again.
+            $message = $this->translator->trans($e->getMessage());
+            $this->addFlash('error', $message);
+            $quote = null !== $cart ? $quoteCartInspector->quoteOf($cart) : null;
+
+            throw new RedirectException(null !== $quote ? $this->generateUrl('account_quote', ['quoteId' => $quote->getId()]) : $routes->pathFor(CheckoutStep::CODE_CART), Response::HTTP_FOUND, $message);
         } catch (CheckoutException $e) {
             // A refusal the theme knows nothing about: the step of a module (a minimum
             // order amount, an age check) refusing the cart at placement. Answered as the
@@ -460,6 +709,17 @@ class CheckoutController extends FlexyController
     }
 
     /**
+     * A response the browser has nothing to render from. A streamed or file response has
+     * no content to read and is not blank.
+     */
+    private function isBlank(Response $response): bool
+    {
+        $content = $response->getContent();
+
+        return \is_string($content) && '' === trim($content);
+    }
+
+    /**
      * The whole tunnel on one page, which is what the shop asked for.
      *
      * Deliberately without resetCheckout(): on a checkout of several screens the cart
@@ -474,6 +734,7 @@ class CheckoutController extends FlexyController
         Cart $cart,
         CartGuard $cartGuard,
         CheckoutFacade $checkoutFacade,
+        CheckoutStockRefusal $stockRefusal,
         CheckoutStepRouteResolver $routes,
         GuestDeliveryAddress $guestDeliveryAddress,
     ): Response {
@@ -488,11 +749,67 @@ class CheckoutController extends FlexyController
             $emptyCart = true;
         }
 
+        if (!$emptyCart) {
+            // This page is the cart page too: sending the buyer back to it would loop, so the refusal is told here
+            // and the cart below spells out the line.
+            $this->holdTheStockOfTheCart($cart, $checkoutFacade, $stockRefusal, $routes, false);
+        }
+
         return $this->render('checkout-onepage', [
             'emptyCart' => $emptyCart,
             'pay_step' => $routes->lastStepToSettle($cart),
             'next_step_url' => $this->generateUrl('checkout_pay'),
         ]);
+    }
+
+    /**
+     * The buyer is in the checkout: the stock of the lines is held for them, when the shop reserves its stock (the core
+     * does nothing otherwise).
+     *
+     * Never for a page fetched ahead of a click, which is no visit. A line another cart holds is a refusal told by
+     * CheckoutStockRefusal, and the buyer goes back to the cart, where the quantities are changed.
+     *
+     * @throws RedirectException a line is held by another cart (back to the cart), unless $redirects is off
+     */
+    private function holdTheStockOfTheCart(Cart $cart, CheckoutFacade $checkoutFacade, CheckoutStockRefusal $stockRefusal, CheckoutStepRouteResolver $routes, bool $redirects = true): void
+    {
+        if (PrefetchRequest::is($this->getRequest())) {
+            return;
+        }
+
+        try {
+            $checkoutFacade->holdStock($cart);
+        } catch (StockReservationRateLimitedException $rateLimited) {
+            // Not a shortage: the cart holds more often than a buyer does, and nothing is missing from the stock. The step
+            // is shown as it is, with how long to wait: the placement holds the stock again, and says no if it still must.
+            $this->flashOnce($stockRefusal->sentenceOfRateLimit($rateLimited), $stockRefusal->stemOfRateLimit());
+        } catch (StockShortageException $shortage) {
+            $sentence = $stockRefusal->sentenceOf($shortage);
+            $this->addFlash('error', $sentence);
+
+            if ($redirects) {
+                throw new RedirectException($routes->pathFor(CheckoutStep::CODE_CART), Response::HTTP_FOUND, $sentence);
+            }
+        }
+    }
+
+    /**
+     * Flashes the sentence unless an error flash already says it. Told apart by the message ($stem, what precedes the delay),
+     * not by the whole sentence: the delay left differs by a second between two requests of the same buyer.
+     */
+    private function flashOnce(string $sentence, string $stem): void
+    {
+        $session = $this->getRequest()->getSession();
+
+        if ($session instanceof FlashBagAwareSessionInterface) {
+            foreach ($session->getFlashBag()->peek('error') as $flash) {
+                if (\is_string($flash) && str_starts_with($flash, $stem)) {
+                    return;
+                }
+            }
+        }
+
+        $this->addFlash('error', $sentence);
     }
 
     /**

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\Shipment;
 
+use FlexyBundle\Service\OrderLineType;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
@@ -84,7 +85,7 @@ class Base
      * The lines the parcel carries, each with the quantity it carries: what the
      * customer checks against the box.
      *
-     * @return list<array{title: string, ref: string, quantity: float}>
+     * @return list<array{title: string, ref: string, quantity: float, quantityDecimals: int, unitCode: string|null}>
      */
     public function getLines(): array
     {
@@ -96,10 +97,20 @@ class Base
             }
 
             $orderProduct = \is_array($item['orderProduct'] ?? null) ? $item['orderProduct'] : [];
+
+            // A parcel never carries the line of a bundle: its components are what ships. A line the
+            // payload does not type is a product, which ships.
+            if (!OrderLineType::isShippable($orderProduct)) {
+                continue;
+            }
+
             $lines[] = [
                 'title' => (string) ($orderProduct['title'] ?? ''),
                 'ref' => (string) ($orderProduct['productRef'] ?? ''),
                 'quantity' => (float) ($item['quantity'] ?? 0),
+                // Frozen on the order line; absent from the payload of an older core.
+                'quantityDecimals' => (int) ($orderProduct['quantityDecimals'] ?? 0),
+                'unitCode' => \is_string($orderProduct['unitCode'] ?? null) ? $orderProduct['unitCode'] : null,
             ];
         }
 

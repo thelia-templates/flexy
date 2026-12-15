@@ -1,0 +1,23 @@
+# Submissions of the return request form, accepted or refused. A refused one has already
+# taken row locks on the order lines, so the core's quota of accepted returns does not
+# slow a loop of ineligible posts down. A customer fixing a form needs a handful of
+# tries; an hour of sixty leaves room for several orders and none for a loop.
+framework:
+    rate_limiter:
+        flexy_order_return_attempt:
+            policy: sliding_window
+            limit: 60
+            interval: '1 hour'
+
+        flexy_product_search:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'
+
+        # The printable document of a quote is made again at each call. A buyer reading their
+        # revisions downloads a handful of them; twenty in ten minutes leaves room for that and
+        # none for a loop.
+        flexy_quote_pdf:
+            policy: sliding_window
+            limit: 20
+            interval: '10 minutes'

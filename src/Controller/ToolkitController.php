@@ -44,7 +44,7 @@ class ToolkitController extends AbstractController
      * `standalone` renders the template whole and shows no status; without it the page is
      * framed like a component, which is what the token pages need.
      */
-    private const array SECTIONS = [
+    public const array SECTIONS = [
         'Docs' => [
             'welcome' => ['name' => 'Welcome', 'standalone' => true],
             'getting-started' => ['name' => 'Getting started', 'standalone' => true],
@@ -58,7 +58,7 @@ class ToolkitController extends AbstractController
     /** What `/toolkit` opens on, named rather than inherited from the order of SECTIONS. */
     private const string HOME = 'welcome';
 
-    private const array LABELS = [
+    public const array LABELS = [
         '2xs' => 'Mobile S',
         'xs' => 'Mobile M',
         'sm' => 'Mobile L',

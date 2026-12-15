@@ -14,11 +14,13 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\QuickOrderTable;
 
+use FlexyBundle\DTO\QuantityRuleDTO;
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Exception\ReferenceQuantityTextRefusedException;
 use FlexyBundle\Service\PurchaseListChoices;
 use FlexyBundle\Service\QuickOrderService;
 use FlexyBundle\Service\ReferenceQuantityTextParser;
+use FlexyBundle\Service\SaleElementQuantityRules;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -35,6 +37,7 @@ use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Catalog\DTO\ReferenceQuantity;
 use Thelia\Domain\Catalog\DTO\ReferenceQuantityLines;
 use Thelia\Domain\Catalog\Exception\InvalidReferenceQuantityException;
+use Thelia\Domain\Catalog\Quantity\QuantityScale;
 use Thelia\Domain\CustomerList\Exception\InvalidPurchaseListException;
 use Thelia\Domain\CustomerList\Exception\PurchaseListAccessDeniedException;
 use Thelia\Domain\CustomerList\Exception\PurchaseListNotFoundException;
@@ -42,6 +45,7 @@ use Thelia\Domain\CustomerList\PurchaseListFacade;
 use Thelia\Domain\QuickOrder\DTO\QuickOrderTable;
 use Thelia\Domain\QuickOrder\Enum\LineStatus;
 use Thelia\Domain\QuickOrder\Exception\QuickOrderRateLimitedException;
+use Thelia\Domain\Quote\Cart\QuoteCartLockedException;
 use Thelia\Model\Customer;
 
 /**
@@ -70,18 +74,21 @@ class Base
 
     public const int EMPTY_ROWS = 1;
 
+    /** The status of a line the destination restrictions of the core keep from the address of the cart. */
+    private const string DESTINATION_REFUSED = 'destination_refused';
+
     /**
      * What the buyer typed. The sale element is the one a reference shared by several
      * of them was settled on; the core checks that it still carries the reference.
      *
-     * @var list<array{key: string, reference: string, quantity: int|string, productSaleElementsId: int|string|null}>
+     * @var list<array{key: string, reference: string, quantity: int|float|string, productSaleElementsId: int|string|null}>
      */
     #[LiveProp(writable: true)]
     public array $rows = [];
 
     /**
      * The control table of the last check, one entry per row, in the same order. A row
-     * left out of the check (its quantity is not a whole number the core takes) has none.
+     * left out of the check (its quantity is not a number above zero the core takes) has none.
      *
      * @var list<array<string, mixed>|null>
      */
@@ -120,6 +127,13 @@ class Base
 
     public bool $saved = false;
 
+    /**
+     * The quantity rule of each sale element the last check answered, read once per request.
+     *
+     * @var array<int, array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}>|null
+     */
+    private ?array $rules = null;
+
     public function __construct(
         private readonly QuickOrderService $quickOrderService,
         private readonly ReferenceQuantityTextParser $parser,
@@ -127,6 +141,7 @@ class Base
         private readonly PurchaseListFacade $purchaseListFacade,
         private readonly PurchaseListChoices $purchaseListChoices,
         private readonly UrlGeneratorInterface $urlGenerator,
+        private readonly SaleElementQuantityRules $saleElementQuantityRules,
     ) {
     }
 
@@ -260,10 +275,12 @@ class Base
     {
         $customer = $this->customer();
         $ready = [];
+        $readyIndexes = [];
 
         foreach ($this->rows as $index => $row) {
             if ($this->isReady($index)) {
-                $ready[] = new ReferenceQuantity((string) $row['reference'], (int) $row['quantity'], self::saleElementsIdOf($row));
+                $ready[] = new ReferenceQuantity((string) $row['reference'], (float) self::quantityOf($row), self::saleElementsIdOf($row));
+                $readyIndexes[] = $index;
             }
         }
 
@@ -288,6 +305,16 @@ class Base
             $this->cartRefusalReason = trim($exception->getMessage());
 
             return;
+        } catch (QuoteCartLockedException) {
+            // The cart in hand is the cart of an accepted quote: the core rolled the table back, the rows stay, and
+            // the buyer is offered their own cart to add them to.
+            $this->error = 'quote_cart';
+
+            return;
+        }
+
+        if ($this->keepRowsADestinationRefuses($table, $readyIndexes)) {
+            return;
         }
 
         $this->addedCount = \count(array_filter($table->lines, static fn ($line): bool => $line->added));
@@ -306,6 +333,41 @@ class Base
 
         $this->rows = [] === $rows ? self::emptyRows(self::EMPTY_ROWS) : $rows;
         $this->lines = [] === $rows ? [] : $lines;
+    }
+
+    /**
+     * A line the destination restrictions keep from the address of the cart: the core added none of the
+     * table, so every row stays, each with the line the core answered, for the buyer to remove the refused
+     * one and add the others again. The status is compared as a string: a core without the restrictions
+     * never answers it.
+     *
+     * @param list<int> $readyIndexes the rows sent, in the order they were sent
+     */
+    private function keepRowsADestinationRefuses(QuickOrderTable $table, array $readyIndexes): bool
+    {
+        $answered = $table->toArray()['lines'];
+
+        if ([] === array_filter($answered, static fn (array $line): bool => self::DESTINATION_REFUSED === $line['status'])) {
+            return false;
+        }
+
+        $byReference = [];
+
+        foreach ($answered as $line) {
+            $byReference[self::referenceKey((string) $line['reference'])] = $line;
+        }
+
+        foreach ($readyIndexes as $index) {
+            $line = $byReference[self::referenceKey((string) $this->rows[$index]['reference'])] ?? null;
+
+            if (null !== $line) {
+                $this->lines[$index] = $line;
+            }
+        }
+
+        $this->error = 'destination_refused';
+
+        return true;
     }
 
     /**
@@ -417,12 +479,79 @@ class Base
             return null;
         }
 
-        if (mb_strtolower(trim((string) $row['reference'])) !== mb_strtolower((string) $line['reference'])
-            || (int) $row['quantity'] !== (int) $line['quantity']) {
+        $quantity = self::quantityOf($row);
+
+        if (self::referenceKey((string) $row['reference']) !== self::referenceKey((string) $line['reference'])
+            || null === $quantity
+            || !QuantityScale::isTheSameQuantity($quantity, (float) $line['quantity'])) {
             return null;
         }
 
         return $line;
+    }
+
+    /**
+     * The quantity rule of the sale element the last check answered for this row, or null
+     * when the row was edited since, names no sale element, or the core has no rules.
+     *
+     * @return array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}|null
+     */
+    public function ruleOf(int $index): ?array
+    {
+        $saleElementsId = (int) ($this->lineOf($index)['productSaleElementsId'] ?? 0);
+
+        return $saleElementsId > 0 ? ($this->rules()[$saleElementsId] ?? null) : null;
+    }
+
+    /**
+     * The rule the quantity selector of this row follows, the one of the product page: whole steps
+     * for a sale element sold by the piece, decimals and a unit for one sold by measure. A row the
+     * check has not settled on a sale element yet takes any quantity of up to three decimals, the
+     * check then telling the rule of its sale element.
+     */
+    public function quantityRuleOf(int $index): QuantityRuleDTO
+    {
+        $rule = $this->ruleOf($index);
+
+        return null !== $rule
+            ? QuantityRuleDTO::fromArray($rule)
+            : new QuantityRuleDTO(minQuantity: 1.0, step: 1.0, decimals: QuantityScale::MAXIMUM_DECIMALS);
+    }
+
+    /**
+     * The quantity in the field of this row: what the buyer typed, as typed, or the quantity the
+     * check answered, with the decimals of its rule in the language of the page.
+     */
+    public function quantityFieldOf(int $index, ?string $locale = null): string
+    {
+        $quantity = $this->rows[$index]['quantity'] ?? '';
+
+        if (\is_string($quantity)) {
+            return $quantity;
+        }
+
+        if (null === $this->ruleOf($index)) {
+            return self::writtenPlain((float) $quantity);
+        }
+
+        return $this->quantityRuleOf($index)->fieldValue((float) $quantity, $locale);
+    }
+
+    /**
+     * @return array<int, array{minQuantity: float, quantityStep: float, quantityDecimals: int, unitQuantity: float|null, referenceUnitQuantity: float|null, unitCode: string|null}>
+     */
+    private function rules(): array
+    {
+        if (null !== $this->rules) {
+            return $this->rules;
+        }
+
+        $ids = array_values(array_unique(array_filter(array_map(
+            static fn (?array $line): int => (int) ($line['productSaleElementsId'] ?? 0),
+            $this->lines,
+        ))));
+
+        return $this->rules = $this->saleElementQuantityRules->ofSaleElements($ids);
     }
 
     public function isReady(int $index): bool
@@ -444,8 +573,9 @@ class Base
     }
 
     /**
-     * A typed row whose quantity is not a whole number from 1 to the core's maximum: it is left out of the
-     * check rather than let it refuse the whole table.
+     * A typed row whose quantity is not a number above zero, up to the core's maximum and with three decimals
+     * at most: it is left out of the check rather than let it refuse the whole table. Whether the sale element
+     * takes it (its minimum, step and decimals) is the check's answer.
      */
     public function hasInvalidQuantity(int $index): bool
     {
@@ -505,7 +635,7 @@ class Base
     }
 
     /**
-     * @return list<array{key: string, reference: string, quantity: int, productSaleElementsId: int|null}>
+     * @return list<array{key: string, reference: string, quantity: float, productSaleElementsId: int|null}>
      */
     private static function rowsOf(QuickOrderTable $table): array
     {
@@ -549,8 +679,8 @@ class Base
     }
 
     /**
-     * The typed rows a list can keep: a row whose quantity is not a whole number above
-     * zero is left out. The sale element a row names is kept only when the last check
+     * The typed rows a list can keep: a row whose quantity is not a number above zero is
+     * left out. The sale element a row names is kept only when the last check
      * offered it for that row: the row comes from the browser, and the list stores
      * whatever sale element it is given.
      *
@@ -574,13 +704,34 @@ class Base
     }
 
     /**
-     * @param array{quantity: int|string} $row
+     * The quantity a row holds, "1,25" as well as "1.25", or null when it is not a number
+     * above zero, up to the core's maximum, with three decimals at most: read as a pasted
+     * line is, spaces aside.
+     *
+     * @param array{quantity: int|float|string} $row
      */
-    private static function quantityOf(array $row): ?int
+    private static function quantityOf(array $row): ?float
     {
-        $quantity = trim((string) $row['quantity']);
+        $typed = \is_string($row['quantity']) ? $row['quantity'] : self::writtenPlain((float) $row['quantity']);
 
-        return 1 === preg_match('/^[1-9]\d{0,8}$/', $quantity) && (int) $quantity <= ReferenceQuantityLines::MAX_QUANTITY ? (int) $quantity : null;
+        return ReferenceQuantityTextParser::quantityOf(str_replace([' ', "\u{00A0}", "\u{202F}"], '', trim($typed)));
+    }
+
+    /**
+     * A reference as the core matches it: invisible characters and spaces normalised, case ignored.
+     */
+    private static function referenceKey(string $reference): string
+    {
+        return mb_strtolower(ReferenceQuantityLines::normalizeReference($reference));
+    }
+
+    /**
+     * A quantity with its decimals and no trailing zeros, "1.25", "3": the way a quantity the
+     * check answered is read back, before any sale element rule writes it.
+     */
+    private static function writtenPlain(float $quantity): string
+    {
+        return rtrim(rtrim(number_format($quantity, QuantityScale::MAXIMUM_DECIMALS, '.', ''), '0'), '.');
     }
 
     /**

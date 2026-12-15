@@ -28,6 +28,7 @@ Choose this relay point: Choisir ce point relais
 Estimated delivery on: Livraison estimée le
 Close: Fermer
 Currency: Devise
+Language: Langue
 Open: Ouvrir
 currently: actuellement
 Opening hours: Horaires d'ouverture
@@ -61,6 +62,7 @@ Offered: Offert
 This product is offered by a promotion, the discount is deducted in the order summary.: Ce produit est offert par une promotion, la remise est déduite dans le récapitulatif de commande.
 This product was added to your cart by a promotion.: Ce produit a été ajouté à votre panier par une promotion.
 promotion_unavailable_out_of_stock: 'La promotion « %promotion% » n''a pas pu être appliquée : le produit offert est en rupture de stock.'
+promotion_excluded_by_winner: 'Le code %code% (%promotion%) ne se cumule pas avec la promotion « %winner% », qui a été appliquée.'
 View product: Voir le produit
 View my cart: Voir mon panier
 Continue shopping: Continuer vos achats
@@ -70,6 +72,7 @@ See similar products: Voir les produits similaires
 Wishlist: Liste de souhaits
 Account: Compte
 My account: Mon compte
+My account menu: Menu de mon compte
 Cart: Panier
 Menu: Menu
 Subtotal: Sous-total
@@ -79,10 +82,15 @@ Promo Code: Code promo
 No Promo Code: Pas de code promo
 Gift Card: Carte cadeau
 No Gift Card: Pas de carte cadeau
-Total (including VAT): Total (TVA incluse)
 Total: Total
 Taxes of: Taxes de
 included: incluses
+# Mention written beside a price (Atoms/TaxMention): with or without the taxes
+incl. tax: TTC
+excl. tax: HT
+Total excl. tax: Total HT
+VAT: TVA
+Total incl. tax to pay: Total TTC à payer
 Before placing your order: Avant de passer commande
 Read: Lire
 Read %consent%: 'Lire : %consent%'
@@ -216,6 +224,7 @@ Your address has been updated: Votre adresse a été mise à jour
 Your default address has been updated: Votre adresse par défaut a été mise à jour
 Create account: Créer mon compte
 With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...: Grâce à votre compte, vous pourrez suivre vos commandes, gérer votre profil, recevoir la newsletter, gérer vos listes d’envie...
+With your account, you can track your orders, manage your profile, manage your wish lists...: Grâce à votre compte, vous pourrez suivre vos commandes, gérer votre profil, gérer vos listes d’envie...
 You already have an account ?: Vous avez déjà un compte ?
 Next step: Étape suivante
 Your Message must contain: Votre mot de passe doit contenir
@@ -235,7 +244,7 @@ Didn't you receive the reset link?: Vous n'avez pas reçu le lien de réinitiali
 Remember to check your spam, then try to resend the e-mail.: Pensez à vérifier vos spams, puis essayez de renvoyer le mail.
 resend e-mail: renvoyer le mail.
 A link has just been sent to your email address.: Un lien vient d'être renvoyé sur votre adresse e-mail.
-Wrong email or password. Please try again: Email ou mot de passe incorrect. Veuillez réessayer
+Wrong email or password. Please try again.: Email ou mot de passe incorrect. Veuillez réessayer.
 A new activation code has been sent to your email address. Please check your mailbox.: Un nouveau code d'activation a été envoyé à votre adresse e-mail. Veuillez vérifier votre boîte de réception.
 Activation code must contain only digits: Le code d'activation ne doit contenir que des chiffres
 Reset your password: Réinitialiser votre mot de passe
@@ -260,6 +269,7 @@ Previous Step: Étape précédente
 Checkout: Tunnel d'achat
 Choose a carrier: Choisir un transporteur
 delivery_estimation: Livraison prévue entre le %min% et le %max%
+delivery_estimation_day: Livraison prévue le %date%
 No available carrier for your current address.: Aucun de nos transporteurs ne pourra effectuer la livraison à cette adresse. Veuilliez en selectionner une autre.
 Choose a payment method: Choisissez un mode de paiement
 Your cart is curently empty: Votre panier est vide.
@@ -311,7 +321,6 @@ Get our last news and promo: Suivez nos dernières actualités & promotions
 Register to our newsletter: Incrivez vous à notre newsletter
 
 Quote N°: Devis N°
-Subtotal without taxes: Sous-total HT
 Your login: Vos identifiants
 Your informations: Vos informations
 Schedules: Horaires
@@ -383,6 +392,8 @@ only_one_left_in_stock: "%title% : il n'en reste qu'un en stock."
 Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.: Certains produits de votre panier ne sont plus disponibles dans la quantité demandée. Merci d'ajuster les quantités avant de commander.
 Breadcrumb: Fil d'Ariane
 Pagination: Pagination
+Previous page: Page précédente
+Next page: Page suivante
 On this page: Sur cette page
 See more: Voir plus
 Show/hide password: Afficher ou masquer le mot de passe
@@ -410,6 +421,7 @@ I order without an account: Je commande sans compte
 You will receive your order confirmation and a link to follow your order by email.: Vous recevrez par e-mail la confirmation de votre commande et un lien pour la suivre.
 This email address already has an account. Please sign in to place your order.: Cette adresse e-mail a déjà un compte. Connectez-vous pour passer votre commande.
 This email address already has an account. Please sign in instead.: Cette adresse e-mail a déjà un compte. Connectez-vous à celui-ci.
+This order is now in your customer account. Please sign in to see it.: Cette commande est maintenant dans votre compte client. Connectez-vous pour la consulter.
 Too many attempts. Please try again later.: Trop de tentatives. Réessayez plus tard.
 The billing address is the same as the delivery address: 'L''adresse de facturation est identique à l''adresse de livraison'
 Your details: Vos coordonnées
@@ -442,6 +454,8 @@ Products in this operation: Les produits de cette opération
 Sale: Vente
 Returns: Retours
 Return %ref%: Retour %ref%
+My returns: Mes retours
+You have no returns yet: Vous n'avez pas encore de retour
 Request a return: Demander un retour
 Return request: Demande de retour
 Products to return: Produits à retourner
@@ -449,6 +463,7 @@ Quantity to return (up to %quantity%): Quantité à retourner (jusqu'à %quantit
 Reason for the return: Motif du retour
 Select a reason: Choisissez un motif
 What do you expect?: Que souhaitez-vous ?
+What you wish to receive in exchange: Ce que vous souhaitez recevoir en échange
 A refund: Un remboursement
 A store credit: Un avoir
 An exchange: Un échange
@@ -464,12 +479,18 @@ Download the return document: Télécharger le document de retour
 Select at least one product to return.: Sélectionnez au moins un produit à retourner.
 The expected resolution is not one the shop offers.: La résolution demandée n'est pas proposée par la boutique.
 The comment is too long.: Le commentaire est trop long.
+The wished exchange is too long.: L'échange souhaité est trop long.
 Too many return requests, please try again later.: Trop de demandes de retour, merci de réessayer plus tard.
 The return could not be opened.: La demande de retour n'a pas pu être ouverte.
 The product returns feature is disabled.: Les retours produits ne sont pas proposés par cette boutique.
 This order cannot be used for a return.: Cette commande ne peut pas faire l'objet d'un retour.
+This order has been cancelled and can no longer be returned.: Cette commande a été annulée et ne peut plus faire l'objet d'un retour.
+This order has already been refunded and can no longer be returned.: Cette commande a déjà été remboursée et ne peut plus faire l'objet d'un retour.
+This order has not been paid yet and cannot be returned.: Cette commande n'a pas encore été payée et ne peut pas faire l'objet d'un retour.
+Another request is being processed on this order, please try again.: Une autre demande est en cours sur cette commande, merci de réessayer.
 The return window for this order has closed.: Le délai de retour de cette commande est écoulé.
 A virtual product cannot be returned.: Un produit dématérialisé ne peut pas être retourné.
+This item is part of a bundle and cannot be returned on its own.: Cet article fait partie d'un pack et ne peut pas être retourné seul.
 The returned quantity must be positive.: La quantité à retourner doit être supérieure à zéro.
 The returned quantity exceeds the returnable quantity of this line.: La quantité demandée dépasse la quantité encore retournable pour ce produit.
 The order does not exist.: Cette commande n'existe pas.
@@ -484,6 +505,7 @@ One of the products in your cart requires an account. Please sign in or create o
 Your cart is empty.: Votre panier est vide.
 Choose a delivery address to continue.: Choisissez une adresse de livraison pour continuer.
 Choose a delivery method to continue.: Choisissez un mode de livraison pour continuer.
+Remove the products that no carrier can ship to continue.: Retirez les produits qu’aucun transporteur ne peut livrer pour continuer.
 Choose a payment method to continue.: Choisissez un mode de paiement pour continuer.
 Choose a billing address to continue.: Choisissez une adresse de facturation pour continuer.
 Complete your billing address with your company identifiers to continue.: Complétez votre adresse de facturation avec les identifiants de votre société pour continuer.
@@ -500,6 +522,7 @@ Choose the password you will use from now on.: Choisissez le mot de passe que vo
 Confirm your new password: Confirmez votre nouveau mot de passe
 Your new password: Votre nouveau mot de passe
 Your new password again: Répétez votre nouveau mot de passe
+Reset password: Réinitialiser le mot de passe
 
 # Tag close button (components/Molecules/Tag/Base.html.twig)
 Remove: Retirer
@@ -526,13 +549,14 @@ Ready: Prête
 'The table could not be checked: a reference is too long, or the table holds more than 500 lines.': "Le tableau n'a pas pu être vérifié : une référence est trop longue, ou le tableau dépasse 500 lignes."
 'The text is too long: a table takes at most 500 lines.': 'Le texte est trop long : un tableau prend au plus 500 lignes.'
 'expected a reference and a quantity': 'une référence et une quantité sont attendues'
-'the quantity is not a whole number from 1 to %max%': "la quantité n'est pas un nombre entier de 1 à %max%"
+'the quantity is not a number above zero, up to %max%, with three decimals at most': 'la quantité n''est pas un nombre supérieur à zéro, d''au plus %max% et trois décimales'
+'with commas between the columns, write the decimals with a point: 1.25': 'avec des virgules entre les colonnes, écrivez les décimales avec un point : 1.25'
 '%count% line(s) added to your cart.': '%count% ligne(s) ajoutée(s) à votre panier.'
 'See my cart': 'Voir mon panier'
 'Paste from a spreadsheet or import a CSV file': 'Coller depuis un tableur ou importer un fichier CSV'
 'The file is too large: a table takes at most 500 lines.': 'Le fichier est trop volumineux : un tableau prend au plus 500 lignes.'
 'Only a CSV file can be imported.': 'Seul un fichier CSV peut être importé.'
-'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma.': 'Une ligne par produit : la référence, puis la quantité, séparées par une tabulation, un point-virgule ou une virgule.'
+'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma. A quantity sold by measure takes its decimals: 1,25 or 1.25, with a point when the columns are separated by commas.': 'Une ligne par produit : la référence, puis la quantité, séparées par une tabulation, un point-virgule ou une virgule. Une quantité vendue à la mesure prend ses décimales : 1,25 ou 1.25, avec un point quand les colonnes sont séparées par des virgules.'
 'Lines to import': 'Lignes à importer'
 'Import these lines': 'Importer ces lignes'
 'Or choose a CSV file': 'Ou choisissez un fichier CSV'
@@ -547,7 +571,7 @@ Status: État
 Actions: Actions
 'Reference, line %line%': 'Référence, ligne %line%'
 'Quantity, line %line%': 'Quantité, ligne %line%'
-'Enter a whole number from 1 to %max%.': 'Saisissez un nombre entier de 1 à %max%.'
+'Enter a quantity above zero, up to %max%, with three decimals at most.': 'Saisissez une quantité supérieure à zéro, d''au plus %max% et trois décimales.'
 'Variant, line %line%': 'Déclinaison, ligne %line%'
 '%quantity% in stock': '%quantity% en stock'
 'To check': 'À vérifier'
@@ -589,7 +613,7 @@ Rename: Renommer
 'Save': 'Enregistrer'
 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.': "La liste n'a pas pu être enregistrée : son nom est vide ou dépasse 255 caractères, ou le compte a déjà 100 listes."
 'The list could not be saved: a list holds at most 500 lines.': "La liste n'a pas pu être enregistrée : une liste compte au plus 500 lignes."
-'There is no line to save: type a reference and a whole quantity above zero.': 'Aucune ligne à enregistrer : saisissez une référence et une quantité entière supérieure à zéro.'
+'There is no line to save: type a reference and a quantity above zero.': 'Aucune ligne à enregistrer : saisissez une référence et une quantité supérieure à zéro.'
 'The lines have been added to the list.': 'Les lignes ont été ajoutées à la liste.'
 'Cart of %date%': 'Panier du %date%'
 'Order %ref%': 'Commande %ref%'
@@ -623,3 +647,356 @@ These items will leave in a later shipment.: Ces articles partiront dans un proc
 See my order: Voir ma commande
 It is waiting for its payment.: Elle est en attente de paiement.
 On eligible orders: Sur les commandes éligibles
+'Cannot be delivered to: %destinations%.': "Ne peut pas être livré vers : %destinations%."
+'Can only be delivered to: %destinations%.': "Livrable uniquement vers : %destinations%."
+'This product cannot be delivered to your address.': "Ce produit ne peut pas être livré à votre adresse."
+'%products% cannot be shipped to this address. Remove it from your cart or choose another address.': "%products% ne peut pas être expédié à cette adresse. Retirez-le de votre panier ou choisissez une autre adresse."
+'%products% cannot be shipped to this address. Remove them from your cart or choose another address.': "%products% ne peuvent pas être expédiés à cette adresse. Retirez-les de votre panier ou choisissez une autre adresse."
+'Not available for your address': "Non disponible pour votre adresse"
+'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.': "Rien n'a été ajouté à votre panier : un produit ne peut pas être livré à votre adresse. Retirez sa ligne pour ajouter les autres."
+'This saved payment method can no longer be used: choose another or pay with a new one.': 'Ce moyen de paiement enregistré ne peut plus être utilisé : choisissez-en un autre ou payez avec un nouveau moyen.'
+Pay part of your order with: Régler une partie de votre commande avec
+'Nothing is left to pay: your order is paid in full with the means above.': 'Il ne reste rien à payer : votre commande est réglée en totalité avec les moyens ci-dessus.'
+Left to pay: Reste à payer
+'The payment method you chose cannot be combined with another payment means: choose another one.': 'Le mode de paiement choisi ne peut pas être combiné avec un autre moyen de paiement : choisissez-en un autre.'
+Choose how to pay the rest of your order.: Choisissez comment régler le reste de votre commande.
+Expires %date%: Expire le %date%
+Default: Par défaut
+Too many payments with a saved payment method in a short time. Please try again later, or pay with a new payment method.: Trop de paiements avec un moyen de paiement enregistré en peu de temps. Réessayez plus tard, ou payez avec un nouveau moyen de paiement.
+'This means cannot be combined with another payment method: remove the part or cover the whole total.': 'Ce moyen ne peut pas être combiné avec un autre moyen de paiement : retirez la part ou couvrez tout le total.'
+
+# Payment methods saved by the customer (account)
+'My payment methods': 'Mes moyens de paiement'
+'Your payment method has been deleted': 'Votre moyen de paiement a été supprimé'
+'Your default payment method has been updated': 'Votre moyen de paiement par défaut a été mis à jour'
+'Your payment provider refused to delete this payment method, it has been kept. Please try again later.': 'Votre prestataire de paiement a refusé de supprimer ce moyen de paiement, il a été conservé. Veuillez réessayer plus tard.'
+'You have no saved payment method yet': 'Vous n''avez pas encore de moyen de paiement enregistré'
+'A payment method you choose to keep while paying an order will be listed here.': 'Un moyen de paiement que vous choisissez de conserver en payant une commande sera listé ici.'
+'Are you sure you want to delete this payment method ?': 'Êtes-vous sûr de vouloir supprimer ce moyen de paiement ?'
+'Are you sure you want to choose this payment method by default ?': 'Êtes-vous sûr de vouloir choisir ce moyen de paiement par défaut ?'
+'Expired (valid until %date%)': "Expiré (valable jusqu'en %date%)"
+'You seem to be in %country%.': 'Pays détecté : %country%.'
+'See prices for %country%': 'Voir les prix (%country%)'
+'Preview: this page is not online as shown.': "Prévisualisation : cette page n'est pas en ligne telle quelle."
+Skip to content: Aller au contenu
+# Product bundles
+'Included in the bundle': 'Inclus dans le pack'
+'You save %amount%': 'Vous économisez %amount%'
+'Optional': 'Optionnel'
+'Bundle composition': 'Composition du pack'
+'Include %title% in the bundle': 'Ajouter %title% au pack'
+'Quantity of %title%': 'Quantité de %title%'
+'This bundle is currently unavailable': 'Ce pack n''est pas disponible actuellement'
+'This composition cannot be sold as chosen, the default one is shown.': 'Cette composition ne peut pas être vendue telle que choisie, la composition par défaut est affichée.'
+'The pack %ref can no longer be ordered as it is in your cart. Please remove it and add it again.': 'Le pack %ref ne peut plus être commandé tel qu''il est dans votre panier. Veuillez le retirer et l''ajouter à nouveau.'
+'Another order took the same products at the same moment. Please try again.': 'Une autre commande a pris les mêmes produits au même moment. Veuillez réessayer.'
+# Checkout: the core refused the payment because a price moved since the cart was read
+The prices of your cart have changed. Check your cart before paying.: Les prix de votre panier ont changé. Vérifiez votre panier avant de payer.
+Pre-order: Précommande
+'Restock expected on %date%': 'Réassort prévu le %date%'
+
+# Hold of the stock refused at the checkout (Service/CheckoutStockRefusal)
+"Another buyer took the same products at the same moment. Please try again.": "Un autre acheteur a pris les mêmes produits au même moment. Veuillez réessayer."
+"%reference% is held in another cart for the moment. Please adjust your cart or try again later.": "%reference% est retenu dans un autre panier pour le moment. Veuillez ajuster votre panier ou réessayer plus tard."
+"Some products in your cart are held in another cart for the moment. Please adjust your cart or try again later.": "Certains produits de votre panier sont retenus dans un autre panier pour le moment. Veuillez ajuster votre panier ou réessayer plus tard."
+"Too many attempts to hold your products. Please try again in %delay%.": "Trop de tentatives pour réserver vos produits. Veuillez réessayer dans %delay%."
+"%count% second|%count% seconds": "%count% seconde|%count% secondes"
+"%count% minute|%count% minutes": "%count% minute|%count% minutes"
+'The quantity of %product% in your cart was adjusted.': 'La quantité de %product% dans votre panier a été ajustée.'
+reference_unit_price: '%price% / %unit%'
+only_quantity_left_in_stock: '%title% : il n''en reste que %count% en stock.'
+Not enough stock for the smallest quantity this product is sold in: Le stock ne suffit pas pour la plus petite quantité vendue de ce produit
+
+# Price lists and price display modes: what a buyer is told instead of, or beside, a price
+'From %quantity%:': 'À partir de %quantity% :'
+'Log in to see the prices': 'Connectez-vous pour voir les prix'
+'Price on request': 'Prix sur demande'
+'Price by quantity': 'Prix par quantité'
+'Request a price': 'Demander un tarif'
+'Not available for purchase': 'Non disponible à l''achat'
+'Price request for %reference%': 'Demande de tarif pour %reference%'
+"Every week|Every %count% weeks": "Toutes les semaines|Toutes les %count% semaines"
+"Every month|Every %count% months": "Tous les mois|Tous les %count% mois"
+"Every quarter|Every %count% quarters": "Tous les trimestres|Tous les %count% trimestres"
+"Every year|Every %count% years": "Tous les ans|Tous les %count% ans"
+"Commitment of %count% installment|Commitment of %count% installments": "Engagement de %count% échéance|Engagement de %count% échéances"
+"Ends after %count% installment|Ends after %count% installments": "Se termine après %count% échéance|Se termine après %count% échéances"
+"%count% day free trial|%count% days free trial": "Essai gratuit de %count% jour|Essai gratuit de %count% jours"
+"Free trial": "Essai gratuit"
+"Active": "Actif"
+"Suspended": "Suspendu"
+"Paused": "En pause"
+"Cancelled": "Résilié"
+"Ended": "Terminé"
+"How do you want to buy it?": "Comment souhaitez-vous l'acheter ?"
+"One-time purchase": "Achat unique"
+"Subscription": "Abonnement"
+"Can be paused": "Peut être mis en pause"
+"Sign in to subscribe": "Connectez-vous pour vous abonner"
+"First installment on %date%": "Première échéance le %date%"
+"Then": "Puis"
+"Your next installments": "Vos prochaines échéances"
+"for each of the %count% units": "pour chacune des %count% unités"
+"The following installments are charged to the payment method you choose, without further action from you.": "Les échéances suivantes sont prélevées sur le moyen de paiement que vous choisissez, sans autre action de votre part."
+"My subscriptions": "Mes abonnements"
+"Amount": "Montant"
+"Next billing date": "Prochaine échéance"
+"See subscription details": "Voir le détail de l'abonnement"
+"You have no subscription yet": "Vous n'avez pas encore d'abonnement"
+"A product you subscribe to will be listed here.": "Un produit auquel vous vous abonnez sera listé ici."
+"Your subscription is cancelled. It stays active until the date shown below.": "Votre abonnement est résilié. Il reste actif jusqu'à la date indiquée ci-dessous."
+"Your subscription is paused.": "Votre abonnement est en pause."
+"Your subscription is active again.": "Votre abonnement est de nouveau actif."
+"The payment method of your subscription has been changed.": "Le moyen de paiement de votre abonnement a été changé."
+"This change is not possible for your subscription in its current state.": "Ce changement n'est pas possible pour votre abonnement dans son état actuel."
+"This payment method cannot be used for this subscription.": "Ce moyen de paiement ne peut pas être utilisé pour cet abonnement."
+"Amount of an installment": "Montant d'une échéance"
+"Installments paid": "Échéances payées"
+"Current period ends on": "La période en cours se termine le"
+"Commitment": "Engagement"
+"Duration": "Durée"
+"Ends on": "Prend fin le"
+"Payment method": "Moyen de paiement"
+"The last installment could not be charged. Choose another payment method below to try again.": "La dernière échéance n'a pas pu être prélevée. Choisissez un autre moyen de paiement ci-dessous pour réessayer."
+"Pause": "Mettre en pause"
+"Resume": "Reprendre"
+"Cancel the subscription": "Résilier l'abonnement"
+"Change the payment method": "Changer de moyen de paiement"
+"Use this payment method": "Utiliser ce moyen de paiement"
+"You have no other saved payment method for this subscription.": "Vous n'avez pas d'autre moyen de paiement enregistré pour cet abonnement."
+"Installments": "Échéances"
+"Installment": "Échéance"
+"Paid": "Payée"
+"Failed": "Échouée"
+"Pending": "En attente"
+"No installment yet.": "Aucune échéance pour le moment."
+"Are you sure you want to cancel this subscription?": "Voulez-vous vraiment résilier cet abonnement ?"
+"Your subscription stays active until %date%. You will not be charged after that date.": "Votre abonnement reste actif jusqu'au %date%. Vous ne serez plus prélevé après cette date."
+"This date takes your commitment into account: the installments it covers are still charged.": "Cette date tient compte de votre engagement : les échéances qu'il couvre restent prélevées."
+"Keep my subscription": "Conserver mon abonnement"
+"Yes, cancel": "Oui, résilier"
+"Buyers": "Acheteurs"
+"My company": "Ma société"
+"Invite a buyer": "Inviter un acheteur"
+"The person receives a link, valid for seven days, to create the password of their account or to sign in.": "La personne reçoit un lien, valable sept jours, pour créer le mot de passe de son compte ou se connecter."
+"E-mail address": "Adresse e-mail"
+"Role": "Rôle"
+"Send the invitation": "Envoyer l'invitation"
+"The invited buyer starts with your own limits, and cannot be given higher ones.": "L'acheteur invité démarre avec vos plafonds et ne peut pas en recevoir de plus élevés."
+"Are you sure you want to remove this buyer from the company ?": "Voulez-vous vraiment retirer cet acheteur de la société ?"
+"Invitation": "Invitation"
+"Join %company%": "Rejoindre %company%"
+"This invitation is invalid or has expired": "Cette invitation n'est pas valide ou a expiré"
+"Ask the administrator of your company to send you a new invitation.": "Demandez à l'administrateur de votre société de vous envoyer une nouvelle invitation."
+"Back to the home page": "Retour à l'accueil"
+"You have been invited to join this company with the address %email%.": "Vous avez été invité à rejoindre cette société avec l'adresse %email%."
+"Accept the invitation": "Accepter l'invitation"
+"This invitation was sent to another e-mail address than the one of the account you are signed in with. Sign out, then open the link again.": "Cette invitation a été envoyée à une autre adresse e-mail que celle du compte auquel vous êtes connecté. Déconnectez-vous, puis ouvrez de nouveau le lien."
+"An account already exists for this address: sign in to accept the invitation.": "Un compte existe déjà pour cette adresse : connectez-vous pour accepter l'invitation."
+"Create my account and join": "Créer mon compte et rejoindre la société"
+"Company name": "Raison sociale"
+"E-mail address that receives a copy of the order e-mails": "Adresse e-mail qui reçoit une copie des e-mails de commande"
+"you": "vous"
+"Limit per order": "Plafond par commande"
+"Limit per period": "Plafond par période"
+"Period": "Période"
+"No period": "Aucune période"
+"Week": "Semaine"
+"Month": "Mois"
+"Year": "Année"
+"Remove from the company": "Retirer de la société"
+"This buyer holds rights beyond yours: only a buyer with the same rights can change them.": "Cet acheteur a des droits supérieurs aux vôtres : seul un acheteur disposant des mêmes droits peut les modifier."
+"Your company has no buyer yet": "Votre société n'a pas encore d'acheteur"
+"The details of your company have been updated": "Les informations de votre société ont été mises à jour"
+"The buyer has been updated": "L'acheteur a été mis à jour"
+"The buyer has left your company": "L'acheteur a quitté votre société"
+"The invitation has been sent": "L'invitation a été envoyée"
+"You have joined the company": "Vous avez rejoint la société"
+"Please check what you typed: the change was not saved": "Vérifiez votre saisie : la modification n'a pas été enregistrée"
+"The registration number or the VAT number is not valid: the change was not saved": "Le numéro d'enregistrement ou le numéro de TVA n'est pas valide : la modification n'a pas été enregistrée"
+"Please type a valid e-mail address and choose a role": "Saisissez une adresse e-mail valide et choisissez un rôle"
+"The registration number and the VAT number can no longer be changed here: orders of your company were placed without VAT on them. Please contact the shop.": "Le numéro SIRET et le numéro de TVA ne peuvent plus être modifiés ici : des commandes de votre société ont été passées sans TVA sur leur base. Merci de contacter la boutique."
+"A company keeps at least one administrator: give the role to another buyer first": "Une société garde au moins un administrateur : donnez d'abord ce rôle à un autre acheteur"
+"You cannot give a role or limits beyond your own, nor change a buyer who holds more rights than you": "Vous ne pouvez pas donner un rôle ou des plafonds supérieurs aux vôtres, ni modifier un acheteur qui a plus de droits que vous"
+"Too many invitations have been sent, please try again later": "Trop d'invitations ont été envoyées, veuillez réessayer plus tard"
+"This person already belongs to a company": "Cette personne appartient déjà à une société"
+"The invitation could not be sent, please try again later": "L'invitation n'a pas pu être envoyée, veuillez réessayer plus tard"
+"This buyer does not exist any more": "Cet acheteur n'existe plus"
+"Company details": "Informations de la société"
+"Orders of the company": "Commandes de la société"
+"Your company account is suspended: orders cannot be placed until it is reactivated.": "Le compte de votre société est suspendu : aucune commande ne peut être passée tant qu'il n'est pas réactivé."
+"My personal addresses": "Mes adresses personnelles"
+"Addresses of my company": "Adresses de ma société"
+"Placed by": "Passée par"
+"Shared with the company": "Partagée avec la société"
+"Share this address with my company": "Partager cette adresse avec ma société"
+"My quotes": "Mes devis"
+"Quote %ref%": "Devis %ref%"
+"Valid until %date%": "Valable jusqu'au %date%"
+"You have no quotes yet": "Vous n'avez pas encore de devis"
+"Ask for a quote from your cart: the shop answers line by line.": "Demandez un devis depuis votre panier : la boutique répond ligne par ligne."
+"Go to my cart": "Aller à mon panier"
+"Waiting for the shop": "En attente de la boutique"
+"Quote received": "Devis reçu"
+"Counter-proposal sent": "Contre-proposition envoyée"
+"Accepted": "Accepté"
+"Declined": "Refusé"
+"Ordered": "Commandé"
+"Lines of the quote. The prices are for one unit, without taxes.": "Lignes du devis. Les prix s'entendent à l'unité, hors taxes."
+"Catalogue price": "Prix catalogue"
+"Negotiated price": "Prix négocié"
+"Your counter-proposal": "Votre contre-proposition"
+"Price": "Prix"
+"Discount, taxes included": "Remise, taxes comprises"
+"Discount granted on the lines": "Remise consentie sur les lignes"
+"Shipping, without taxes": "Livraison, hors taxes"
+"Total without taxes": "Total hors taxes"
+"Total with taxes": "Total TTC"
+"Request a quote": "Demander un devis"
+"Your request has been sent. The shop will answer with a quote, and you will be told by e-mail.": "Votre demande a été envoyée. La boutique vous répondra par un devis, et vous serez prévenu par e-mail."
+"The promo code of your cart is not part of the quote: the shop sets the prices line by line.": "Le code promo de votre panier ne fait pas partie du devis : la boutique fixe les prix ligne par ligne."
+"This quote has expired: it can no longer be accepted.": "Ce devis a expiré : il ne peut plus être accepté."
+"Extension of the quote %ref%": "Prolongation du devis %ref%"
+"Ask the shop for an extension": "Demander une prolongation à la boutique"
+"Valid until": "Valable jusqu'au"
+"Needed by": "Besoin pour le"
+"Revision": "Révision"
+"Your comment": "Votre commentaire"
+"Message from the shop": "Message de la boutique"
+"Back to my quotes": "Retour à mes devis"
+"Download the quote": "Télécharger le devis"
+"History of the revisions": "Historique des révisions"
+"Show the history of the revisions": "Afficher l'historique des révisions"
+"Revision %number%": "Révision %number%"
+"Answer of the shop": "Réponse de la boutique"
+"Your request": "Votre demande"
+"Download this revision": "Télécharger cette révision"
+"My cart": "Mon panier"
+"The shop receives your cart as it is now and answers with a quote, line by line. Your cart stays as it is.": "La boutique reçoit votre panier tel qu'il est maintenant et répond par un devis, ligne par ligne. Votre panier reste inchangé."
+"Comment for the shop": "Commentaire pour la boutique"
+"Day you need the goods": "Date à laquelle vous avez besoin des produits"
+"Send my request": "Envoyer ma demande"
+"Back to my cart": "Retour à mon panier"
+"Please type a valid date for the day you need the goods.": "Saisissez une date valide pour le jour où vous avez besoin des produits."
+"This shop does not take requests for quotes.": "Cette boutique ne prend pas de demandes de devis."
+"A quote cannot be asked for an empty cart.": "Un devis ne peut pas être demandé pour un panier vide."
+"Your role in your company does not allow you to ask for quotes.": "Votre rôle dans votre société ne vous permet pas de demander des devis."
+"This cart does not belong to you.": "Ce panier ne vous appartient pas."
+"Some lines of the cart cannot be quoted: their product is no longer sold or cannot be priced for a quote.": "Certaines lignes du panier ne peuvent pas faire l'objet d'un devis : leur produit n'est plus vendu ou ne peut pas être chiffré dans un devis."
+"You may not use this address on a quote.": "Vous ne pouvez pas utiliser cette adresse sur un devis."
+"The day the goods are needed by cannot be in the past.": "La date à laquelle les produits sont nécessaires ne peut pas être dans le passé."
+"A promo code cannot be used on a quote.": "Un code promo ne peut pas être utilisé sur un devis."
+"The lines of a quote cannot be changed: ask the shop for another quote.": "Les lignes d'un devis ne peuvent pas être modifiées : demandez un autre devis à la boutique."
+"Your counter-proposal has been sent. The shop will answer with a new quote.": "Votre contre-proposition a été envoyée. La boutique vous répondra par un nouveau devis."
+"You have declined this quote.": "Vous avez refusé ce devis."
+"Accepting the quote takes you to the payment of your order, at the prices of the quote.": "Accepter le devis vous mène au paiement de votre commande, aux prix du devis."
+"Accept the quote and pay": "Accepter le devis et payer"
+"Make a counter-proposal": "Faire une contre-proposition"
+"Decline the quote": "Refuser le devis"
+"Declining closes the quote: it cannot be accepted afterwards, and you would have to ask for another one.": "Refuser clôt le devis : il ne pourra plus être accepté et vous devrez en demander un autre."
+"Yes, decline this quote": "Oui, refuser ce devis"
+"Type the quantity or the unit price, without taxes, you would rather have. A line left empty is not discussed.": "Saisissez la quantité ou le prix unitaire hors taxes que vous souhaiteriez. Une ligne laissée vide n'est pas discutée."
+"Your counter-proposal, line by line": "Votre contre-proposition, ligne par ligne"
+"Quantity offered": "Quantité proposée"
+"Price offered": "Prix proposé"
+"Quantity you would like": "Quantité souhaitée"
+"Unit price you would like, without taxes": "Prix unitaire souhaité, hors taxes"
+"Type a quantity above zero, in digits.": "Saisissez une quantité supérieure à zéro, en chiffres."
+"Type a price above zero, in digits.": "Saisissez un prix supérieur à zéro, en chiffres."
+"Send my counter-proposal": "Envoyer ma contre-proposition"
+"Some of what you typed is not a figure. Correct the fields marked below.": "Une partie de ce que vous avez saisi n'est pas un nombre. Corrigez les champs signalés ci-dessous."
+"A counter-proposal must ask for a quantity or a price on at least one line.": "Une contre-proposition doit demander une quantité ou un prix sur au moins une ligne."
+"Too many counter-proposals. Please retry later.": "Trop de contre-propositions. Réessayez plus tard."
+"Your role in your company does not allow you to answer quotes.": "Votre rôle dans votre société ne vous permet pas de répondre aux devis."
+"The quote has a more recent revision than the one you answered.": "Le devis a une révision plus récente que celle à laquelle vous avez répondu."
+"The quote is not in a state that allows this.": "Le devis n'est pas dans un état qui permet cette action."
+"A counter-proposal can only discuss the lines of the revision it answers.": "Une contre-proposition ne peut porter que sur les lignes de la révision à laquelle elle répond."
+"A line can be discussed once in a counter-proposal.": "Une ligne ne peut être discutée qu'une fois dans une contre-proposition."
+"The quantity asked for must be a positive number.": "La quantité demandée doit être un nombre positif."
+"The price asked for must be a positive amount.": "Le prix demandé doit être un montant positif."
+"Some lines of this quote are no longer sold, so it cannot be accepted.": "Certaines lignes de ce devis ne sont plus vendues : il ne peut pas être accepté."
+"The currency of this quote is no longer available, so it cannot be accepted.": "La devise de ce devis n'est plus disponible : il ne peut pas être accepté."
+"An order was already placed for this quote.": "Une commande a déjà été passée pour ce devis."
+"The quote was not found.": "Le devis est introuvable."
+"The cart in hand is the cart of an accepted quote: its lines cannot be changed.": "Le panier en cours est celui d'un devis accepté : ses lignes ne peuvent pas être modifiées."
+"The quote is left as it is: you can accept it again from its page.": "Le devis reste tel quel : vous pourrez l'accepter de nouveau depuis sa page."
+"This product could not be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add it.": "Ce produit n'a pas pu être ajouté : le panier en cours est celui d'un devis accepté. Revenez à votre panier pour l'y ajouter."
+"None of these lines could be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add them.": "Aucune de ces lignes n'a pu être ajoutée : le panier en cours est celui d'un devis accepté. Revenez à votre panier pour les y ajouter."
+"You accepted this quote and its payment is not done: resume it, at the prices of the quote.": "Vous avez accepté ce devis et son paiement n'est pas terminé : reprenez-le, aux prix du devis."
+"Resume the payment": "Reprendre le paiement"
+"Requested amount": "Montant demandé"
+"This shop only sells through quotes: ask for a quote for this cart.": "Cette boutique ne vend que sur devis : demandez un devis pour ce panier."
+"The delivery address of your quote": "Adresse de livraison de votre devis"
+"The carrier of your quote": "Transporteur de votre devis"
+"The carrier of your quote does not deliver to this address.": "Le transporteur de votre devis ne livre pas à cette adresse."
+"The carrier of a quote is the one it was agreed with and cannot be changed.": "Le transporteur d'un devis est celui convenu : il ne peut pas être changé."
+"The delivery address of a quote is the one it was agreed with and cannot be changed.": "L'adresse de livraison d'un devis est celle convenue : elle ne peut pas être changée."
+"Reverse charge: the VAT of this quote is owed by the buyer.": "Autoliquidation : la TVA de ce devis est due par l'acheteur."
+"See your order %ref%": "Voir votre commande %ref%"
+"This quote has no such revision.": "Ce devis n'a pas cette révision."
+"The cart of a quote cannot be turned into a new request for a quote.": "Le panier d'un devis ne peut pas devenir une nouvelle demande de devis."
+"The cart of this quote no longer holds what was accepted: accept the quote again.": "Le panier de ce devis ne contient plus ce qui a été accepté : acceptez de nouveau le devis."
+"Your company account is suspended: quotes cannot be asked for or answered until it is reactivated.": "Le compte de votre société est suspendu : vous ne pouvez ni demander ni répondre à un devis tant qu'il n'est pas réactivé."
+"To get an extension, contact the shop and give the reference of this quote.": "Pour obtenir une prolongation, contactez la boutique en lui indiquant la référence de ce devis."
+"The promo code of your cart will not be part of the quote: the shop sets the prices line by line.": "Le code promo de votre panier ne fera pas partie du devis : la boutique fixe les prix ligne par ligne."
+"Your delivery address": "Votre adresse de livraison"
+"Your delivery method": "Votre mode de livraison"
+"Show the lines of this revision": "Voir les lignes de cette révision"
+"Payment on account is not available for this order: choose another payment method.": "Le paiement sur compte n'est pas disponible pour cette commande : choisissez un autre moyen de paiement."
+"Payment due %days% days from the invoice date": "Paiement à %days% jours à compter de la date de facture"
+"Payment due %days% days end of month": "Paiement à %days% jours fin de mois"
+"Payment due at the end of the month": "Paiement à la fin du mois"
+"Payment due on receipt of the invoice": "Paiement à réception de la facture"
+"Approvals": "Validations"
+"Waiting for a decision": "En attente de décision"
+"Approved": "Acceptée"
+"Rejected": "Refusée"
+"Request": "Demande"
+"Order approval": "Validation de commande"
+"Asked by %name% on %date%": "Demandée par %name% le %date%"
+"The request is valid until %date%.": "La demande est valable jusqu'au %date%."
+"Reason of the refusal": "Motif du refus"
+"Why this order needs an approval": "Pourquoi cette commande doit être validée"
+"Comment of the buyer": "Commentaire de l'acheteur"
+"Frozen order": "Commande figée"
+"Comment for the buyer": "Commentaire pour l'acheteur"
+"Accept the order": "Accepter la commande"
+"Reject the order": "Refuser la commande"
+"Your order has been accepted: you can pay it now, at the prices below.": "Votre commande a été acceptée : vous pouvez la payer maintenant, aux prix ci-dessous."
+"Pay my order": "Payer ma commande"
+"This request cannot be accepted: some products can no longer be ordered.": "Cette demande ne peut pas être acceptée : certains produits ne peuvent plus être commandés."
+"No request here": "Aucune demande ici"
+"Your order is waiting for approval": "Votre commande attend une validation"
+"An approver of your company has to accept it before you can pay. You will receive an e-mail as soon as it is decided, with a link to pay at the prices below. Nothing has been charged and your cart is empty.": "Un valideur de votre société doit l'accepter avant que vous puissiez payer. Vous recevrez un e-mail dès qu'elle sera traitée, avec un lien pour payer aux prix ci-dessous. Rien n'a été débité et votre panier est vide."
+"Why your order needs an approval": "Pourquoi votre commande doit être validée"
+"Approvers notified": "Valideurs prévenus"
+"No approver is registered for your company yet: please contact the shop.": "Aucun valideur n'est encore enregistré pour votre société : veuillez contacter la boutique."
+"Leave a comment for the approvers": "Laisser un commentaire aux valideurs"
+"Send the comment": "Envoyer le commentaire"
+"The request has been accepted: the buyer receives a link to pay the order.": "La demande est acceptée : l'acheteur reçoit un lien pour payer la commande."
+"The request has been rejected: the buyer is told why.": "La demande est refusée : l'acheteur en connaît le motif."
+"Your comment has been sent to the approvers.": "Votre commentaire a été transmis aux valideurs."
+"This request does not exist any more.": "Cette demande n'existe plus."
+"You are not allowed to decide on this request.": "Vous n'avez pas le droit de décider sur cette demande."
+"This request has already been closed: it can no longer be decided.": "Cette demande est déjà close : elle ne peut plus être décidée."
+"This request has expired: it can no longer be decided.": "Cette demande a expiré : elle ne peut plus être décidée."
+"Another decision is being taken on this request right now. Please try again in a few seconds.": "Une autre décision est en cours sur cette demande. Veuillez réessayer dans quelques secondes."
+"Please give the reason of the refusal: the buyer reads it.": "Veuillez donner le motif du refus : l'acheteur le lira."
+"Please type your comment.": "Veuillez saisir votre commentaire."
+"Some products of this order can no longer be ordered: %lines%": "Certains produits de cette commande ne peuvent plus être commandés : %lines%"
+"This link is being followed at this very moment. Please try again in a few seconds.": "Ce lien est en cours d'utilisation. Veuillez réessayer dans quelques secondes."
+"This link is no longer valid.": "Ce lien n'est plus valide."
+"The price of this product changed since the request: %gap% without taxes (now %current%).": "Le prix de ce produit a changé depuis la demande : %gap% HT (désormais %current%)."
+"This product is out of stock.": "Ce produit est en rupture de stock."
+"This product is no longer offered.": "Ce produit n'est plus proposé."
+"This product no longer exists.": "Ce produit n'existe plus."
+"Request created": "Demande créée"
+"Comment added": "Commentaire ajouté"
+"Request accepted": "Demande acceptée"
+"Request rejected": "Demande refusée"
+"Request expired": "Demande expirée"
+"Request closed": "Demande clôturée"
+"Delay extended": "Délai prolongé"
+"Approvers reminded": "Valideurs relancés"
+"Cart rebuilt for the payment": "Panier reconstitué pour le paiement"
+"Order placed": "Commande passée"

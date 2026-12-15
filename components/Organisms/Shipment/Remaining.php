@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\Shipment;
 
+use FlexyBundle\Service\OrderLineType;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 
 /**
@@ -33,7 +34,6 @@ class Remaining
     private const float TOLERANCE = 0.0001;
 
     private const string STATUS_CANCELLED = 'cancelled';
-    private const string LINE_TYPE_SERVICE = 'service';
 
     /** @var array<string, mixed> */
     public array $order = [];
@@ -44,7 +44,7 @@ class Remaining
     }
 
     /**
-     * @return list<array{title: string, ref: string, quantity: float}>
+     * @return list<array{title: string, ref: string, quantity: float, quantityDecimals: int, unitCode: string|null}>
      */
     public function getLines(): array
     {
@@ -66,6 +66,9 @@ class Remaining
                 'title' => (string) ($orderProduct['title'] ?? ''),
                 'ref' => (string) ($orderProduct['productRef'] ?? ''),
                 'quantity' => $left,
+                // Frozen on the order line; absent from the payload of an older core.
+                'quantityDecimals' => (int) ($orderProduct['quantityDecimals'] ?? 0),
+                'unitCode' => \is_string($orderProduct['unitCode'] ?? null) ? $orderProduct['unitCode'] : null,
             ];
         }
 
@@ -113,7 +116,9 @@ class Remaining
      */
     private function ships(array $orderProduct): bool
     {
+        // The predicate of the core: a service is not shipped, nor is the line of a bundle (what it
+        // stands for leaves through its components, which are lines of their own).
         return !($orderProduct['virtual'] ?? false)
-            && self::LINE_TYPE_SERVICE !== ($orderProduct['lineType'] ?? null);
+            && OrderLineType::isShippable($orderProduct);
     }
 }

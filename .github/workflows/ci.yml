@@ -30,7 +30,7 @@ jobs:
         run: find src components -name '*.php' -print0 | xargs -0 -n1 -P4 php -l
 
   theme:
-    name: Theme in a Thelia checkout (PHP ${{ matrix.php }})
+    name: Theme in a Thelia checkout (PHP ${{ matrix.php }}, showcase ${{ matrix.showcase }})
     runs-on: ubuntu-latest
     # A leaked DB transaction once kept a core DDL test waiting on a metadata
     # lock until the runner limit; keep the same guard here.
@@ -42,6 +42,9 @@ jobs:
         # on. Keeping both is what catches a dependency that resolves to a
         # different release depending on the interpreter (see #152).
         php: [ '8.3', '8.4' ]
+        # The component showcase is only a suggestion of the theme: the build and the tests run
+        # both with the package and without it.
+        showcase: [ 'with', 'without' ]
     steps:
       - name: Checkout the theme
         uses: actions/checkout@v4
@@ -79,6 +82,18 @@ jobs:
         run: |
           composer config repositories.flexy-checkout '{"type":"path","url":"../theme","options":{"symlink":false,"versions":{"thelia/flexy":"1.99.0"}}}'
 
+      - name: Resolve the other themes from their development branch
+        # Same step as the core CI: the tip of Flexy is tested with the tip of the
+        # core and of the other themes. A feature spread over Flexy and the PDF or
+        # e-mail theme would otherwise test its Flexy side against the released
+        # documents, which do not have it yet.
+        working-directory: thelia
+        run: |
+          composer require --no-update --no-scripts --no-audit \
+            "thelia/backoffice-default-twig-template:dev-main as 1.99.0" \
+            "thelia/email-default-template:dev-main as 1.99.0" \
+            "thelia/pdf-default-template:dev-main as 1.99.0"
+
       - name: Install Composer dependencies
         working-directory: thelia
         env:
@@ -87,6 +102,20 @@ jobs:
           # theme prepends configuration for, and the kernel fails to compile.
           COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
         run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      - name: Check that every translation keeps the variables of its reference
+        # A variable translated or misspelt in one locale is printed as is: the
+        # page goes out without the value it should carry. The YAML catalogues
+        # are read with the Yaml component of the checkout.
+        working-directory: thelia
+        run: php ../theme/.github/scripts/check-translation-variables.php vendor/autoload.php
+
+      - name: Install the component showcase package the adapter implements
+        if: matrix.showcase == 'with'
+        # The theme only suggests openstudio/ux-showcase-bundle, and the unit tests of its adapter
+        # (showcase/) skip themselves while the package is missing.
+        working-directory: thelia
+        run: composer require --no-progress --no-interaction "openstudio/ux-showcase-bundle:^0.4.0"
 
       - name: Restore the project schema the config package overwrote
         # Same step as the core CI: the thelia/config package installs into local/
@@ -144,3 +173,18 @@ jobs:
         # a new one comes from the theme or from a dependency.
         working-directory: thelia
         run: composer test:http-flexy -- --display-deprecations
+
+  theme-result:
+    # The branch rulesets require "Theme in a Thelia checkout (PHP 8.3|8.4)". The showcase axis of
+    # the theme matrix changes the job names, so this job reports the required names, green only
+    # when every variant of the theme job passed.
+    name: Theme in a Thelia checkout (PHP ${{ matrix.php }})
+    needs: theme
+    if: always()
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: [ '8.3', '8.4' ]
+    steps:
+      - name: Every variant of the theme job passed
+        run: test "${{ needs.theme.result }}" = success

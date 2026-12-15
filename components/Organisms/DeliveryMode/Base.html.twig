@@ -1,13 +1,13 @@
 {# @prop icon string|null Icon shown on the right of the card #}
 <div
     class="{{ ('DeliveryMode ' ~ (this.checked ? 'selected ' : '') ~ this.type ~ ' ' ~ attributes.render('class'))|tailwind_merge }}"
-    {{ attributes.without('class') }}
+    {{ attributes.defaults(stimulus_controller('Organisms--DeliveryMode--base')).without('class') }}
     {% block stimulus %}{% endblock %}
 >
     <label class="DeliveryMode-content">
         <twig:Molecules:RadioButton:Base
             :checked="this.checked"
-            data-action="live#emit"
+            data-action="Organisms--DeliveryMode--base#choose live#emit"
             data-live-event-param="{{ constant('FlexyBundle\\Event\\CheckoutEvents::SET_DELIVERY_MODULE_OPTION') }}"
             data-live-option-code-param="{{ this.optionCode }}"
             data-live-module-id-param="{{ this.moduleId }}"
@@ -27,10 +27,20 @@
                     </span>
                 {% endif %}
             </span>
+            {% if this.earliestDelivery and this.latestDelivery %}
+                {% set earliestDay = this.earliestDelivery|format_date(pattern: 'EEEE d MMMM', locale: lang_code ?? null) %}
+                <span class="DeliveryMode-estimate" data-testid="delivery-estimate">
+                    {% if this.earliestDelivery == this.latestDelivery %}
+                        {{ 'delivery_estimation_day'|trans({'%date%': earliestDay}) }}
+                    {% else %}
+                        {{ 'delivery_estimation'|trans({'%min%': earliestDay, '%max%': this.latestDelivery|format_date(pattern: 'EEEE d MMMM', locale: lang_code ?? null)}) }}
+                    {% endif %}
+                </span>
+            {% endif %}
             <span class="flex items-center mt-6">
                 <span class="DeliveryMode-price">
                     {% if this.price %}
-                        <span dir="ltr">{{ this.price|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                        <span dir="ltr">{{ this.price|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="visitor_tax_display()" />
                     {% else %}
                         {{ 'Free'|trans }}
                     {% endif %}

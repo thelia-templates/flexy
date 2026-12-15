@@ -16,7 +16,11 @@ namespace FlexyBundle\Components\Organisms\Cart;
 
 use FlexyBundle\DTO\CartItemDto;
 use FlexyBundle\Event\CheckoutEvents;
+use FlexyBundle\Service\BundleLines;
+use FlexyBundle\Service\CartItemCount;
+use FlexyBundle\Service\CartQuantity;
 use FlexyBundle\Service\CartStockService;
+use FlexyBundle\Service\SaleElementQuantityRules;
 use Propel\Runtime\Map\TableMap;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -34,7 +38,9 @@ use Thelia\Domain\Cart\DTO\CartItemDeleteDTO;
 use Thelia\Domain\Cart\DTO\CartItemUpdateQuantityDTO;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
+use Thelia\Domain\Catalog\Bundle\BundleComposition;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Domain\Quote\Cart\QuoteCartLockedException;
 use Thelia\Form\Definition\FrontForm;
 use Thelia\Model\CartItem;
 use Thelia\Model\CartItemQuery;
@@ -64,7 +70,7 @@ class Base
      * The line just removed, kept for the "undo" offer. A LiveProp so that it comes back signed with the next
      * request: the undo can only put back what this component removed, in the quantity it removed.
      *
-     * @var array{title: string, productId: int, pseId: int, quantity: int|float, imageId: int|null}|null
+     * @var array{title: string, productId: int, pseId: int, quantity: int|float, imageId: int|null, bundleComposition?: string|null}|null
      */
     #[LiveProp]
     public ?array $pendingDelete = null;
@@ -107,6 +113,9 @@ class Base
         private readonly CartStockService $cartStockService,
         private readonly AttributeAccessService $attributeAccessService,
         private readonly LangService $langService,
+        // Optional so that a child theme calling this constructor keeps working: without it the
+        // lines are read with the rule built from their own sale element all the same.
+        private readonly ?SaleElementQuantityRules $quantityRules = null,
     ) {
     }
 
@@ -147,12 +156,24 @@ class Base
 
         $this->unavailablePromotionMessages = $this->readUnavailablePromotions();
         $locale = $this->langService->getLocale();
-        $offeredDiscounts = $this->readOfferedLineDiscounts();
+        $cartLines = $this->readCartLinesAttribute();
+        $linePrices = $this->readLinePrices($cartLines);
+        $bundleComponents = $this->readBundleComponents($cartLines);
+        $unorderableBundles = $this->readUnorderableBundles($cartLines);
 
         // TYPE_CAMELNAME, so `is_offered` reaches the DTO as `isOffered` along with every
         // other column of the line.
         $lines = $cart->getCartItems();
         $combinations = $this->readCombinations($lines, $locale);
+
+        // The sale element of a bundle never holds its stock: its components do, read for every line at once (CartStockService).
+        $stockedLines = [];
+        foreach ($lines as $cartItemModel) {
+            if (null !== ($pse = $combinations[(int) $cartItemModel->getProductSaleElementsId()] ?? null)) {
+                $stockedLines[(int) $cartItemModel->getId()] = [$cartItemModel, $pse];
+            }
+        }
+        $stocks = $this->cartStockService->stocksOf($stockedLines, $cart);
 
         foreach ($lines as $cartItemModel) {
             $item = $cartItemModel->toArray(TableMap::TYPE_CAMELNAME, true, [], true);
@@ -162,7 +183,9 @@ class Base
                 continue;
             }
 
-            $stockManaged = $this->cartStockService->isStockManaged($pse);
+            ['stock' => $stock, 'managed' => $stockManaged, 'preorder' => $isPreorder] = $stocks[(int) $item['id']];
+            $restockDate = $isPreorder ? $pse->getRestockDate('Y-m-d') : null;
+            $quantityRule = ($this->quantityRules ?? new SaleElementQuantityRules())->ofSaleElement($pse) ?? [];
 
             $cartItem = CartItemDto::fromArray([
                 ...$item,
@@ -170,12 +193,20 @@ class Base
                 // line, and a dumped product does not survive LiveComponent dehydration.
                 // This path never carried one: the line is priced by its own columns.
                 'product' => null,
-                'stock' => (int) $pse->getQuantity(),
+                // A whole number for a line sold without decimals, unless the stock holds a fraction of one; a float otherwise.
+                'stock' => $stockManaged && ($quantityRule['quantityDecimals'] ?? 0) > 0 ? (float) $stock : $stock,
+                // The rule of the sale element moves the stepper of the line by its step.
+                'quantityRule' => $quantityRule,
                 'stockManaged' => $stockManaged,
+                'isPreorder' => $isPreorder,
+                'restockDate' => $restockDate,
+                'bundleComponents' => $bundleComponents[(int) $item['id']] ?? [],
+                'bundleOrderable' => !isset($unorderableBundles[(int) $item['id']]),
+                'bundleRefusal' => $unorderableBundles[(int) $item['id']] ?? '',
                 // The product read with the combination is handed to the line, so that the rule of the core
                 // (CartItem::getProduct: the default language for a product not translated) runs without a query.
                 'title' => $cartItemModel->setProduct($pse->getProduct())->getProduct(null, $locale)->getTitle(),
-                'offeredTaxedDiscount' => $offeredDiscounts[(int) $item['id']] ?? 0.0,
+                ...($linePrices[(int) $item['id']] ?? []),
             ]);
 
             $this->items[] = $cartItem;
@@ -263,17 +294,13 @@ class Base
     }
 
     /**
-     * What each offered line costs the shop, taxes included, indexed by the id of the
-     * line — the figure the cart page strikes the gift's price with.
+     * The lines of the cart as the core describes them beyond their columns (`attr('cart', 'cart_items')`),
+     * read once for the figures below. A core that predates what it carries answers nothing usable,
+     * so the shape is checked rather than assumed.
      *
-     * The lines come from the model above, which only carries columns; this one is not a
-     * column, it is what the promotion owning the line takes off the cart, and only the
-     * core can price it. A core that predates automatic promotions publishes nothing here
-     * and every line reads as undiscounted, which is what the template falls back to.
-     *
-     * @return array<int, float>
+     * @return array<int, array<string, mixed>> by line id
      */
-    private function readOfferedLineDiscounts(): array
+    private function readCartLinesAttribute(): array
     {
         $items = $this->attributeAccessService->attributeCart('cart_items');
 
@@ -281,7 +308,7 @@ class Base
             return [];
         }
 
-        $discounts = [];
+        $lines = [];
 
         foreach ($items as $item) {
             if (!\is_array($item)) {
@@ -289,21 +316,110 @@ class Base
             }
 
             $id = (int) ($item['id'] ?? $item['ID'] ?? 0);
-            $discount = $item['offered_taxed_discount'] ?? $item['offeredTaxedDiscount'] ?? null;
 
-            if (0 === $id || !is_numeric($discount)) {
+            if (0 !== $id) {
+                $lines[$id] = $item;
+            }
+        }
+
+        return $lines;
+    }
+
+    /**
+     * What the core publishes about the price of each line besides its columns, indexed by the
+     * id of the line: the discount the promotion owning an offered line takes off (the figure
+     * the cart page strikes the gift's price with), what the line is worth, and what it is worth
+     * once that discount is taken off, each with and without its taxes. The theme prints them
+     * and works none of them out.
+     *
+     * The lines come from the model above, which only carries columns; these are not columns,
+     * and only the core can price them.
+     *
+     * @param array<int, array<string, mixed>> $cartLines
+     *
+     * @return array<int, array<string, float>> by line id, the figures under the keys of CartItemDto::fromArray()
+     */
+    private function readLinePrices(array $cartLines): array
+    {
+        $linePrices = [];
+
+        foreach ($cartLines as $id => $item) {
+            $effectiveTaxed = $item['offered_effective_taxed'] ?? null;
+
+            if (!is_numeric($effectiveTaxed)) {
                 continue;
             }
 
-            $discounts[$id] = (float) $discount;
+            $linePrices[$id] = [
+                'offeredEffectiveTaxed' => (float) $effectiveTaxed,
+                'offeredEffectiveUntaxed' => (float) ($item['offered_effective_untaxed'] ?? 0.0),
+                'lineTotalTaxed' => (float) ($item['line_total_taxed'] ?? 0.0),
+                'lineTotalUntaxed' => (float) ($item['line_total_untaxed'] ?? 0.0),
+                'lineTotalAfterDiscountTaxed' => (float) ($item['line_total_after_discount_taxed'] ?? 0.0),
+                'lineTotalAfterDiscountUntaxed' => (float) ($item['line_total_after_discount_untaxed'] ?? 0.0),
+            ];
         }
 
-        return $discounts;
+        return $linePrices;
     }
 
+    /**
+     * What each bundle line holds, for one bundle, indexed by the id of the line: a title and a
+     * quantity per component, in the language of the page. A line that is not a bundle is not in the
+     * answer, and a core that predates the bundles publishes nothing.
+     *
+     * @param array<int, array<string, mixed>> $cartLines
+     *
+     * @return array<int, list<array{title: string, quantity: string}>>
+     */
+    private function readBundleComponents(array $cartLines): array
+    {
+        $components = [];
+
+        foreach ($cartLines as $id => $item) {
+            $lines = BundleLines::fromCartComponents($item['bundle_components'] ?? $item['bundleComponents'] ?? null);
+
+            if ([] !== $lines) {
+                $components[$id] = $lines;
+            }
+        }
+
+        return $components;
+    }
+
+    /**
+     * The pack lines the core says the order can no longer take (`bundle_orderable` false under
+     * `attr('cart', 'cart_items')`), by line id, with the reason the core words (`bundle_refusal`, already
+     * translated; empty when the core publishes none). A core that predates the verdict publishes none, and every
+     * line then reads as orderable.
+     *
+     * @param array<int, array<string, mixed>> $cartLines
+     *
+     * @return array<int, string>
+     */
+    private function readUnorderableBundles(array $cartLines): array
+    {
+        $unorderable = [];
+
+        foreach ($cartLines as $id => $item) {
+            if (false === ($item['bundle_orderable'] ?? $item['bundleOrderable'] ?? null)) {
+                $unorderable[$id] = (string) ($item['bundle_refusal'] ?? $item['bundleRefusal'] ?? '');
+            }
+        }
+
+        return $unorderable;
+    }
+
+    /**
+     * The sum of the quantities, as it always was, until a line is sold by measure: 1.25 kg
+     * and two bottles are no "3.25 items", and the cart then counts its lines.
+     */
     public function getTotalItems(): int
     {
-        return array_sum(array_map(static fn (CartItemDto $item): int => $item->quantity, $this->items));
+        return CartItemCount::count(array_map(
+            static fn (CartItemDto $item): array => ['quantity' => $item->quantity, 'decimals' => $item->rule()->decimals],
+            $this->items,
+        ));
     }
 
     /**
@@ -318,15 +434,19 @@ class Base
     {
         $cartItem = $this->items[$index] ?? null;
 
-        if (null === $cartItem || $cartItem->isOffered) {
+        if (null === $cartItem || $cartItem->isOffered || $cartItem->isFrozen) {
             return null;
         }
 
         return $cartItem;
     }
 
+    /**
+     * The quantity the shopper typed, already written on the line by the data-model binding
+     * ("1.5" for a line sold by measure: the stepper's controller hands the binding a point).
+     */
     #[LiveAction]
-    public function onQuantityChanged(#[LiveArg] int $index, #[LiveArg] int $baseQuantity): void
+    public function onQuantityChanged(#[LiveArg] int $index, #[LiveArg] float $baseQuantity): void
     {
         $cartItem = $this->findCartItemByIndex($index);
 
@@ -354,8 +474,13 @@ class Base
         }
     }
 
+    /**
+     * One step down, by the step of the line's rule: a lot of six loses six, a kilogram sold by
+     * the quarter loses a quarter. Below the smallest quantity sold the line goes, as a line of
+     * one always went on its "minus".
+     */
     #[LiveAction]
-    public function minus(#[LiveArg] int $index, ?int $quantity = null): void
+    public function minus(#[LiveArg] int $index, ?float $quantity = null): void
     {
         $cartItem = $this->findCartItemByIndex($index);
 
@@ -363,17 +488,21 @@ class Base
             return;
         }
 
-        $newQuantity = max(0, $quantity ?? $cartItem->quantity - 1);
+        $rule = $cartItem->rule();
+        $newQuantity = max(0.0, $quantity ?? $rule->moveBy($cartItem->quantity, -1));
 
         // The core rejects any quantity still above the remaining stock
         // (Thelia\Model\CartItem::updateQuantity), so a line that already exceeds it could not be
         // decremented at all: every intermediate step was refused and the visitor stayed stuck on
-        // the very quantity the cart asks them to lower.
+        // the very quantity the cart asks them to lower. Brought to the largest quantity the rule
+        // accepts under the stock: seven left of a lot of six is six.
         if ($cartItem->stockManaged && $newQuantity > $cartItem->stock) {
-            $newQuantity = $cartItem->stock;
+            $newQuantity = $rule->largestValidQuantityUpTo($cartItem->stock) ?? 0.0;
         }
 
-        if (0 === $newQuantity) {
+        // A step taken from the smallest quantity sold leaves nothing the cart accepts. A quantity
+        // the shopper typed is left to the cart, which says why it refuses it.
+        if ($newQuantity <= 0.0 || (null === $quantity && $newQuantity < $rule->smallestQuantity())) {
             $this->remove($index);
 
             return;
@@ -382,8 +511,12 @@ class Base
         $this->updateQuantity($cartItem, $newQuantity);
     }
 
+    /**
+     * One step up, by the step of the line's rule, no further than the largest quantity the
+     * rule accepts under the stock.
+     */
     #[LiveAction]
-    public function plus(#[LiveArg] int $index, ?int $quantity = null): void
+    public function plus(#[LiveArg] int $index, ?float $quantity = null): void
     {
         $cartItem = $this->findCartItemByIndex($index);
 
@@ -391,8 +524,12 @@ class Base
             return;
         }
 
-        $maxQuantity = $cartItem->stockManaged ? $cartItem->stock : \PHP_INT_MAX;
-        $newQuantity = min($maxQuantity, $quantity ?? $cartItem->quantity + 1);
+        $rule = $cartItem->rule();
+        $newQuantity = $quantity ?? $rule->moveBy($cartItem->quantity, 1);
+
+        if ($cartItem->stockManaged) {
+            $newQuantity = min($newQuantity, $rule->largestValidQuantityUpTo($cartItem->stock) ?? $cartItem->stock);
+        }
 
         $this->updateQuantity($cartItem, $newQuantity);
     }
@@ -402,17 +539,23 @@ class Base
      * live request answered 500. The line the shopper typed into is put back by the re-render,
      * which reads the cart again (refreshBeforeRender()).
      */
-    private function updateQuantity(CartItemDto $cartItem, int $quantity): void
+    private function updateQuantity(CartItemDto $cartItem, float $quantity): void
     {
         try {
             $this->cartFacade->updateItemQuantity(new CartItemUpdateQuantityDTO(
                 cart: $this->cartFacade->getOrCreateFromSession(),
                 cartItemId: $cartItem->id,
-                quantity: $quantity,
+                quantity: CartQuantity::forTheCart($quantity),
             ));
         } catch (InvalidCartException|NotEnoughStockException $exception) {
             $this->recordRefusal('quantity', $exception);
             $this->refusalProduct = $cartItem->title;
+
+            return;
+        } catch (QuoteCartLockedException) {
+            // The lines of a quote are the quote's. The line says it is frozen and shows no control, but `items` is
+            // the browser's to write: the core is the one that refuses, and it is told so here rather than answered 500.
+            $this->refusal = 'quote';
 
             return;
         }
@@ -449,20 +592,31 @@ class Base
             'title' => $match->title,
             'productId' => $line->getProductId(),
             'pseId' => $line->getProductSaleElementsId(),
-            'quantity' => (int) $line->getQuantity(),
+            'quantity' => CartQuantity::wholeWhenWhole((float) $line->getQuantity()),
             'imageId' => $this->resolveImageId($line->getProductId(), $line->getProductSaleElementsId()),
+            // Read from the stored line, like the declination and the quantity: the composition a removed
+            // bundle comes back with is the one it had, never a browser's word. Null for any other line.
+            'bundleComposition' => BundleLines::storedComposition($line),
         ];
 
-        $this->cartFacade->removeItem(new CartItemDeleteDTO(
-            cart: $cart,
-            cartItemId: $line->getId(),
-        ));
+        try {
+            $this->cartFacade->removeItem(new CartItemDeleteDTO(
+                cart: $cart,
+                cartItemId: $line->getId(),
+            ));
+        } catch (QuoteCartLockedException) {
+            $this->pendingDelete = null;
+            $this->refusal = 'quote';
+
+            return;
+        }
+
         $this->emit(CheckoutEvents::DELETE_ITEM_EVENT);
-        $this->dispatchQuantityChange((int) $line->getProductSaleElementsId(), -(int) $line->getQuantity());
+        $this->dispatchQuantityChange((int) $line->getProductSaleElementsId(), -(float) $line->getQuantity());
     }
 
     #[LiveAction]
-    public function restoreCartItem(#[LiveArg] int $pseId, #[LiveArg] int $productId, #[LiveArg] ?int $quantity = null): void
+    public function restoreCartItem(#[LiveArg] int $pseId, #[LiveArg] int $productId, #[LiveArg] ?float $quantity = null): void
     {
         // Only the line this component removed comes back, in the quantity it had: the arguments come from the
         // browser, the pending removal is the component's own signed state.
@@ -471,11 +625,18 @@ class Base
             return;
         }
 
-        $quantity = max(1, min($quantity ?? (int) $this->pendingDelete['quantity'], (int) $this->pendingDelete['quantity']));
+        // Never more than was removed, and nothing when the browser asks for nothing.
+        $quantity = min($quantity ?? (float) $this->pendingDelete['quantity'], (float) $this->pendingDelete['quantity']);
+
+        if ($quantity <= 0.0) {
+            return;
+        }
 
         // The cart form is replayed below for its side effects only (its CSRF token cannot be given from a live
         // action), so the stock rule it holds is applied here: a line is not put back above what is left.
-        if ($this->isShortOfStock($pseId, $quantity)) {
+        $composition = $this->pendingDeleteComposition();
+
+        if (false === $composition || $this->isShortOfStock($pseId, $quantity, $composition)) {
             $this->pendingDelete = null;
 
             return;
@@ -490,22 +651,30 @@ class Base
         $form->submit([
             'product' => $productId,
             'product_sale_elements_id' => $pseId,
-            'quantity' => $quantity,
+            'quantity' => CartQuantity::forTheCart($quantity),
             'append' => 1,
             'newness' => 0,
         ]);
 
         try {
-            $this->cartFacade->addItem(new CartItemAddDTO(
-                cart: $cart,
-                productId: $productId,
-                productSaleElementId: $pseId,
-                quantity: $quantity,
-            ));
+            $this->cartFacade->addItem(new CartItemAddDTO(...[
+                'cart' => $cart,
+                'productId' => $productId,
+                'productSaleElementId' => $pseId,
+                'quantity' => CartQuantity::forTheCart($quantity),
+                // A bundle comes back with the composition it was removed with, not the default one.
+                ...(null === $composition ? [] : ['bundleComposition' => $composition]),
+            ]));
         } catch (InvalidCartException|NotEnoughStockException $exception) {
             // pendingDelete is kept (a signed LiveProp): the undo tile stays, and the message tells the
             // shopper the line was not put back.
             $this->recordRefusal('restore', $exception);
+
+            return;
+        } catch (QuoteCartLockedException) {
+            // The cart in the session became the cart of a quote since the line was removed: nothing comes back.
+            $this->pendingDelete = null;
+            $this->refusal = 'quote';
 
             return;
         }
@@ -520,19 +689,22 @@ class Base
      * Tells the page, through a DOM event, what the line just gained or lost (CheckoutEvents::BROWSER_ADD_PSE and
      * BROWSER_REMOVE_PSE). A change of nothing is not told.
      */
-    protected function dispatchQuantityChange(int $pseId, int $difference): void
+    protected function dispatchQuantityChange(int $pseId, float $difference): void
     {
-        if (0 === $difference) {
+        // Rounded at the micro unit, the precision of the columns: 1.5 - 1.25 is no 0.2500001.
+        $difference = round($difference, 6);
+
+        if (0.0 === $difference) {
             return;
         }
 
         $this->dispatchBrowserEvent(
             $difference > 0 ? CheckoutEvents::BROWSER_ADD_PSE : CheckoutEvents::BROWSER_REMOVE_PSE,
-            ['pse' => $pseId, 'quantity' => abs($difference)],
+            ['pse' => $pseId, 'quantity' => CartQuantity::wholeWhenWhole(abs($difference))],
         );
     }
 
-    private function isShortOfStock(int $pseId, int $quantity): bool
+    private function isShortOfStock(int $pseId, float $quantity, ?BundleComposition $composition = null): bool
     {
         if (!ConfigQuery::checkAvailableStock()) {
             return false;
@@ -540,8 +712,40 @@ class Base
 
         $productSaleElements = ProductSaleElementsQuery::create()->findPk($pseId);
 
-        return null === $productSaleElements
-            || (0 === $productSaleElements->getProduct()->getVirtual() && $productSaleElements->getQuantity() < $quantity);
+        if (null === $productSaleElements) {
+            return true;
+        }
+
+        if (null !== $composition) {
+            // A bundle is supplied by its components: the stock of its own sale element is never the answer.
+            ['stock' => $stock, 'managed' => $managed] = $this->cartStockService->stockFor($productSaleElements, $composition);
+
+            return $managed && $stock < $quantity;
+        }
+
+        // The number the core publishes for the line (its sale mode included), for the cart of the visitor.
+        ['stock' => $stock, 'managed' => $managed] = $this->cartStockService->stockFor($productSaleElements, null, $this->cartFacade->getCartFromSession());
+
+        return $managed && $stock < $quantity;
+    }
+
+    /**
+     * The composition of the line this component removed, read from its own signed state: null for a
+     * line that is not a bundle, false for a composition that cannot be read (the line is not put back).
+     */
+    private function pendingDeleteComposition(): BundleComposition|false|null
+    {
+        $json = $this->pendingDelete['bundleComposition'] ?? null;
+
+        if (!\is_string($json) || '' === $json) {
+            return null;
+        }
+
+        try {
+            return BundleComposition::fromJson($json);
+        } catch (InvalidCartException) {
+            return false;
+        }
     }
 
     /**

@@ -7,6 +7,7 @@
     unknown: 'error',
     unavailable: 'error',
     quantity_refused: 'warning',
+    destination_refused: 'error',
 } %}
 {% set statusLabels = {
     resolved: 'Ready'|trans,
@@ -14,19 +15,23 @@
     unknown: 'Unknown reference'|trans,
     unavailable: 'Unavailable'|trans,
     quantity_refused: 'Quantity not available'|trans,
+    destination_refused: 'Not available for your address'|trans,
 } %}
 {% set errorMessages = {
     rate_limited: 'Too many checks in a short time. Please wait a minute and try again.'|trans,
     invalid_lines: 'The table could not be checked: a reference is too long, or the table holds more than 500 lines.'|trans,
     text_refused: 'The text is too long: a table takes at most 500 lines.'|trans,
-    nothing_to_save: 'There is no line to save: type a reference and a whole quantity above zero.'|trans,
+    nothing_to_save: 'There is no line to save: type a reference and a quantity above zero.'|trans,
     list_refused: 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.'|trans,
     cart_refused: 'None of these lines could be added to your cart.'|trans,
+    destination_refused: 'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.'|trans,
 } %}
-{% set maxQuantity = constant('Thelia\\Domain\\Catalog\\DTO\\ReferenceQuantityLines::MAX_QUANTITY')|format_number %}
+{# Written in the language of the page, not in the default locale of PHP (en_US_POSIX on a server, with no grouping). #}
+{% set maxQuantity = constant('Thelia\\Domain\\Catalog\\DTO\\ReferenceQuantityLines::MAX_QUANTITY')|format_number(locale: app.request.locale|default(null)) %}
 {% set rejectReasons = {
     columns: 'expected a reference and a quantity'|trans,
-    quantity: 'the quantity is not a whole number from 1 to %max%'|trans({'%max%': maxQuantity}),
+    quantity: 'the quantity is not a number above zero, up to %max%, with three decimals at most'|trans({'%max%': maxQuantity}),
+    decimal_comma: 'with commas between the columns, write the decimals with a point: 1.25'|trans,
     reference: 'the reference is longer than 255 characters'|trans,
 } %}
 {% set readyCount = this.readyCount %}
@@ -34,7 +39,9 @@
 
 <div class="{{ ('QuickOrderTable ' ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class') }}>
     <div class="QuickOrderTable-messages" role="status">
-        {% if error %}
+        {% if error == 'quote_cart' %}
+            <twig:Organisms:QuoteCartExit:Base message="{{ 'None of these lines could be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add them.'|trans }}" />
+        {% elseif error %}
             {# The reason of a cart refusal is module-authored, and SnackBar prints its text raw. #}
             {% set errorText = errorMessages[error]|default('') ~ ('cart_refused' == error and cartRefusalReason ? ' ' ~ cartRefusalReason : '') %}
             <twig:Molecules:SnackBar:Base variant="error" withIcon text="{{ errorText|escape('html') }}" />
@@ -54,7 +61,7 @@
     <section class="QuickOrderTable-import" aria-labelledby="quick-order-import-title">
         <h2 id="quick-order-import-title" class="QuickOrderTable-importTitle h4">{{ 'Paste from a spreadsheet or import a CSV file'|trans }}</h2>
         <div class="QuickOrderTable-importBody" {{ stimulus_controller(fileController, {tooLarge: 'The file is too large: a table takes at most 500 lines.'|trans, notText: 'Only a CSV file can be imported.'|trans}) }}>
-            <p class="QuickOrderTable-help">{{ 'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma.'|trans }}</p>
+            <p class="QuickOrderTable-help">{{ 'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma. A quantity sold by measure takes its decimals: 1,25 or 1.25, with a point when the columns are separated by commas.'|trans }}</p>
             <twig:Fields:TextArea:Base
                 id="quick-order-pasted-text"
                 name="quick_order_pasted_text"
@@ -137,18 +144,32 @@
                         </td>
                         <td data-label="{{ 'Quantity'|trans }}">
                             <label class="sr-only" for="quick-order-quantity-{{ row.key }}">{{ 'Quantity, line %line%'|trans({'%line%': loop.index}) }}</label>
-                            <twig:Fields:Input:Base
-                                id="quick-order-quantity-{{ row.key }}"
-                                name="quick_order_quantity_{{ row.key }}"
-                                type="number"
-                                size="small"
-                                value="{{ row.quantity }}"
-                                error="{{ this.hasInvalidQuantity(index) ? 'Enter a whole number from 1 to %max%.'|trans({'%max%': maxQuantity}) : '' }}"
-                                input:min="1"
-                                input:step="1"
-                                input:inputmode="numeric"
-                                input:data-model="norender|rows.{{ index }}.quantity"
+                            {# The quantity selector of the product page, on the rule of the sale element the check settled
+                               the row on: whole steps by the piece, decimals and the unit by measure. Before the check,
+                               a decimal field. What the buyer typed is shown as typed; the model follows the field on
+                               change, which the + and - buttons fire. #}
+                            {% set quantityRule = this.quantityRuleOf(index) %}
+                            {% set quantityBounds = this.ruleOf(index) is not null ? {'input:min': quantityRule.inputValue(quantityRule.smallestQuantity)} : {} %}
+                            {% set quantityError = this.hasInvalidQuantity(index) %}
+                            <twig:Molecules:Button:Quantity
+                                class="QuickOrderTable-quantity"
+                                button:size="small"
+                                input:id="quick-order-quantity-{{ row.key }}"
+                                input:name="quick_order_quantity_{{ row.key }}"
+                                input:value="{{ this.quantityFieldOf(index, app.request.locale) }}"
+                                input:max="{{ constant('Thelia\\Domain\\Catalog\\DTO\\ReferenceQuantityLines::MAX_QUANTITY') }}"
+                                {{ ...quantityBounds }}
+                                input:aria-label="{{ 'Quantity, line %line%'|trans({'%line%': loop.index}) }}"
+                                input:aria-invalid="{{ quantityError ? 'true' : 'false' }}"
+                                input:aria-errormessage="{{ quantityError ? 'quick-order-quantity-' ~ row.key ~ '-error' : false }}"
+                                input:data-model="norender|on(change)|rows.{{ index }}.quantity"
+                                step="{{ quantityRule.inputStep }}"
+                                :decimals="quantityRule.decimals"
+                                unit="{{ quantityRule.unitSymbol ?? '' }}"
                             />
+                            {% if quantityError %}
+                                <p id="quick-order-quantity-{{ row.key }}-error" class="Input-error">{{ 'Enter a quantity above zero, up to %max%, with three decimals at most.'|trans({'%max%': maxQuantity}) }}</p>
+                            {% endif %}
                         </td>
                         <td data-label="{{ 'Product'|trans }}">
                             {% if line and line.status == 'ambiguous' %}
@@ -164,15 +185,25 @@
                             {% endif %}
                         </td>
                         <td data-label="{{ 'Unit price'|trans }}" class="QuickOrderTable-price">
-                            {% if line and line.taxedUnitPrice is not null %}
-                                {{ line.taxedUnitPrice|format_currency(current_currency_code(), locale: lang_code) }}
+                            {% set unitPrice = line ? displayed_price(visitor_tax_display(), line.untaxedUnitPrice|default(null), line.taxedUnitPrice|default(null)) : null %}
+                            {% if unitPrice %}
+                                {{ unitPrice.amount|format_currency(current_currency_code(), locale: lang_code) }}<twig:Atoms:TaxMention:Base :display="unitPrice.display" />
                             {% endif %}
                         </td>
                         <td data-label="{{ 'Status'|trans }}">
                             {% if line %}
                                 <twig:Molecules:Tag:Base color="{{ statusColors[line.status]|default('neutral') }}" customText="{{ statusLabels[line.status]|default('') }}" />
                                 {% if line.status == 'quantity_refused' and line.availableQuantity is not null %}
-                                    <span class="QuickOrderTable-detail">{{ '%quantity% in stock'|trans({'%quantity%': line.availableQuantity|round(0, 'floor')}) }}</span>
+                                    {# The stock as it is, 7.5 and not 7, in the decimals and the unit of the sale element; without its rule, to three decimals at most, without trailing zeros. #}
+                                    {% set rule = this.ruleOf(index) %}
+                                    <span class="QuickOrderTable-detail">{{ '%quantity% in stock'|trans({'%quantity%': rule ? line.availableQuantity|format_quantity(rule.quantityDecimals, rule.unitCode) : line.availableQuantity|format_number({max_fraction_digit: 3})}) }}</span>
+                                {% endif %}
+                                {% if line.status == 'quantity_refused' and line.refusalReason|default(null) %}
+                                    {# What the rules of the sale element take: its minimum, its step, or the decimals it is sold with. #}
+                                    <span class="QuickOrderTable-detail" data-testid="quick-order-quantity-reason">{{ line.refusalReason }}</span>
+                                {% endif %}
+                                {% if line.status == 'destination_refused' and line.refusalReason|default(null) %}
+                                    <span class="QuickOrderTable-detail" data-testid="quick-order-destination-reason">{{ line.refusalReason }}</span>
                                 {% endif %}
                             {% elseif typed %}
                                 <twig:Molecules:Tag:Base color="neutral" customText="{{ 'To check'|trans }}" />
@@ -266,7 +297,7 @@
                     input:data-model="norender|saveTitle"
                 />
                 <p class="QuickOrderTable-help">{{ 'On an existing list, a reference already there adds its quantity to the line.'|trans }}</p>
-                <div class="grid md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <twig:Molecules:Button:Base
                         text="{{ 'Cancel'|trans }}"
                         color="secondary"

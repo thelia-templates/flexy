@@ -3,6 +3,8 @@
 {% set mobileDrawerController = 'Molecules--MobileDrawer--base' %}
 
 {% set accountItems = this.items %}
+{# Read here, once: inside the drawer slot `this` is not always this component. #}
+{% set currentPath = this.currentPath %}
 
 <div
     class="{{ ('HeaderProfile relative grow h-full flex ' ~ attributes.render('class'))|tailwind_merge }}"
@@ -22,24 +24,37 @@
         {{ ...stimulus_action(headerProfileController, 'toggle', 'click')|stimulus_action(mobileDrawerController, 'toggle', 'click') }}
     />
 
-    <ul class="HeaderProfile-dropdown" id="HeaderProfile-dropdown">
-        {% for item in accountItems %}
+    {# The landmark is the hidden element itself: a nav around a hidden list would stay exposed, empty. #}
+    <nav class="HeaderProfile-dropdown" id="HeaderProfile-dropdown" aria-label="{{ 'My account menu'|trans }}">
+        <ul>
+            {% for item in accountItems %}
+                <li class="HeaderProfile-item">
+                    <twig:Molecules:MenuItem:Base
+                        href="{{ item.href }}"
+                        text="{{ item.text }}"
+                        {{ ...(item.href == currentPath ? {'aria-current': 'page'} : {}) }}
+                    />
+                </li>
+            {% endfor %}
             <li class="HeaderProfile-item">
-                <twig:Molecules:MenuItem:Base href="{{ item.href }}" text="{{ item.text }}" />
+                <twig:Molecules:MenuItem:Base href="{{ path('customer_logout') }}" text="{{ 'Logout'|trans }}" :icon="true" />
             </li>
-        {% endfor %}
-        <li class="HeaderProfile-item">
-            <twig:Molecules:MenuItem:Base href="{{ path('customer_logout') }}" text="{{ 'Logout'|trans }}" :icon="true" />
-        </li>
-    </ul>
+        </ul>
+    </nav>
 
     <twig:Molecules:MobileDrawer:Base class="md:hidden">
         <strong class="HeaderProfile-greeting">
             {{ 'hy_customer'|trans({'%firstname%': customer.firstname}) }}
         </strong>
-        {% for item in accountItems %}
-            <twig:Molecules:MenuItem:Base href="{{ item.href }}" text="{{ item.text }}" />
-        {% endfor %}
-        <twig:Molecules:MenuItem:Base href="{{ path('customer_logout') }}" text="{{ 'Logout'|trans }}" :icon="true" />
+        <nav aria-label="{{ 'My account menu'|trans }}">
+            {% for item in accountItems %}
+                <twig:Molecules:MenuItem:Base
+                    href="{{ item.href }}"
+                    text="{{ item.text }}"
+                    {{ ...(item.href == currentPath ? {'aria-current': 'page'} : {}) }}
+                />
+            {% endfor %}
+            <twig:Molecules:MenuItem:Base href="{{ path('customer_logout') }}" text="{{ 'Logout'|trans }}" :icon="true" />
+        </nav>
     </twig:Molecules:MobileDrawer:Base>
 </div>

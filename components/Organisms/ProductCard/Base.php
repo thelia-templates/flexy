@@ -14,11 +14,14 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\ProductCard;
 
+use FlexyBundle\DTO\DisplayedPrice;
 use FlexyBundle\DTO\ProductDTO;
 use FlexyBundle\DTO\ProductSaleElementDTO;
+use FlexyBundle\DTO\QuantityRuleDTO;
+use FlexyBundle\Service\PriceDisplay;
 use FlexyBundle\Service\ProductImageResolver;
-use FlexyBundle\Service\ProductTaxationResolver;
 use FlexyBundle\Service\RunningSaleResolver;
+use FlexyBundle\Service\TaxDisplay;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Symfony\UX\TwigComponent\Attribute\PreMount;
 use Thelia\Api\Service\DataAccess\DataAccessService;
@@ -27,13 +30,27 @@ use Thelia\Api\Service\DataAccess\DataAccessService;
 class Base extends AbstractProductCard
 {
     public ?int $productId = null;
+
+    /**
+     * The display the price is drawn in. The visitor's own when not given: it is the group of the
+     * customer that decides, and a caller only names one to show the other (the toolkit, a mail).
+     */
+    public ?TaxDisplay $display = null;
     private ?float $price = null;
-    private ?float $taxedPrice = null;
     private ?float $promoPrice = null;
-    private ?float $promoTaxedPrice = null;
+    private ?DisplayedPrice $displayedPrice = null;
+    private ?DisplayedPrice $displayedPromoPrice = null;
     private bool $isPromo = false;
     private bool $displayInitialPrice = true;
     private bool $isNew = false;
+    private bool $isPreorder = false;
+    /** The rule of the default sale element: it says what the reference price is per. */
+    private ?QuantityRuleDTO $quantityRule = null;
+
+    /** Who the API shows the price to (`visible`, `logged_in`, `on_request`), whether the item may be bought, and what to quote in a request. */
+    private string $priceDisplayMode = 'visible';
+    private bool $purchasable = true;
+    private ?string $reference = null;
 
     /** @var RunningSaleResolver::forProduct()'s return type */
     private ?array $runningSaleTag = null;
@@ -41,7 +58,7 @@ class Base extends AbstractProductCard
     public function __construct(
         DataAccessService $dataAccessService,
         ProductImageResolver $productImageResolver,
-        private readonly ProductTaxationResolver $productTaxationResolver,
+        private readonly PriceDisplay $priceDisplay,
         private readonly RunningSaleResolver $runningSaleResolver,
     ) {
         parent::__construct($dataAccessService, $productImageResolver);
@@ -69,14 +86,24 @@ class Base extends AbstractProductCard
         $defaultPse = $this->findDefaultPse($this->product->productSaleElements);
 
         if ($defaultPse instanceof ProductSaleElementDTO) {
-            //TODO: temporary fix taxed prices — the front API exposes untaxed prices only
-            $this->price = $defaultPse->productPrices[0]->price;
-            $this->taxedPrice = $this->productTaxationResolver->taxedPrice($this->product->id, $this->price);
-            $this->promoPrice = $defaultPse->productPrices[0]->promoPrice;
-            $this->promoTaxedPrice = $this->productTaxationResolver->taxedPrice($this->product->id, $this->promoPrice);
+            // The front API publishes the price of the visitor with and without its taxes, discounts
+            // of the group and of the customer included: the display of the group decides which
+            // figure is printed, the product page reads the same two.
+            $display = $this->display ?? $this->priceDisplay->forVisitor();
+            // The price row is absent, or empty, when the API does not show the price to this visitor.
+            $prices = $defaultPse->productPrices[0] ?? null;
+            $this->price = $prices?->price;
+            $this->promoPrice = $prices?->promoPrice;
+            $this->displayedPrice = $this->priceDisplay->ofProduct($display, $prices?->price, $prices?->taxedPrice);
+            $this->displayedPromoPrice = $this->priceDisplay->ofProduct($display, $prices?->promoPrice, $prices?->taxedPromoPrice) ?? $this->displayedPrice;
+            $this->priceDisplayMode = $defaultPse->priceDisplayMode;
+            $this->purchasable = $defaultPse->purchasable;
+            $this->reference = '' === $defaultPse->ref ? null : $defaultPse->ref;
             $this->isPromo = $defaultPse->promo;
             $this->displayInitialPrice = $defaultPse->displayInitialPrice;
             $this->isNew = $defaultPse->newness;
+            $this->isPreorder = $defaultPse->isPreorder;
+            $this->quantityRule = $defaultPse->quantityRule;
         }
     }
 
@@ -105,14 +132,51 @@ class Base extends AbstractProductCard
         return $this->promoPrice;
     }
 
-    public function getTaxedPrice()
+    /**
+     * The catalog price of the product, as the visitor reads it: with or without the taxes.
+     */
+    public function getDisplayedPrice(): ?DisplayedPrice
     {
-        return $this->taxedPrice;
+        return $this->displayedPrice;
     }
 
-    public function getPromoTaxedPrice()
+    public function getDisplayedPromoPrice(): ?DisplayedPrice
     {
-        return $this->promoTaxedPrice;
+        return $this->displayedPromoPrice;
+    }
+
+    /**
+     * What the card tells about the price: the API's own words, `visible`, `logged_in` or `on_request`.
+     */
+    public function getPriceDisplayMode(): string
+    {
+        return $this->priceDisplayMode;
+    }
+
+    public function getPurchasable(): bool
+    {
+        return $this->purchasable;
+    }
+
+    public function getReference(): ?string
+    {
+        return $this->reference;
+    }
+
+    /**
+     * The price the buyer pays, struck price apart: the promotional one while the product is on promotion.
+     */
+    public function getShownPrice(): ?DisplayedPrice
+    {
+        return $this->isPromo ? $this->displayedPromoPrice : $this->displayedPrice;
+    }
+
+    /**
+     * The catalog price struck beside the price paid, when the promotion is to be shown.
+     */
+    public function getStruckPrice(): ?DisplayedPrice
+    {
+        return $this->getShowsInitialPrice() ? $this->displayedPrice : null;
     }
 
     public function getIsPromo()
@@ -127,12 +191,27 @@ class Base extends AbstractProductCard
      */
     public function getShowsInitialPrice(): bool
     {
-        return $this->isPromo && $this->displayInitialPrice;
+        // No price to strike when the API does not show it to the visitor.
+        return $this->isPromo && $this->displayInitialPrice && null !== $this->displayedPrice;
+    }
+
+    public function getQuantityRule(): ?QuantityRuleDTO
+    {
+        return $this->quantityRule;
     }
 
     public function getIsNew()
     {
         return $this->isNew;
+    }
+
+    /**
+     * Pre-order badge: the verdict of the core on the sale element the card shows (the default one), as the
+     * listing already publishes it.
+     */
+    public function getIsPreorder(): bool
+    {
+        return $this->isPreorder;
     }
 
     /**

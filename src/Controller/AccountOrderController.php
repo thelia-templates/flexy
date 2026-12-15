@@ -14,7 +14,10 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Controller;
 
+use FlexyBundle\Components\Layouts\AccountOrders\Base as OrdersBase;
 use FlexyBundle\Exception\TooManyReturnRequestsException;
+use FlexyBundle\Service\CollectionPaginator;
+use FlexyBundle\Service\CompanyAccount;
 use FlexyBundle\Service\OrderReturnRequestService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,6 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+use Symfony\Contracts\Service\Attribute\Required;
 use Thelia\Api\Service\DataAccess\DataAccessService;
 use Thelia\Core\Event\Product\VirtualProductOrderDownloadResponseEvent;
 use Thelia\Core\Event\TheliaEvents;
@@ -51,6 +55,22 @@ class AccountOrderController extends FlexyController
     private const RETURN_DOCUMENT = 'order_return';
 
     /**
+     * The name of the quote document in the active PDF template.
+     */
+    private const QUOTATION_DOCUMENT = 'quotation';
+
+    private const RETURNS_PER_PAGE = 10;
+
+    private ?CompanyAccount $companyAccount = null;
+
+    // A setter: the constructor is the one of the parent, shared by every controller of the theme.
+    #[Required]
+    public function setCompanyAccount(CompanyAccount $companyAccount): void
+    {
+        $this->companyAccount = $companyAccount;
+    }
+
+    /**
      * A return document is only worth printing once the merchant has agreed to take the
      * parcel back; before that there is nothing to slip into it.
      */
@@ -64,6 +84,14 @@ class AccountOrderController extends FlexyController
     public function orders(): Response
     {
         $this->checkAuth();
+
+        // The orders of the company are the ones of a buyer whose role reads them: the tab is
+        // not drawn for the others, and its address answers a refusal, not an empty list.
+        $scope = $this->getRequest()->query->all()['scope'] ?? null;
+
+        if (OrdersBase::SCOPE_COMPANY === $scope && true !== $this->companyAccount?->view()->canViewCompanyOrders) {
+            throw new AccessDeniedHttpException();
+        }
 
         return $this->render('account-orders');
     }
@@ -83,6 +111,8 @@ class AccountOrderController extends FlexyController
             'orderId' => $orderId,
             // Read off the order itself: the API payload does not publish the code of its currency.
             'currencyCode' => $order->getCurrency()?->getCode() ?: 'EUR',
+            // The quote link is only worth showing when the route behind it has a document to render.
+            'quotationAvailable' => $this->pdfDocumentExists(self::QUOTATION_DOCUMENT),
         ]);
     }
 
@@ -141,7 +171,7 @@ class AccountOrderController extends FlexyController
         // A quote is drawn from a `quotation` document of the active PDF template, and the
         // default template ships an invoice and a delivery slip only. A shop that has not
         // added one has nothing to render here, which is a 404 and not a server error.
-        if (!$this->pdfDocumentExists('quotation')) {
+        if (!$this->pdfDocumentExists(self::QUOTATION_DOCUMENT)) {
             throw new NotFoundHttpException();
         }
 
@@ -149,7 +179,7 @@ class AccountOrderController extends FlexyController
             $eventDispatcher,
             $orderId,
             // A quotation is by definition not paid: the status guard must stay off here.
-            'quotation',
+            self::QUOTATION_DOCUMENT,
             checkOrderStatus: false,
             checkAdminUser: false,
         );
@@ -166,7 +196,7 @@ class AccountOrderController extends FlexyController
         int $orderId,
     ): Response {
         $this->assertReturnsEnabled($eligibility);
-        $order = $this->findCustomerOrder($orderId);
+        $order = $this->findOwnOrder($orderId);
 
         // Nothing left to return, or the window has closed: the page that would open a
         // return no longer exists, exactly as the button offering it no longer shows.
@@ -189,7 +219,7 @@ class AccountOrderController extends FlexyController
         int $orderId,
     ): Response {
         $this->assertReturnsEnabled($eligibility);
-        $order = $this->findCustomerOrder($orderId);
+        $order = $this->findOwnOrder($orderId);
         $this->checkReturnRequestToken($csrfTokenManager, $request);
 
         $customer = $this->getSecurityContext()->getCustomerUser();
@@ -219,6 +249,33 @@ class AccountOrderController extends FlexyController
             'returnId' => $return->getId(),
             'created' => 1,
         ]));
+    }
+
+    /**
+     * Every return of the customer, newest first.
+     */
+    #[Route('/returns', name: 'returns', methods: ['GET'])]
+    public function orderReturns(
+        ReturnEligibilityChecker $eligibility,
+        CollectionPaginator $paginator,
+        Request $request,
+    ): Response {
+        $this->assertReturnsEnabled($eligibility);
+        $this->checkAuth();
+
+        // The customer filter is the barrier here, not a second one. Read in-process, the
+        // collection never meets the core's customer extension: the front session carries no
+        // security token, and the current request is this page, not an /api/front/account
+        // route the access map would tie to ROLE_CUSTOMER.
+        $orderReturns = $paginator->page('/api/front/account/order_returns', [
+            'customer.id' => (int) $this->getSecurityContext()->getCustomerUser()?->getId(),
+            'order[createdAt]' => 'desc',
+        ], CollectionPaginator::requestedPage($request), self::RETURNS_PER_PAGE);
+
+        return $this->render('account-returns', [
+            'orderReturns' => $orderReturns->members,
+            'pagination' => $orderReturns->pagination(),
+        ]);
     }
 
     /**
@@ -428,7 +485,7 @@ class AccountOrderController extends FlexyController
      * return's front read group, so the nested object normalizes to nothing. Same shape as
      * the context the core hands the PDF template, so both read alike.
      *
-     * @return list<array{title: string, ref: string, quantity: float, refund: float}>
+     * @return list<array{title: string, ref: string, quantity: float, quantityDecimals: int, unitCode: string|null, refund: float}>
      */
     private function returnLines(OrderReturnModel $return): array
     {
@@ -441,6 +498,9 @@ class AccountOrderController extends FlexyController
                 'title' => (string) $orderProduct?->getTitle(),
                 'ref' => (string) $orderProduct?->getProductRef(),
                 'quantity' => (float) $line->getQuantity(),
+                // Frozen on the order line by a core that sells by measure; none before.
+                'quantityDecimals' => null !== $orderProduct && method_exists($orderProduct, 'getQuantityDecimals') ? (int) $orderProduct->getQuantityDecimals() : 0,
+                'unitCode' => null !== $orderProduct && method_exists($orderProduct, 'getUnitCode') ? $orderProduct->getUnitCode() : null,
                 'refund' => (float) $line->getRefundAmount(),
             ];
         }
@@ -460,12 +520,30 @@ class AccountOrderController extends FlexyController
     }
 
     /**
-     * Orders are only ever reached through their owner: never look one up by primary key
-     * alone, or a logged-in customer reads someone else's order by walking the sequential
-     * ids. An unknown id and another customer's id answer the same 404, so neither response
-     * confirms that the other order exists.
+     * Orders are only ever reached through the permission checker of the core: the order a
+     * customer placed, and, for a buyer whose role reads the orders of their company, the ones
+     * of that company, never another company's nor a colleague's without the right. Never look
+     * one up by primary key alone, or a logged-in customer reads someone else's order by walking
+     * the sequential ids. An unknown id and an order the customer may not read answer the same
+     * 404, so neither response confirms that the other order exists.
      */
     private function findCustomerOrder(int $orderId): Order
+    {
+        $this->checkAuth();
+
+        $order = OrderQuery::create()->findPk($orderId);
+
+        if (null === $order || true !== $this->companyAccount?->canAccessOrder($order)) {
+            throw new NotFoundHttpException();
+        }
+
+        return $order;
+    }
+
+    /**
+     * The order of the signed-in customer, for what only its owner does with it (a return).
+     */
+    private function findOwnOrder(int $orderId): Order
     {
         $this->checkAuth();
 

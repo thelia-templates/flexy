@@ -40,7 +40,7 @@ final readonly class StoryFinder
      */
     public const string STATUS_FILE = 'components/Toolkit/story-statuses.php';
 
-    private const string STORY_FILE = 'toolkit.html.twig';
+    public const string STORY_FILE = 'toolkit.html.twig';
 
     /** Categories that close the sidebar whatever their name, in this order. */
     private const array TRAILING_CATEGORIES = ['Forms', 'Layouts'];

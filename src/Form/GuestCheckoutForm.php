@@ -152,7 +152,7 @@ class GuestCheckoutForm extends AddressCreateForm
         $this->formBuilder->add('cellphone', TelType::class, [
             'required' => true,
             'constraints' => [new NotBlank()],
-            'label' => Translator::getInstance()->trans('Mobile phone'),
+            'label' => $this->translation->trans('Mobile phone'),
             'label_attr' => ['for' => 'cellphone'],
         ]);
     }
@@ -271,7 +271,8 @@ class GuestCheckoutForm extends AddressCreateForm
             'required' => true,
             'constraints' => [new NotBlank()],
             'choices' => $this->countryService->getAllCountriesChoiceType(),
-            'data' => $this->countryService->getDefaultCountry()->getId(),
+            // A core without the detection of the visitor country has no preselection.
+            'data' => (method_exists($this->countryService, 'getPreselectedCountry') ? $this->countryService->getPreselectedCountry() : $this->countryService->getDefaultCountry())->getId(),
             'label' => Translator::getInstance()->trans('Country'),
         ]);
 

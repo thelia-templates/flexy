@@ -1,14 +1,127 @@
 <div {{ attributes.defaults(stimulus_controller('live-refresh-on-focus')) }} data-loading="addClass(opacity-50 pointer-events-none)">
+    {% if this.stockRefusal %}
+        {# SnackBar prints its text raw: the sentence carries the reference of a product, which is the merchant's. #}
+        <twig:Molecules:SnackBar:Base variant="error" withIcon role="alert" class="mb-5" text="{{ this.stockRefusal|escape('html') }}" data-testid="checkout-stock-refusal" />
+    {% endif %}
     <{{ this.headingLevel }} class="text-black h4">
         {{ 'Choose a payment method'|trans }}
     </{{ this.headingLevel }}>
-    <ul class="flex flex-col gap-3.5 my-5">
-        {% for module in this.modules|filter(m => m.valid) %}
-            <li>
-                <twig:Organisms:PaymentCard:Base :module="module" :optionChoices="this.paymentOptionChoices" />
-            </li>
-        {% endfor %}
-    </ul>
+    {% set parts = this.parts %}
+
+    {% set reminder = this.subscriptionReminder %}
+    {% if reminder %}
+        {% import '@theme_flexy/subscription-macros.html.twig' as sub %}
+        <section class="my-5 p-4 bg-grey-lightest paragraph-3" aria-labelledby="payment-subscription-title" data-testid="payment-subscription-reminder">
+            <h{{ this.partsHeadingLevel|slice(1) }} id="payment-subscription-title" class="h5 mb-2">{{ 'Your next installments'|trans }}</h{{ this.partsHeadingLevel|slice(1) }}>
+            <ul class="flex flex-col gap-1">
+                {% if reminder.price %}
+                    <li>
+                        <span dir="ltr">{{ reminder.price.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="reminder.price.display" />
+                        {{ sub.period(reminder.periodUnit, reminder.periodCount)|lower }}{% if reminder.quantity > 1 %}, {{ 'for each of the %count% units'|trans({'%count%': reminder.quantity}) }}{% endif %}
+                    </li>
+                {% endif %}
+                {% if reminder.firstInstallmentOn %}
+                    <li>{{ sub.trial(reminder.trialDays) }}. {{ 'First installment on %date%'|trans({'%date%': reminder.firstInstallmentOn|format_date('long', locale: lang_code)}) }}</li>
+                {% endif %}
+                {% if reminder.commitmentCount %}
+                    <li>{{ sub.commitment(reminder.commitmentCount) }}</li>
+                {% endif %}
+                {% if reminder.installmentCount %}
+                    <li>{{ sub.installments(reminder.installmentCount) }}</li>
+                {% endif %}
+                <li>{{ 'The following installments are charged to the payment method you choose, without further action from you.'|trans }}</li>
+            </ul>
+        </section>
+    {% endif %}
+
+    {% if this.notice == 'stored_method_refused' %}
+        <twig:Molecules:SnackBar:Base
+            variant="warning"
+            withIcon
+            role="alert"
+            class="my-5"
+            text="{{ 'This saved payment method can no longer be used: choose another or pay with a new one.'|trans|escape('html') }}"
+        />
+    {% endif %}
+
+    {# The means that pay part of the order inside the shop (a gift card, a credit note, a
+       wallet). Each module applies its own part, from the point it draws here; the amounts
+       and what is left are the core's composition of the payment, not a sum made here. #}
+    {% if parts.parts|length %}
+        <section class="my-5" aria-labelledby="payment-parts-title">
+            <{{ this.partsHeadingLevel }} id="payment-parts-title" class="text-black h4">
+                {{ 'Pay part of your order with'|trans }}
+            </{{ this.partsHeadingLevel }}>
+            <ul class="flex flex-col gap-3.5 my-5">
+                {% for part in parts.parts %}
+                    <li class="PaymentCard">
+                        <span class="PaymentCard-title">{{ part.title }}</span>
+                        {% if part.amount|number_format(2) != '0.00' %}
+                            <span dir="ltr">&minus;{{ part.amount|format_currency('EUR', locale: lang_code) }}</span>
+                        {% endif %}
+                        {{ theme_hook('checkout.payment.parts', {
+                            module: part.moduleId,
+                            amount: part.amount,
+                        }) }}
+                    </li>
+                {% endfor %}
+            </ul>
+
+            {% if parts.coversTheOrder %}
+                <twig:Molecules:SnackBar:Base
+                    variant="success"
+                    withIcon
+                    text="{{ 'Nothing is left to pay: your order is paid in full with the means above.'|trans|escape('html') }}"
+                />
+            {% elseif parts.balance is not null %}
+                <p class="paragraph-3 text-black">
+                    {{ 'Left to pay'|trans }}
+                    <strong dir="ltr">{{ parts.balance|format_currency('EUR', locale: lang_code) }}</strong>
+                </p>
+            {% elseif this.noProviderCanChargeTheBalance %}
+                <twig:Molecules:SnackBar:Base
+                    variant="warning"
+                    withIcon
+                    role="alert"
+                    text="{{ 'This means cannot be combined with another payment method: remove the part or cover the whole total.'|trans|escape('html') }}"
+                />
+            {% elseif parts.refusal == 'provider-cannot-charge-balance' %}
+                <twig:Molecules:SnackBar:Base
+                    variant="warning"
+                    withIcon
+                    role="alert"
+                    text="{{ 'The payment method you chose cannot be combined with another payment means: choose another one.'|trans|escape('html') }}"
+                />
+            {% elseif parts.refusal %}
+                <twig:Molecules:SnackBar:Base
+                    variant="warning"
+                    withIcon
+                    text="{{ 'Choose how to pay the rest of your order.'|trans|escape('html') }}"
+                />
+            {% endif %}
+        </section>
+    {% endif %}
+
+    {% if not parts.coversTheOrder %}
+        {# Said without any amount, limit or outstanding: the buyer would deduce the limit from them. A buyer with no right to pay on account has nothing here. #}
+        {% if this.onAccountRefused %}
+            <twig:Molecules:SnackBar:Base
+                variant="warning"
+                withIcon
+                role="alert"
+                class="my-5"
+                text="{{ 'Payment on account is not available for this order: choose another payment method.'|trans|escape('html') }}"
+                data-testid="checkout-on-account-refusal"
+            />
+        {% endif %}
+        <ul class="flex flex-col gap-3.5 my-5">
+            {% for module in this.providers %}
+                <li>
+                    <twig:Organisms:PaymentCard:Base :module="module" :optionChoices="this.paymentOptionChoices" :storedMethodId="this.storedMethodId" />
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
     <twig:Organisms:Invoice:Base />
 
     {# On this step and not on the delivery one: the wrapping is charged, so the buyer picks

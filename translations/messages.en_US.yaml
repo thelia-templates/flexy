@@ -28,6 +28,7 @@ Choose this relay point: Choose this relay point
 Estimated delivery on: Estimated delivery on
 Close: Close
 Currency: Currency
+Language: Language
 Open: Open
 currently: currently
 Opening hours: Opening hours
@@ -59,6 +60,7 @@ Offered: Offered
 This product is offered by a promotion, the discount is deducted in the order summary.: This product is offered by a promotion, the discount is deducted in the order summary.
 This product was added to your cart by a promotion.: This product was added to your cart by a promotion.
 promotion_unavailable_out_of_stock: 'The "%promotion%" promotion could not be applied: the offered product is out of stock.'
+promotion_excluded_by_winner: 'The code %code% (%promotion%) cannot be combined with the "%winner%" promotion, which was applied.'
 View product: View product
 View my cart: View my cart
 Continue shopping: Continue shopping
@@ -68,6 +70,7 @@ See similar products: See similar products
 Wishlist: Wishlist
 Account: Account
 My account: My account
+My account menu: My account menu
 Cart: Cart
 Menu: Menu
 Subtotal: Subtotal
@@ -77,10 +80,15 @@ Promo Code: Promo Code
 No Promo Code: No Promo Code
 Gift Card: Gift Card
 No Gift Card: No Gift Card
-Total (including VAT): Total (including VAT)
 Total: Total
 Taxes of: Taxes of
 included: included
+# Mention written beside a price (Atoms/TaxMention): with or without the taxes
+incl. tax: incl. tax
+excl. tax: excl. tax
+Total excl. tax: Total excl. tax
+VAT: VAT
+Total incl. tax to pay: Total incl. tax to pay
 Before placing your order: Before placing your order
 Read: Read
 Read %consent%: 'Read: %consent%'
@@ -215,6 +223,7 @@ Your address has been updated: Your address has been updated
 Your default address has been updated: Your default address has been updated
 Create account: Create account
 With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...: With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...
+With your account, you can track your orders, manage your profile, manage your wish lists...: With your account, you can track your orders, manage your profile, manage your wish lists...
 You already have an account ?: You already have an account ?
 Next step: Next step
 Your Message must contain: Your Message must contain
@@ -234,7 +243,7 @@ Didn't you receive the reset link?: Didn't you receive the reset link?
 Remember to check your spam, then try to resend the e-mail.: Remember to check your spam, then try to resend the e-mail.
 resend e-mail: resend e-mail
 A link has just been sent to your email address.: A link has just been sent to your email address.
-Wrong email or password. Please try again: Wrong email or password. Please try again
+Wrong email or password. Please try again.: Wrong email or password. Please try again.
 A new activation code has been sent to your email address. Please check your mailbox.: A new activation code has been sent to your email address. Please check your mailbox.
 Activation code must contain only digits: Activation code must contain only digits
 Reset your password: Reset your password
@@ -260,7 +269,6 @@ Get our last news and promo: Get our last news and promo
 Register to our newsletter: Register to our newsletter
 
 Quote N°: Quote N°
-Subtotal without taxes: Subtotal without taxes
 Your login: Your login
 Your informations: Your informations
 Quantity: Quantity
@@ -274,6 +282,7 @@ Previous Step: Previous Step
 Checkout: Checkout
 Choose a carrier: Choose a carrier
 delivery_estimation: Delivery scheduled between %min% and %max%
+delivery_estimation_day: Delivery scheduled on %date%
 No available carrier for your current address.: No available carrier for your current address. Please choose an another one.
 Choose a payment method: Choose a payment method
 Your cart is curently empty: Your cart is curently empty
@@ -383,6 +392,8 @@ only_one_left_in_stock: '%title%: only one left in stock.'
 Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.: Some products in your cart are no longer available in the requested quantity. Please adjust the quantities before ordering.
 Breadcrumb: Breadcrumb
 Pagination: Pagination
+Previous page: Previous page
+Next page: Next page
 On this page: On this page
 See more: See more
 Show/hide password: Show/hide password
@@ -410,6 +421,7 @@ I order without an account: I order without an account
 You will receive your order confirmation and a link to follow your order by email.: You will receive your order confirmation and a link to follow your order by email.
 This email address already has an account. Please sign in to place your order.: This email address already has an account. Please sign in to place your order.
 This email address already has an account. Please sign in instead.: This email address already has an account. Please sign in instead.
+This order is now in your customer account. Please sign in to see it.: This order is now in your customer account. Please sign in to see it.
 Too many attempts. Please try again later.: Too many attempts. Please try again later.
 The billing address is the same as the delivery address: The billing address is the same as the delivery address
 Your details: Your details
@@ -442,6 +454,8 @@ Products in this operation: Products in this operation
 Sale: Sale
 Returns: Returns
 Return %ref%: Return %ref%
+My returns: My returns
+You have no returns yet: You have no returns yet
 Request a return: Request a return
 Return request: Return request
 Products to return: Products to return
@@ -449,6 +463,7 @@ Quantity to return (up to %quantity%): Quantity to return (up to %quantity%)
 Reason for the return: Reason for the return
 Select a reason: Select a reason
 What do you expect?: What do you expect?
+What you wish to receive in exchange: What you wish to receive in exchange
 A refund: A refund
 A store credit: A store credit
 An exchange: An exchange
@@ -464,12 +479,18 @@ Download the return document: Download the return document
 Select at least one product to return.: Select at least one product to return.
 The expected resolution is not one the shop offers.: The expected resolution is not one the shop offers.
 The comment is too long.: The comment is too long.
+The wished exchange is too long.: The wished exchange is too long.
 Too many return requests, please try again later.: Too many return requests, please try again later.
 The return could not be opened.: The return could not be opened.
 The product returns feature is disabled.: The product returns feature is disabled.
 This order cannot be used for a return.: This order cannot be used for a return.
+This order has been cancelled and can no longer be returned.: This order has been cancelled and can no longer be returned.
+This order has already been refunded and can no longer be returned.: This order has already been refunded and can no longer be returned.
+This order has not been paid yet and cannot be returned.: This order has not been paid yet and cannot be returned.
+Another request is being processed on this order, please try again.: Another request is being processed on this order, please try again.
 The return window for this order has closed.: The return window for this order has closed.
 A virtual product cannot be returned.: A virtual product cannot be returned.
+This item is part of a bundle and cannot be returned on its own.: This item is part of a bundle and cannot be returned on its own.
 The returned quantity must be positive.: The returned quantity must be positive.
 The returned quantity exceeds the returnable quantity of this line.: The returned quantity exceeds the returnable quantity of this line.
 The order does not exist.: The order does not exist.
@@ -484,6 +505,7 @@ One of the products in your cart requires an account. Please sign in or create o
 Your cart is empty.: Your cart is empty.
 Choose a delivery address to continue.: Choose a delivery address to continue.
 Choose a delivery method to continue.: Choose a delivery method to continue.
+Remove the products that no carrier can ship to continue.: Remove the products that no carrier can ship to continue.
 Choose a payment method to continue.: Choose a payment method to continue.
 Choose a billing address to continue.: Choose a billing address to continue.
 Complete your billing address with your company identifiers to continue.: Complete your billing address with your company identifiers to continue.
@@ -491,6 +513,16 @@ Accept the required terms to continue.: Accept the required terms to continue.
 Accept the privacy policy to continue.: Accept the privacy policy to continue.
 This form contains %count% errors.: This form contains %count% errors.
 This form contains one error.: This form contains one error.
+
+# Password reset
+This link cannot be used any more. Links expire shortly after they are sent, and can only be used once.: This link cannot be used any more. Links expire shortly after they are sent, and can only be used once.
+Ask for a new one and follow the link in the e-mail you receive.: Ask for a new one and follow the link in the e-mail you receive.
+Ask for a new link: Ask for a new link
+Choose the password you will use from now on.: Choose the password you will use from now on.
+Confirm your new password: Confirm your new password
+Your new password: Your new password
+Your new password again: Your new password again
+Reset password: Reset password
 
 # Tag close button (components/Molecules/Tag/Base.html.twig)
 Remove: Remove
@@ -517,13 +549,14 @@ Ready: Ready
 'The table could not be checked: a reference is too long, or the table holds more than 500 lines.': 'The table could not be checked: a reference is too long, or the table holds more than 500 lines.'
 'The text is too long: a table takes at most 500 lines.': 'The text is too long: a table takes at most 500 lines.'
 'expected a reference and a quantity': 'expected a reference and a quantity'
-'the quantity is not a whole number from 1 to %max%': 'the quantity is not a whole number from 1 to %max%'
+'the quantity is not a number above zero, up to %max%, with three decimals at most': 'the quantity is not a number above zero, up to %max%, with three decimals at most'
+'with commas between the columns, write the decimals with a point: 1.25': 'with commas between the columns, write the decimals with a point: 1.25'
 '%count% line(s) added to your cart.': '%count% line(s) added to your cart.'
 'See my cart': 'See my cart'
 'Paste from a spreadsheet or import a CSV file': 'Paste from a spreadsheet or import a CSV file'
 'The file is too large: a table takes at most 500 lines.': 'The file is too large: a table takes at most 500 lines.'
 'Only a CSV file can be imported.': 'Only a CSV file can be imported.'
-'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma.': 'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma.'
+'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma. A quantity sold by measure takes its decimals: 1,25 or 1.25, with a point when the columns are separated by commas.': 'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma. A quantity sold by measure takes its decimals: 1,25 or 1.25, with a point when the columns are separated by commas.'
 'Lines to import': 'Lines to import'
 'Import these lines': 'Import these lines'
 'Or choose a CSV file': 'Or choose a CSV file'
@@ -538,7 +571,7 @@ Status: Status
 Actions: Actions
 'Reference, line %line%': 'Reference, line %line%'
 'Quantity, line %line%': 'Quantity, line %line%'
-'Enter a whole number from 1 to %max%.': 'Enter a whole number from 1 to %max%.'
+'Enter a quantity above zero, up to %max%, with three decimals at most.': 'Enter a quantity above zero, up to %max%, with three decimals at most.'
 'Variant, line %line%': 'Variant, line %line%'
 '%quantity% in stock': '%quantity% in stock'
 'To check': 'To check'
@@ -580,7 +613,7 @@ Rename: Rename
 'Save': 'Save'
 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.': 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.'
 'The list could not be saved: a list holds at most 500 lines.': 'The list could not be saved: a list holds at most 500 lines.'
-'There is no line to save: type a reference and a whole quantity above zero.': 'There is no line to save: type a reference and a whole quantity above zero.'
+'There is no line to save: type a reference and a quantity above zero.': 'There is no line to save: type a reference and a quantity above zero.'
 'The lines have been added to the list.': 'The lines have been added to the list.'
 'Cart of %date%': 'Cart of %date%'
 'Order %ref%': 'Order %ref%'
@@ -614,3 +647,356 @@ These items will leave in a later shipment.: These items will leave in a later s
 See my order: See my order
 It is waiting for its payment.: It is waiting for its payment.
 On eligible orders: On eligible orders
+'Cannot be delivered to: %destinations%.': "Cannot be delivered to: %destinations%."
+'Can only be delivered to: %destinations%.': "Can only be delivered to: %destinations%."
+'This product cannot be delivered to your address.': "This product cannot be delivered to your address."
+'%products% cannot be shipped to this address. Remove it from your cart or choose another address.': "%products% cannot be shipped to this address. Remove it from your cart or choose another address."
+'%products% cannot be shipped to this address. Remove them from your cart or choose another address.': "%products% cannot be shipped to this address. Remove them from your cart or choose another address."
+'Not available for your address': "Not available for your address"
+'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.': "Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others."
+'This saved payment method can no longer be used: choose another or pay with a new one.': 'This saved payment method can no longer be used: choose another or pay with a new one.'
+Pay part of your order with: Pay part of your order with
+'Nothing is left to pay: your order is paid in full with the means above.': 'Nothing is left to pay: your order is paid in full with the means above.'
+Left to pay: Left to pay
+'The payment method you chose cannot be combined with another payment means: choose another one.': 'The payment method you chose cannot be combined with another payment means: choose another one.'
+Choose how to pay the rest of your order.: Choose how to pay the rest of your order.
+Expires %date%: Expires %date%
+Default: Default
+Too many payments with a saved payment method in a short time. Please try again later, or pay with a new payment method.: Too many payments with a saved payment method in a short time. Please try again later, or pay with a new payment method.
+'This means cannot be combined with another payment method: remove the part or cover the whole total.': 'This means cannot be combined with another payment method: remove the part or cover the whole total.'
+
+# Payment methods saved by the customer (account)
+'My payment methods': 'My payment methods'
+'Your payment method has been deleted': 'Your payment method has been deleted'
+'Your default payment method has been updated': 'Your default payment method has been updated'
+'Your payment provider refused to delete this payment method, it has been kept. Please try again later.': 'Your payment provider refused to delete this payment method, it has been kept. Please try again later.'
+'You have no saved payment method yet': 'You have no saved payment method yet'
+'A payment method you choose to keep while paying an order will be listed here.': 'A payment method you choose to keep while paying an order will be listed here.'
+'Are you sure you want to delete this payment method ?': 'Are you sure you want to delete this payment method ?'
+'Are you sure you want to choose this payment method by default ?': 'Are you sure you want to choose this payment method by default ?'
+'Expired (valid until %date%)': 'Expired (valid until %date%)'
+'You seem to be in %country%.': 'You seem to be in %country%.'
+'See prices for %country%': 'See prices for %country%'
+'Preview: this page is not online as shown.': "Preview: this page is not online as shown."
+Skip to content: Skip to content
+# Product bundles
+'Included in the bundle': 'Included in the bundle'
+'You save %amount%': 'You save %amount%'
+'Optional': 'Optional'
+'Bundle composition': 'Bundle composition'
+'Include %title% in the bundle': 'Include %title% in the bundle'
+'Quantity of %title%': 'Quantity of %title%'
+'This bundle is currently unavailable': 'This bundle is currently unavailable'
+'This composition cannot be sold as chosen, the default one is shown.': 'This composition cannot be sold as chosen, the default one is shown.'
+'The pack %ref can no longer be ordered as it is in your cart. Please remove it and add it again.': 'The pack %ref can no longer be ordered as it is in your cart. Please remove it and add it again.'
+'Another order took the same products at the same moment. Please try again.': 'Another order took the same products at the same moment. Please try again.'
+# Checkout: the core refused the payment because a price moved since the cart was read
+The prices of your cart have changed. Check your cart before paying.: The prices of your cart have changed. Check your cart before paying.
+Pre-order: Pre-order
+'Restock expected on %date%': 'Restock expected on %date%'
+
+# Hold of the stock refused at the checkout (Service/CheckoutStockRefusal)
+"Another buyer took the same products at the same moment. Please try again.": "Another buyer took the same products at the same moment. Please try again."
+"%reference% is held in another cart for the moment. Please adjust your cart or try again later.": "%reference% is held in another cart for the moment. Please adjust your cart or try again later."
+"Some products in your cart are held in another cart for the moment. Please adjust your cart or try again later.": "Some products in your cart are held in another cart for the moment. Please adjust your cart or try again later."
+"Too many attempts to hold your products. Please try again in %delay%.": "Too many attempts to hold your products. Please try again in %delay%."
+"%count% second|%count% seconds": "%count% second|%count% seconds"
+"%count% minute|%count% minutes": "%count% minute|%count% minutes"
+'The quantity of %product% in your cart was adjusted.': 'The quantity of %product% in your cart was adjusted.'
+reference_unit_price: '%price% / %unit%'
+only_quantity_left_in_stock: '%title%: only %count% left in stock.'
+Not enough stock for the smallest quantity this product is sold in: Not enough stock for the smallest quantity this product is sold in
+
+# Price lists and price display modes: what a buyer is told instead of, or beside, a price
+'From %quantity%:': 'From %quantity%:'
+'Log in to see the prices': 'Log in to see the prices'
+'Price on request': 'Price on request'
+'Price by quantity': 'Price by quantity'
+'Request a price': 'Request a price'
+'Not available for purchase': 'Not available for purchase'
+'Price request for %reference%': 'Price request for %reference%'
+"Every week|Every %count% weeks": "Every week|Every %count% weeks"
+"Every month|Every %count% months": "Every month|Every %count% months"
+"Every quarter|Every %count% quarters": "Every quarter|Every %count% quarters"
+"Every year|Every %count% years": "Every year|Every %count% years"
+"Commitment of %count% installment|Commitment of %count% installments": "Commitment of %count% installment|Commitment of %count% installments"
+"Ends after %count% installment|Ends after %count% installments": "Ends after %count% installment|Ends after %count% installments"
+"%count% day free trial|%count% days free trial": "%count% day free trial|%count% days free trial"
+"Free trial": "Free trial"
+"Active": "Active"
+"Suspended": "Suspended"
+"Paused": "Paused"
+"Cancelled": "Cancelled"
+"Ended": "Ended"
+"How do you want to buy it?": "How do you want to buy it?"
+"One-time purchase": "One-time purchase"
+"Subscription": "Subscription"
+"Can be paused": "Can be paused"
+"Sign in to subscribe": "Sign in to subscribe"
+"First installment on %date%": "First installment on %date%"
+"Then": "Then"
+"Your next installments": "Your next installments"
+"for each of the %count% units": "for each of the %count% units"
+"The following installments are charged to the payment method you choose, without further action from you.": "The following installments are charged to the payment method you choose, without further action from you."
+"My subscriptions": "My subscriptions"
+"Amount": "Amount"
+"Next billing date": "Next billing date"
+"See subscription details": "See subscription details"
+"You have no subscription yet": "You have no subscription yet"
+"A product you subscribe to will be listed here.": "A product you subscribe to will be listed here."
+"Your subscription is cancelled. It stays active until the date shown below.": "Your subscription is cancelled. It stays active until the date shown below."
+"Your subscription is paused.": "Your subscription is paused."
+"Your subscription is active again.": "Your subscription is active again."
+"The payment method of your subscription has been changed.": "The payment method of your subscription has been changed."
+"This change is not possible for your subscription in its current state.": "This change is not possible for your subscription in its current state."
+"This payment method cannot be used for this subscription.": "This payment method cannot be used for this subscription."
+"Amount of an installment": "Amount of an installment"
+"Installments paid": "Installments paid"
+"Current period ends on": "Current period ends on"
+"Commitment": "Commitment"
+"Duration": "Duration"
+"Ends on": "Ends on"
+"Payment method": "Payment method"
+"The last installment could not be charged. Choose another payment method below to try again.": "The last installment could not be charged. Choose another payment method below to try again."
+"Pause": "Pause"
+"Resume": "Resume"
+"Cancel the subscription": "Cancel the subscription"
+"Change the payment method": "Change the payment method"
+"Use this payment method": "Use this payment method"
+"You have no other saved payment method for this subscription.": "You have no other saved payment method for this subscription."
+"Installments": "Installments"
+"Installment": "Installment"
+"Paid": "Paid"
+"Failed": "Failed"
+"Pending": "Pending"
+"No installment yet.": "No installment yet."
+"Are you sure you want to cancel this subscription?": "Are you sure you want to cancel this subscription?"
+"Your subscription stays active until %date%. You will not be charged after that date.": "Your subscription stays active until %date%. You will not be charged after that date."
+"This date takes your commitment into account: the installments it covers are still charged.": "This date takes your commitment into account: the installments it covers are still charged."
+"Keep my subscription": "Keep my subscription"
+"Yes, cancel": "Yes, cancel"
+"Buyers": "Buyers"
+"My company": "My company"
+"Invite a buyer": "Invite a buyer"
+"The person receives a link, valid for seven days, to create the password of their account or to sign in.": "The person receives a link, valid for seven days, to create the password of their account or to sign in."
+"E-mail address": "E-mail address"
+"Role": "Role"
+"Send the invitation": "Send the invitation"
+"The invited buyer starts with your own limits, and cannot be given higher ones.": "The invited buyer starts with your own limits, and cannot be given higher ones."
+"Are you sure you want to remove this buyer from the company ?": "Are you sure you want to remove this buyer from the company ?"
+"Invitation": "Invitation"
+"Join %company%": "Join %company%"
+"This invitation is invalid or has expired": "This invitation is invalid or has expired"
+"Ask the administrator of your company to send you a new invitation.": "Ask the administrator of your company to send you a new invitation."
+"Back to the home page": "Back to the home page"
+"You have been invited to join this company with the address %email%.": "You have been invited to join this company with the address %email%."
+"Accept the invitation": "Accept the invitation"
+"This invitation was sent to another e-mail address than the one of the account you are signed in with. Sign out, then open the link again.": "This invitation was sent to another e-mail address than the one of the account you are signed in with. Sign out, then open the link again."
+"An account already exists for this address: sign in to accept the invitation.": "An account already exists for this address: sign in to accept the invitation."
+"Create my account and join": "Create my account and join"
+"Company name": "Company name"
+"E-mail address that receives a copy of the order e-mails": "E-mail address that receives a copy of the order e-mails"
+"you": "you"
+"Limit per order": "Limit per order"
+"Limit per period": "Limit per period"
+"Period": "Period"
+"No period": "No period"
+"Week": "Week"
+"Month": "Month"
+"Year": "Year"
+"Remove from the company": "Remove from the company"
+"This buyer holds rights beyond yours: only a buyer with the same rights can change them.": "This buyer holds rights beyond yours: only a buyer with the same rights can change them."
+"Your company has no buyer yet": "Your company has no buyer yet"
+"The details of your company have been updated": "The details of your company have been updated"
+"The buyer has been updated": "The buyer has been updated"
+"The buyer has left your company": "The buyer has left your company"
+"The invitation has been sent": "The invitation has been sent"
+"You have joined the company": "You have joined the company"
+"Please check what you typed: the change was not saved": "Please check what you typed: the change was not saved"
+"The registration number or the VAT number is not valid: the change was not saved": "The registration number or the VAT number is not valid: the change was not saved"
+"Please type a valid e-mail address and choose a role": "Please type a valid e-mail address and choose a role"
+"The registration number and the VAT number can no longer be changed here: orders of your company were placed without VAT on them. Please contact the shop.": "The registration number and the VAT number can no longer be changed here: orders of your company were placed without VAT on them. Please contact the shop."
+"A company keeps at least one administrator: give the role to another buyer first": "A company keeps at least one administrator: give the role to another buyer first"
+"You cannot give a role or limits beyond your own, nor change a buyer who holds more rights than you": "You cannot give a role or limits beyond your own, nor change a buyer who holds more rights than you"
+"Too many invitations have been sent, please try again later": "Too many invitations have been sent, please try again later"
+"This person already belongs to a company": "This person already belongs to a company"
+"The invitation could not be sent, please try again later": "The invitation could not be sent, please try again later"
+"This buyer does not exist any more": "This buyer does not exist any more"
+"Company details": "Company details"
+"Orders of the company": "Orders of the company"
+"Your company account is suspended: orders cannot be placed until it is reactivated.": "Your company account is suspended: orders cannot be placed until it is reactivated."
+"My personal addresses": "My personal addresses"
+"Addresses of my company": "Addresses of my company"
+"Placed by": "Placed by"
+"Shared with the company": "Shared with the company"
+"Share this address with my company": "Share this address with my company"
+"My quotes": "My quotes"
+"Quote %ref%": "Quote %ref%"
+"Valid until %date%": "Valid until %date%"
+"You have no quotes yet": "You have no quotes yet"
+"Ask for a quote from your cart: the shop answers line by line.": "Ask for a quote from your cart: the shop answers line by line."
+"Go to my cart": "Go to my cart"
+"Waiting for the shop": "Waiting for the shop"
+"Quote received": "Quote received"
+"Counter-proposal sent": "Counter-proposal sent"
+"Accepted": "Accepted"
+"Declined": "Declined"
+"Ordered": "Ordered"
+"Lines of the quote. The prices are for one unit, without taxes.": "Lines of the quote. The prices are for one unit, without taxes."
+"Catalogue price": "Catalogue price"
+"Negotiated price": "Negotiated price"
+"Your counter-proposal": "Your counter-proposal"
+"Price": "Price"
+"Discount, taxes included": "Discount, taxes included"
+"Discount granted on the lines": "Discount granted on the lines"
+"Shipping, without taxes": "Shipping, without taxes"
+"Total without taxes": "Total without taxes"
+"Total with taxes": "Total with taxes"
+"Request a quote": "Request a quote"
+"Your request has been sent. The shop will answer with a quote, and you will be told by e-mail.": "Your request has been sent. The shop will answer with a quote, and you will be told by e-mail."
+"The promo code of your cart is not part of the quote: the shop sets the prices line by line.": "The promo code of your cart is not part of the quote: the shop sets the prices line by line."
+"This quote has expired: it can no longer be accepted.": "This quote has expired: it can no longer be accepted."
+"Extension of the quote %ref%": "Extension of the quote %ref%"
+"Ask the shop for an extension": "Ask the shop for an extension"
+"Valid until": "Valid until"
+"Needed by": "Needed by"
+"Revision": "Revision"
+"Your comment": "Your comment"
+"Message from the shop": "Message from the shop"
+"Back to my quotes": "Back to my quotes"
+"Download the quote": "Download the quote"
+"History of the revisions": "History of the revisions"
+"Show the history of the revisions": "Show the history of the revisions"
+"Revision %number%": "Revision %number%"
+"Answer of the shop": "Answer of the shop"
+"Your request": "Your request"
+"Download this revision": "Download this revision"
+"My cart": "My cart"
+"The shop receives your cart as it is now and answers with a quote, line by line. Your cart stays as it is.": "The shop receives your cart as it is now and answers with a quote, line by line. Your cart stays as it is."
+"Comment for the shop": "Comment for the shop"
+"Day you need the goods": "Day you need the goods"
+"Send my request": "Send my request"
+"Back to my cart": "Back to my cart"
+"Please type a valid date for the day you need the goods.": "Please type a valid date for the day you need the goods."
+"This shop does not take requests for quotes.": "This shop does not take requests for quotes."
+"A quote cannot be asked for an empty cart.": "A quote cannot be asked for an empty cart."
+"Your role in your company does not allow you to ask for quotes.": "Your role in your company does not allow you to ask for quotes."
+"This cart does not belong to you.": "This cart does not belong to you."
+"Some lines of the cart cannot be quoted: their product is no longer sold or cannot be priced for a quote.": "Some lines of the cart cannot be quoted: their product is no longer sold or cannot be priced for a quote."
+"You may not use this address on a quote.": "You may not use this address on a quote."
+"The day the goods are needed by cannot be in the past.": "The day the goods are needed by cannot be in the past."
+"A promo code cannot be used on a quote.": "A promo code cannot be used on a quote."
+"The lines of a quote cannot be changed: ask the shop for another quote.": "The lines of a quote cannot be changed: ask the shop for another quote."
+"Your counter-proposal has been sent. The shop will answer with a new quote.": "Your counter-proposal has been sent. The shop will answer with a new quote."
+"You have declined this quote.": "You have declined this quote."
+"Accepting the quote takes you to the payment of your order, at the prices of the quote.": "Accepting the quote takes you to the payment of your order, at the prices of the quote."
+"Accept the quote and pay": "Accept the quote and pay"
+"Make a counter-proposal": "Make a counter-proposal"
+"Decline the quote": "Decline the quote"
+"Declining closes the quote: it cannot be accepted afterwards, and you would have to ask for another one.": "Declining closes the quote: it cannot be accepted afterwards, and you would have to ask for another one."
+"Yes, decline this quote": "Yes, decline this quote"
+"Type the quantity or the unit price, without taxes, you would rather have. A line left empty is not discussed.": "Type the quantity or the unit price, without taxes, you would rather have. A line left empty is not discussed."
+"Your counter-proposal, line by line": "Your counter-proposal, line by line"
+"Quantity offered": "Quantity offered"
+"Price offered": "Price offered"
+"Quantity you would like": "Quantity you would like"
+"Unit price you would like, without taxes": "Unit price you would like, without taxes"
+"Type a quantity above zero, in digits.": "Type a quantity above zero, in digits."
+"Type a price above zero, in digits.": "Type a price above zero, in digits."
+"Send my counter-proposal": "Send my counter-proposal"
+"Some of what you typed is not a figure. Correct the fields marked below.": "Some of what you typed is not a figure. Correct the fields marked below."
+"A counter-proposal must ask for a quantity or a price on at least one line.": "A counter-proposal must ask for a quantity or a price on at least one line."
+"Too many counter-proposals. Please retry later.": "Too many counter-proposals. Please retry later."
+"Your role in your company does not allow you to answer quotes.": "Your role in your company does not allow you to answer quotes."
+"The quote has a more recent revision than the one you answered.": "The quote has a more recent revision than the one you answered."
+"The quote is not in a state that allows this.": "The quote is not in a state that allows this."
+"A counter-proposal can only discuss the lines of the revision it answers.": "A counter-proposal can only discuss the lines of the revision it answers."
+"A line can be discussed once in a counter-proposal.": "A line can be discussed once in a counter-proposal."
+"The quantity asked for must be a positive number.": "The quantity asked for must be a positive number."
+"The price asked for must be a positive amount.": "The price asked for must be a positive amount."
+"Some lines of this quote are no longer sold, so it cannot be accepted.": "Some lines of this quote are no longer sold, so it cannot be accepted."
+"The currency of this quote is no longer available, so it cannot be accepted.": "The currency of this quote is no longer available, so it cannot be accepted."
+"An order was already placed for this quote.": "An order was already placed for this quote."
+"The quote was not found.": "The quote was not found."
+"The cart in hand is the cart of an accepted quote: its lines cannot be changed.": "The cart in hand is the cart of an accepted quote: its lines cannot be changed."
+"The quote is left as it is: you can accept it again from its page.": "The quote is left as it is: you can accept it again from its page."
+"This product could not be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add it.": "This product could not be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add it."
+"None of these lines could be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add them.": "None of these lines could be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add them."
+"You accepted this quote and its payment is not done: resume it, at the prices of the quote.": "You accepted this quote and its payment is not done: resume it, at the prices of the quote."
+"Resume the payment": "Resume the payment"
+"Requested amount": "Requested amount"
+"This shop only sells through quotes: ask for a quote for this cart.": "This shop only sells through quotes: ask for a quote for this cart."
+"The delivery address of your quote": "The delivery address of your quote"
+"The carrier of your quote": "The carrier of your quote"
+"The carrier of your quote does not deliver to this address.": "The carrier of your quote does not deliver to this address."
+"The carrier of a quote is the one it was agreed with and cannot be changed.": "The carrier of a quote is the one it was agreed with and cannot be changed."
+"The delivery address of a quote is the one it was agreed with and cannot be changed.": "The delivery address of a quote is the one it was agreed with and cannot be changed."
+"Reverse charge: the VAT of this quote is owed by the buyer.": "Reverse charge: the VAT of this quote is owed by the buyer."
+"See your order %ref%": "See your order %ref%"
+"This quote has no such revision.": "This quote has no such revision."
+"The cart of a quote cannot be turned into a new request for a quote.": "The cart of a quote cannot be turned into a new request for a quote."
+"The cart of this quote no longer holds what was accepted: accept the quote again.": "The cart of this quote no longer holds what was accepted: accept the quote again."
+"Your company account is suspended: quotes cannot be asked for or answered until it is reactivated.": "Your company account is suspended: quotes cannot be asked for or answered until it is reactivated."
+"To get an extension, contact the shop and give the reference of this quote.": "To get an extension, contact the shop and give the reference of this quote."
+"The promo code of your cart will not be part of the quote: the shop sets the prices line by line.": "The promo code of your cart will not be part of the quote: the shop sets the prices line by line."
+"Your delivery address": "Your delivery address"
+"Your delivery method": "Your delivery method"
+"Show the lines of this revision": "Show the lines of this revision"
+"Payment on account is not available for this order: choose another payment method.": "Payment on account is not available for this order: choose another payment method."
+"Payment due %days% days from the invoice date": "Payment due %days% days from the invoice date"
+"Payment due %days% days end of month": "Payment due %days% days end of month"
+"Payment due at the end of the month": "Payment due at the end of the month"
+"Payment due on receipt of the invoice": "Payment due on receipt of the invoice"
+"Approvals": "Approvals"
+"Waiting for a decision": "Waiting for a decision"
+"Approved": "Approved"
+"Rejected": "Rejected"
+"Request": "Request"
+"Order approval": "Order approval"
+"Asked by %name% on %date%": "Asked by %name% on %date%"
+"The request is valid until %date%.": "The request is valid until %date%."
+"Reason of the refusal": "Reason of the refusal"
+"Why this order needs an approval": "Why this order needs an approval"
+"Comment of the buyer": "Comment of the buyer"
+"Frozen order": "Frozen order"
+"Comment for the buyer": "Comment for the buyer"
+"Accept the order": "Accept the order"
+"Reject the order": "Reject the order"
+"Your order has been accepted: you can pay it now, at the prices below.": "Your order has been accepted: you can pay it now, at the prices below."
+"Pay my order": "Pay my order"
+"This request cannot be accepted: some products can no longer be ordered.": "This request cannot be accepted: some products can no longer be ordered."
+"No request here": "No request here"
+"Your order is waiting for approval": "Your order is waiting for approval"
+"An approver of your company has to accept it before you can pay. You will receive an e-mail as soon as it is decided, with a link to pay at the prices below. Nothing has been charged and your cart is empty.": "An approver of your company has to accept it before you can pay. You will receive an e-mail as soon as it is decided, with a link to pay at the prices below. Nothing has been charged and your cart is empty."
+"Why your order needs an approval": "Why your order needs an approval"
+"Approvers notified": "Approvers notified"
+"No approver is registered for your company yet: please contact the shop.": "No approver is registered for your company yet: please contact the shop."
+"Leave a comment for the approvers": "Leave a comment for the approvers"
+"Send the comment": "Send the comment"
+"The request has been accepted: the buyer receives a link to pay the order.": "The request has been accepted: the buyer receives a link to pay the order."
+"The request has been rejected: the buyer is told why.": "The request has been rejected: the buyer is told why."
+"Your comment has been sent to the approvers.": "Your comment has been sent to the approvers."
+"This request does not exist any more.": "This request does not exist any more."
+"You are not allowed to decide on this request.": "You are not allowed to decide on this request."
+"This request has already been closed: it can no longer be decided.": "This request has already been closed: it can no longer be decided."
+"This request has expired: it can no longer be decided.": "This request has expired: it can no longer be decided."
+"Another decision is being taken on this request right now. Please try again in a few seconds.": "Another decision is being taken on this request right now. Please try again in a few seconds."
+"Please give the reason of the refusal: the buyer reads it.": "Please give the reason of the refusal: the buyer reads it."
+"Please type your comment.": "Please type your comment."
+"Some products of this order can no longer be ordered: %lines%": "Some products of this order can no longer be ordered: %lines%"
+"This link is being followed at this very moment. Please try again in a few seconds.": "This link is being followed at this very moment. Please try again in a few seconds."
+"This link is no longer valid.": "This link is no longer valid."
+"The price of this product changed since the request: %gap% without taxes (now %current%).": "The price of this product changed since the request: %gap% without taxes (now %current%)."
+"This product is out of stock.": "This product is out of stock."
+"This product is no longer offered.": "This product is no longer offered."
+"This product no longer exists.": "This product no longer exists."
+"Request created": "Request created"
+"Comment added": "Comment added"
+"Request accepted": "Request accepted"
+"Request rejected": "Request rejected"
+"Request expired": "Request expired"
+"Request closed": "Request closed"
+"Delay extended": "Delay extended"
+"Approvers reminded": "Approvers reminded"
+"Cart rebuilt for the payment": "Cart rebuilt for the payment"
+"Order placed": "Order placed"

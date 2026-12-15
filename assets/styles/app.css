@@ -16,6 +16,11 @@
    inside: without this, the loading state stops dimming. */
 @source inline("opacity-50 pointer-events-none");
 
+/* The heading components take their look from a `titleStyle` prop, so h1 to h6 are written
+   as a variable class, which the scanner cannot read: all six are emitted whatever the
+   templates say (they are @utility, emitted only when detected). */
+@source inline("h1 h2 h3 h4 h5 h6");
+
 /* Theme and utilities : automatic layering / per file layering */
 @import "./variables.css";
 @import "./cms.css";
@@ -43,6 +48,8 @@
 
 /* Other components are put on components layer : sublayers can be defined inside to allow further customization */
 @layer components {
+  @import "../../components/Atoms/TaxMention/Base.css";
+
   @import "../../components/Fields/Input/Base.css";
   @import "../../components/Fields/Input/Password.css";
   @import "../../components/Fields/Checkbox/Base.css";
@@ -56,6 +63,8 @@
   @import "../../components/Molecules/Pagination/Base.css";
   @import "../../components/Molecules/Score/Base.css";
   @import "../../components/Molecules/Rating/Base.css";
+  @import "../../components/Molecules/Price/Base.css";
+  @import "../../components/Molecules/BundleIncluded/Base.css";
   @import "../../components/Molecules/Countdown/Base.css";
   @import "../../components/Molecules/Tooltip/Base.css";
   @import "../../components/Molecules/Favorite/Base.css";
@@ -67,6 +76,7 @@
   @import "../../components/Molecules/FilterList/Base.css";
   @import "../../components/Molecules/FilterSelect/Base.css";
   @import "../../components/Molecules/SnackBar/Base.css";
+  @import "../../components/Molecules/CountrySuggestion/Base.css";
   @import "../../components/Molecules/FormErrors/Base.css";
   @import "../../components/Molecules/CheckoutSteps/Base.css";
   @import "../../components/Molecules/RadioButton/Base.css";
@@ -87,6 +97,7 @@
   @import "../../components/Organisms/ArticleCard/Base.css";
   @import "../../components/Organisms/AddressCard/Base.css";
   @import "../../components/Organisms/CartItem/Base.css";
+  @import "../../components/Organisms/BundleComposition/Base.css";
   @import "../../components/Organisms/CartItemDelete/Base.css";
   @import "../../components/Organisms/QuickOrderTable/Base.css";
   @import "../../components/Organisms/SaveToPurchaseList/Base.css";
@@ -162,6 +173,28 @@ main {
   display: flex;
   flex-direction: column;
   flex: 1 0 auto;
+
+  /* Focused by the skip link only, as a landing point: a ring around the whole page says nothing. */
+  &:focus {
+    outline: none;
+  }
+}
+
+.SkipLink {
+  position: absolute;
+  inset-inline-start: --spacing(4);
+  top: --spacing(4);
+  z-index: 100;
+  padding: --spacing(3) --spacing(4);
+  color: var(--color-white);
+  background: var(--color-black);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
 }
 
 /* Unlayered on purpose: must beat the Typography plugin's own max-width, which lives in @layer utilities. */

@@ -1,0 +1,23 @@
+{# The sentence of a success or a refusal named by the query string or the controller; unknown codes say nothing. #}
+{# @param notice ?array{type: string, code: string}, error ?string #}
+{% set successes = {
+    accepted: 'The request has been accepted: the buyer receives a link to pay the order.'|trans,
+    rejected: 'The request has been rejected: the buyer is told why.'|trans,
+    commented: 'Your comment has been sent to the approvers.'|trans,
+} %}
+{% set errors = {
+    not_found: 'This request does not exist any more.'|trans,
+    decision_refused: 'You are not allowed to decide on this request.'|trans,
+    already_decided: 'This request has already been closed: it can no longer be decided.'|trans,
+    expired: 'This request has expired: it can no longer be decided.'|trans,
+    in_progress: 'Another decision is being taken on this request right now. Please try again in a few seconds.'|trans,
+    reason_required: 'Please give the reason of the refusal: the buyer reads it.'|trans,
+    comment_required: 'Please type your comment.'|trans,
+    error: 'An error has occurred, please try again later'|trans,
+} %}
+{% set shownError = error|default(notice and notice.type == 'error' ? notice.code : null) %}
+{% if shownError %}
+    <twig:Molecules:SnackBar:Base variant="error" :withIcon="true" text="{{ errors[shownError]|default(errors.error) }}" class="w-full mb-6" data-testid="approval-error" />
+{% elseif notice and notice.type == 'success' and successes[notice.code] is defined %}
+    <twig:Molecules:SnackBar:Base variant="success" :withIcon="true" text="{{ successes[notice.code] }}" class="w-full mb-6" data-testid="approval-success" />
+{% endif %}

@@ -2,6 +2,8 @@
 
 {% block title %}{{ 'Login'|trans }}{% endblock %}
 
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
 {% block body %}
     {% set form = getForm('thelia.front.customer.login') %}
     {% form_theme form with flexy_form_themes only %}
@@ -14,7 +16,7 @@
             <twig:Molecules:SnackBar:Base variant="informative" withIcon text="{{ message }}" class="mb-6" />
         {% endfor %}
 
-        <h2 class="h2 text-black mb-4">{{ 'Log in'|trans }}</h2>
+        <h1 class="h2 text-black mb-4">{{ 'Log in'|trans }}</h1>
 
         {{ theme_hook('login.form.top') }}
 

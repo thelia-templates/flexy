@@ -14,15 +14,31 @@ declare(strict_types=1);
 
 namespace FlexyBundle;
 
+use FlexyBundle\DependencyInjection\Compiler\BundleServicesPass;
+use FlexyBundle\DependencyInjection\Compiler\SubscriptionServicesPass;
 use FlexyBundle\DependencyInjection\Compiler\TwigComponentDebugDirectoryPass;
+use FlexyBundle\EventListener\TailwindMinifiedBuildListener;
+use FlexyBundle\Showcase\ShowcaseLogoPass;
+use FlexyBundle\Showcase\ShowcasePageBackground;
+use FlexyBundle\Showcase\ShowcasePrimaryColour;
+use FlexyBundle\Showcase\ShowcaseViewports;
 use FlexyBundle\Template\FrontTemplateChain;
 use Symfony\Component\AssetMapper\AssetMapperInterface;
+use OpenStudio\UxShowcaseBundle\Library\ComponentLibraryInterface;
+use OpenStudio\UxShowcaseBundle\OpenStudioUxShowcaseBundle;
+use Symfony\Component\AssetMapper\Event\PreAssetsCompileEvent;
+use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
+use Symfony\Component\Config\Definition\Processor;
+use Symfony\Component\Config\Resource\FileResource;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Extension\ConfigurationExtensionInterface;
 use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 use Symfony\UX\Icons\Registry\LocalSvgIconRegistry;
 
+use function Symfony\Component\DependencyInjection\Loader\Configurator\param;
 use function Symfony\Component\DependencyInjection\Loader\Configurator\service;
+use function Symfony\Component\DependencyInjection\Loader\Configurator\service_closure;
 
 class FlexyBundle extends AbstractBundle
 {
@@ -34,6 +50,9 @@ class FlexyBundle extends AbstractBundle
         parent::build($container);
 
         $container->addCompilerPass(new TwigComponentDebugDirectoryPass());
+        $container->addCompilerPass(new BundleServicesPass());
+        $container->addCompilerPass(new SubscriptionServicesPass());
+        $container->addCompilerPass(new ShowcaseLogoPass());
     }
 
     /**
@@ -44,6 +63,8 @@ class FlexyBundle extends AbstractBundle
     {
         $this->importServices($container);
         $this->registerTemplateChainIcons($container, $builder);
+        $this->registerTailwindMinifiedBuildListener($container, $builder);
+        $this->registerShowcaseLibrary($container, $builder);
     }
 
 
@@ -58,8 +79,137 @@ class FlexyBundle extends AbstractBundle
         $this->prependConfigStimulus($builder);
         $this->prependConfigTranslator($builder);
         $this->prependConfigPackages($container);
+        $this->prependConfigShowcase($builder);
     }
 
+    /**
+     * The component showcase is a suggestion, not a requirement: the adapter implements its
+     * interfaces, so it is registered only where they exist (`interface_exists`, not `class_exists`,
+     * which answers false for an interface) and where its bundle is registered in this environment.
+     * A package that is installed but whose bundle is not (declared for `dev` only, or forgotten)
+     * has no `ComponentCatalog` service: the adapter would autowire a service that is not there.
+     */
+    private function registerShowcaseLibrary(ContainerConfigurator $containerConfigurator, ContainerBuilder $containerBuilder): void
+    {
+        if (!$this->isShowcaseInstalled() || !$this->isShowcaseBundleRegistered($containerBuilder)) {
+            return;
+        }
+
+        $containerConfigurator->import('../config/showcase.yaml');
+    }
+
+    protected function isShowcaseInstalled(): bool
+    {
+        return interface_exists(ComponentLibraryInterface::class);
+    }
+
+    /**
+     * loadExtension() runs in a temporary container that holds this bundle's extension alone, so the
+     * bundles of the kernel are read; the extension is asked too, for a container that has it.
+     */
+    private function isShowcaseBundleRegistered(ContainerBuilder $containerBuilder): bool
+    {
+        $bundles = $containerBuilder->hasParameter('kernel.bundles') ? $containerBuilder->getParameter('kernel.bundles') : [];
+
+        return \in_array(OpenStudioUxShowcaseBundle::class, $bundles, true) || $containerBuilder->hasExtension('ux_showcase');
+    }
+
+    /**
+     * The showcase previews at the breakpoints of the theme. Prepended, so the configuration of the
+     * application is merged after it, and a `viewports` of the application replaces the whole list.
+     * The stylesheet is a resource of the container, so a changed breakpoint rebuilds it in debug.
+     */
+    private function prependConfigShowcase(ContainerBuilder $containerBuilder): void
+    {
+        if (!$containerBuilder->hasExtension('ux_showcase')) {
+            return;
+        }
+
+        // The name of the theme heads the showcase; the application keeps the hand on it. The logo is
+        // set by ShowcaseLogoPass, which reads the URL of the asset when the container is built.
+        $config = ['title' => 'Flexy'];
+
+        $variablesDirectory = $this->getFrontTemplateChain($containerBuilder)->nearest('assets/styles/variables.css', is_file(...));
+        $variablesFile = null === $variablesDirectory ? null : $variablesDirectory . '/assets/styles/variables.css';
+        $css = null === $variablesFile ? '' : (string) file_get_contents($variablesFile);
+
+        if (null !== $variablesFile) {
+            $containerBuilder->addResource(new FileResource($variablesFile));
+        }
+
+        $viewports = ShowcaseViewports::fromCss($css);
+
+        // Nothing but the responsive entry: no breakpoint to offer, the bundle keeps its own widths.
+        if (\count($viewports) >= 2) {
+            $config['viewports'] = $viewports;
+        }
+
+        // The body of the theme paints its own page colour over the one the showcase sets, so a light,
+        // white or dark choice would change nothing: the theme offers none, and the showcase then hides
+        // its selector. An empty list is refused before 0.3.2 (and an absent key keeps the default
+        // list), so it is prepended only where the installed package accepts it. An application that
+        // declares `backgrounds` replaces it.
+        if ($this->showcaseAcceptsNoBackground($containerBuilder)) {
+            $config['backgrounds'] = [];
+        }
+
+        // `theme` exists from 0.3.0 of the package, its `page_background` from 0.3.4; an older one would
+        // fail on the unknown key. The page background is the colour the toolkit lays its pages on.
+        $theme = [];
+        $primaryColour = ShowcasePrimaryColour::fromCss($css);
+        if (null !== $primaryColour && property_exists('OpenStudio\\UxShowcaseBundle\\ShowcaseConfiguration', 'primaryColor')) {
+            $theme['primary_color'] = $primaryColour;
+        }
+        $pageBackground = ShowcasePageBackground::fromCss($css);
+        if (null !== $pageBackground && property_exists('OpenStudio\\UxShowcaseBundle\\ShowcaseConfiguration', 'pageBackground')) {
+            $theme['page_background'] = $pageBackground;
+        }
+        if ([] !== $theme) {
+            $config['theme'] = $theme;
+        }
+
+        $containerBuilder->prependExtensionConfig('ux_showcase', $config);
+    }
+
+
+    /**
+     * Asked of the configuration of the package rather than of its version number: whatever installs it
+     * (a release, a branch, a path), what counts is that an empty `backgrounds` is accepted.
+     */
+    private function showcaseAcceptsNoBackground(ContainerBuilder $containerBuilder): bool
+    {
+        $extension = $containerBuilder->getExtension('ux_showcase');
+        $configuration = $extension instanceof ConfigurationExtensionInterface ? $extension->getConfiguration([], $containerBuilder) : null;
+
+        if (null === $configuration) {
+            return false;
+        }
+
+        try {
+            (new Processor())->processConfiguration($configuration, [['backgrounds' => []]]);
+        } catch (InvalidConfigurationException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function registerTailwindMinifiedBuildListener(ContainerConfigurator $container, ContainerBuilder $builder): void
+    {
+        // A child template may run without the Tailwind bundle: nothing to build then. The
+        // extension cannot be asked: loadExtension() runs in a temporary container that holds
+        // this bundle's extension alone, so the bundles of the kernel are read instead.
+        $bundles = $builder->hasParameter('kernel.bundles') ? $builder->getParameter('kernel.bundles') : [];
+
+        if (!\in_array('Symfonycasts\\TailwindBundle\\SymfonycastsTailwindBundle', $bundles, true) || !$this->isAssetMapperAvailable($builder)) {
+            return;
+        }
+
+        $container->services()
+            ->set(TailwindMinifiedBuildListener::class)
+            ->args([service_closure('tailwind.builder'), param('kernel.debug')])
+            ->tag('kernel.event_listener', ['event' => PreAssetsCompileEvent::class]);
+    }
 
     private function importServices(ContainerConfigurator $containerConfigurator): void
     {

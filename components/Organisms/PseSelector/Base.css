@@ -12,6 +12,10 @@
     justify-content: space-between;
   }
 
+  .PseSelector-restock {
+    color: var(--color-grey-dark);
+  }
+
   .PseSelector-attributes > ul {
     display: grid;
 
@@ -33,8 +37,8 @@
   /*
    * Below md the label is the closed state of the drawer, so it shows the SELECTED value (via
    * data-selected-label) rather than the attribute name, with a chevron. From md the drawer is
-   * static (MobileDrawer turns inline at md) and the label goes back to being a plain heading —
-   * hence pointer-events: none, there is nothing left to open.
+   * static (MobileDrawer turns inline at md): the trigger is hidden, so it leaves the tab order,
+   * and .PseSelector-choiceHeading takes its place.
    */
   .PseSelector-choiceLabel {
     @apply paragraph-4;
@@ -46,9 +50,18 @@
     /* 13px + the 24px icon box + the 1px border = the 52px row height of the mockup */
     padding: 0.8125rem 0.875rem;
     border: 1px solid var(--color-grey-lighter);
+    width: 100%;
     font-size: 0;
+    text-align: start;
+    color: inherit;
+    background: none;
     cursor: pointer;
     outline: none;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-focus);
+      outline-offset: 2px;
+    }
 
     &::before {
       content: attr(data-selected-label);
@@ -67,19 +80,20 @@
     }
 
     @variant md {
+      display: none;
+    }
+  }
+
+  .PseSelector-choiceHeading {
+    display: none;
+
+    @variant md {
+      @apply paragraph-4;
+
       display: block;
-      padding: 0;
       margin-bottom: 0.5rem;
-      border: none;
-      font-size: var(--font-size-paragraph-4);
       font-weight: 600;
       color: var(--color-black);
-      pointer-events: none;
-
-      &::before,
-      &::after {
-        content: none;
-      }
     }
   }
 
@@ -161,27 +175,32 @@
     }
   }
 
-  .PseSelector-price {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    color: var(--color-black);
-  }
-
-  .PseSelector-originalPrice {
-    text-decoration: line-through;
-  }
-
-  /* Two stacked controls below md, a single merged pill from md — see the unlayered block below. */
+  /* Two stacked controls below md, a single merged pill from md — see the unlayered block below.
+     A quantity sold by measure keeps the stacked layout at every width: its field holds a value
+     and a unit ("1,25 kg"), which the merged pill squeezes the add-to-cart label against. */
   .PseSelector-addToCart {
     display: flex;
     flex-direction: column;
     gap: 1.375rem;
+  }
 
+  .PseSelector-addToCart:not(.PseSelector-addToCart--stacked) {
     @variant md {
       flex-direction: row;
       gap: 0;
     }
+  }
+}
+
+/* Where the stepper sits on its own line: below md, and at every width for a quantity sold by
+   measure (.PseSelector-addToCart--stacked). */
+@custom-variant pse-stacked {
+  @media not all and (width >= 48rem) {
+    @slot;
+  }
+
+  &:where(.PseSelector-addToCart--stacked, .PseSelector-addToCart--stacked *) {
+    @slot;
   }
 }
 
@@ -195,7 +214,7 @@
  */
 
 /* From md the two halves merge into one pill: inner corners squared off, hairline between them. */
-.PseSelector-addToCart > .ButtonQuantity button:last-of-type {
+.PseSelector-addToCart:not(.PseSelector-addToCart--stacked) > .ButtonQuantity button:last-of-type {
   @variant md {
     border-start-end-radius: 0;
     border-end-end-radius: 0;
@@ -203,7 +222,7 @@
   }
 }
 
-.PseSelector-addToCart > .button {
+.PseSelector-addToCart:not(.PseSelector-addToCart--stacked) > .button {
   @variant md {
     flex: 1;
     border-start-start-radius: 0;
@@ -218,7 +237,7 @@
  * borders that the merged version strips don't have to be rebuilt one edge at a time.
  */
 .PseSelector-addToCart > .ButtonQuantity {
-  @variant max-md {
+  @variant pse-stacked {
     width: 12rem;
     /* Matches the add-to-cart button below it, which is a `large` Button */
     min-height: 3.5rem;
@@ -230,8 +249,9 @@
 }
 
 .PseSelector-addToCart > .ButtonQuantity button,
-.PseSelector-addToCart > .ButtonQuantity input {
-  @variant max-md {
+.PseSelector-addToCart > .ButtonQuantity input,
+.PseSelector-addToCart > .ButtonQuantity .ButtonQuantity__unit {
+  @variant pse-stacked {
     background: transparent;
     color: var(--color-black);
     border: 0;

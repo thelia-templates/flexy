@@ -6,11 +6,11 @@
     {{ theme_hook('order-placed.top') }}
     <div class="flex flex-col items-center justify-center text-center text-black">
         {{ ux_icon('cart-illustration', {class: 'w-40 h-auto block mx-auto mb-6'}) }}
-        <h3 class="mt-4 h3">{{ 'Thanks for your order !'|trans }}</h3>
+        <h1 class="mt-4 h3">{{ 'Thanks for your order !'|trans }}</h1>
         <p class="paragraph-3 mt-4 mb-8">
             {# Paid only when the payment module says so: a cheque, a bank transfer or a
                payment the gateway confirms later leave the order waiting for its money. #}
-            {% if placed_order|default(null) and placed_order.isPaid() %}
+            {% if (placed_order ?? null) is not null and placed_order.isPaid() %}
                 <span class="block">{{ 'Your payment has been confirmed'|trans }}</span>
             {% else %}
                 <span class="block">{{ 'Your order has been placed'|trans }}</span>
@@ -20,7 +20,7 @@
         </p>
         {# What the payment module has left to say about the order: where to send a cheque,
            which bank account to transfer to. Each module answers for its own orders. #}
-        {% if placed_order|default(null) %}
+        {% if (placed_order ?? null) is not null %}
             {{ theme_hook('order-placed.additional-payment-info', {order: placed_order}) }}
         {% endif %}
         {# What was bought and where it goes, read off the order itself: the buyer leaves this
@@ -32,8 +32,9 @@
                 <p class="paragraph-3 mb-6">
                     <bdi>{{ recap.createdAt|format_date() }}</bdi>
                     &middot;
-                    {{ 'Total (including VAT)'|trans }}
-                    <strong><span dir="ltr" data-testid="order-recap-total">{{ recap.totalAmount|format_currency(recap.currencyCode, locale: lang_code) }}</span></strong>
+                    {% set recapTotal = order_total(recap) %}
+                    {{ 'Total'|trans }}
+                    <strong><span dir="ltr" data-testid="order-recap-total">{{ recapTotal.amount|format_currency(recap.currencyCode, locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="recapTotal.display" /></strong>
                 </p>
 
                 <div class="flex flex-col gap-2">

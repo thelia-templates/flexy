@@ -19,6 +19,7 @@ use FlexyBundle\Service\DeliveryDateBridge;
 use FlexyBundle\Service\ModuleStepSettlement;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveListener;
 use Symfony\UX\LiveComponent\Attribute\LiveProp;
@@ -27,15 +28,21 @@ use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\Service\CartGuard;
 use Thelia\Domain\Checkout\DTO\CheckoutStepView;
+use Thelia\Domain\Checkout\Exception\DeliveryAddressMovedException;
+use Thelia\Domain\Checkout\Exception\DeliveryExcludedByProductException;
+use Thelia\Domain\Checkout\Exception\DestinationRestrictedException;
 use Thelia\Domain\Checkout\Exception\EmptyCartException;
 use Thelia\Domain\Checkout\Exception\IncompleteInvoiceAddressException;
+use Thelia\Domain\Checkout\Exception\InvalidDeliveryException;
 use Thelia\Domain\Checkout\Exception\MissingAddressException;
 use Thelia\Domain\Checkout\Exception\MissingConsentException;
+use Thelia\Domain\Checkout\Service\CheckoutPaymentOffer;
 use Thelia\Domain\Checkout\Service\CheckoutProgressionService;
 use Thelia\Domain\Checkout\Service\ConsentGuard;
 use Thelia\Domain\Checkout\Service\Step\CheckoutStepProviderInterface;
 use Thelia\Model\Cart;
 use Thelia\Model\CheckoutStep;
+use Thelia\Model\ModuleQuery;
 
 /**
  * The button that leads out of a step, live until the step is settled.
@@ -45,10 +52,11 @@ use Thelia\Model\CheckoutStep;
  * button greyed out forever, waiting for a carrier nobody is ever asked for.
  *
  * Whether a step is settled is answered here rather than by the progression. The
- * deliberate compromise: the progression's delivery check asks every shipping module for
- * a quote — a module call, possibly an outgoing HTTP request — and this runs on every
- * live event, down to each consent box ticked on the payment step. So the delivery is
- * judged on the columns that step writes, and the real check is left where it is enforced
+ * deliberate compromise: the progression's delivery check asks the carrier for a quote —
+ * a module call, possibly an outgoing HTTP request — and this runs on every live event,
+ * down to each consent box ticked on the payment step. So the delivery is judged by the
+ * part of the core's delivery guard that only reads rows (the carrier exists, is active
+ * and serves this cart and this address), and the quote is left where it is enforced
  * (CheckoutValidationService, at the placement) and where it is run once per mutation
  * (CheckoutOnePage::reconsiderTheTunnel).
  *
@@ -88,6 +96,7 @@ class Base
         private readonly ConsentGuard $consentGuard,
         private readonly CartGuard $cartGuard,
         private readonly DeliveryDateBridge $deliveryDates,
+        private readonly ContainerInterface $container,
         #[AutowireIterator('thelia.checkout.step_provider')]
         private readonly iterable $stepProviders = [],
     ) {
@@ -109,6 +118,42 @@ class Base
     public function getIsValid(): bool
     {
         return $this->verdict()['valid'];
+    }
+
+    /**
+     * The code of the payment module the buyer chose, when it is a wallet that only takes
+     * express payment: the button then gives its place to the wallet's own button, which
+     * opens the sheet and places the order once paid. The checkout never places an order
+     * with such a module itself.
+     *
+     * Null for every other module, which the button places as it always did, and on any
+     * step but the payment step.
+     */
+    #[LiveListener(CheckoutEvents::SET_PAYMENT_MODULE_ID)]
+    #[LiveListener('updateNextButton')]
+    public function getExpressPaymentModuleCode(): ?string
+    {
+        // Only the button that places the order gives way: the one of an earlier step leads
+        // on through the checkout, whatever payment method the cart already carries.
+        if (CheckoutStep::CODE_PAYMENT !== $this->step) {
+            return null;
+        }
+
+        try {
+            $moduleId = $this->cartFacade->getOrCreateFromSession()->getPaymentModuleId();
+            $module = null === $moduleId ? null : ModuleQuery::create()->findPk($moduleId);
+            $instance = $module?->getPaymentModuleInstance($this->container);
+
+            // A wallet the shop no longer shows in the checkout leaves the order button in
+            // place: its own button would never come to fill the slot.
+            return null !== $instance
+                && !CheckoutPaymentOffer::canBePaidAtCheckout($instance)
+                && CheckoutPaymentOffer::isOfferedAtCheckout($instance)
+                ? (string) $module->getCode()
+                : null;
+        } catch (PropelException) {
+            return null;
+        }
     }
 
     /**
@@ -184,14 +229,32 @@ class Base
     {
         return match ($code) {
             CheckoutStep::CODE_CART => 'cart_empty',
-            CheckoutStep::CODE_DELIVERY => match (true) {
-                null === $cart->getAddressDeliveryId() => 'delivery_address',
-                null === $cart->getDeliveryModuleId() => 'delivery_module',
-                default => 'delivery_date',
-            },
+            CheckoutStep::CODE_DELIVERY => $this->deliveryReason($cart),
             CheckoutStep::CODE_PAYMENT => $this->paymentReason($cart),
             default => null,
         };
+    }
+
+    /**
+     * An address to choose again, a carrier to choose again and products no carrier can ship are told apart; a carrier
+     * that stands leaves the day as the only thing still missing.
+     *
+     * @throws PropelException
+     */
+    private function deliveryReason(Cart $cart): string
+    {
+        try {
+            $this->cartGuard->checkValidDeliveryWithoutPostage($cart);
+        } catch (MissingAddressException|DeliveryAddressMovedException|DestinationRestrictedException) {
+            return 'delivery_address';
+        } catch (DeliveryExcludedByProductException $exception) {
+            // No carrier can ship some products: asking for another carrier would lead nowhere.
+            return $exception->noCarrierLeft ? 'cart_products' : 'delivery_module';
+        } catch (InvalidDeliveryException) {
+            return 'delivery_module';
+        }
+
+        return 'delivery_date';
     }
 
     /**
@@ -224,16 +287,32 @@ class Base
     {
         return match ($code) {
             CheckoutStep::CODE_CART => $this->hasSomethingInIt($cart),
-            CheckoutStep::CODE_DELIVERY => null !== $cart->getAddressDeliveryId()
-                && null !== $cart->getDeliveryModuleId()
-                // The day the carrier asks for, judged by the same guard as the placement.
-                && $this->deliveryDates->isSettled($cart),
+            CheckoutStep::CODE_DELIVERY => $this->isDeliverySettled($cart),
             CheckoutStep::CODE_PAYMENT => $this->isPaymentSettled($cart),
             // A step declared by a module: its provider knows what it waits for, and its
             // check is the one the progression and the placement already ask. A step no
             // provider declares any more is left to the placement.
             default => ModuleStepSettlement::isSettled($this->stepProviders, $cart, $code),
         };
+    }
+
+    /**
+     * The address and the carrier, asked of the core's delivery guard short of the postage
+     * quote: a carrier deactivated or no longer serving the address greys the button out
+     * here instead of being refused one click later. Then the day the carrier asks for,
+     * judged by the same guard as the placement.
+     *
+     * @throws PropelException
+     */
+    private function isDeliverySettled(Cart $cart): bool
+    {
+        try {
+            $this->cartGuard->checkValidDeliveryWithoutPostage($cart);
+        } catch (InvalidDeliveryException|MissingAddressException) {
+            return false;
+        }
+
+        return $this->deliveryDates->isSettled($cart);
     }
 
     /**

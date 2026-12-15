@@ -24,7 +24,8 @@ use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\CacheItem;
 use Thelia\Action\Image;
 use Thelia\Core\Template\ParserInterface;
-use Thelia\Domain\Sale\ReservedSaleVisibility;
+use Thelia\Domain\Catalog\Category\CategoryVisibility;
+use Thelia\Domain\Catalog\Product\ProductVisibility;
 use Thelia\Model\CategoryQuery;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\LangQuery;
@@ -33,6 +34,7 @@ use Thelia\Model\ModuleQuery;
 use Thelia\Model\ProductCategoryQuery;
 use Thelia\Model\ProductImageQuery;
 use Thelia\Model\ProductQuery;
+use Thelia\Tools\ShopUrl;
 use Thelia\Tools\URL;
 
 /**
@@ -48,13 +50,20 @@ use Thelia\Tools\URL;
  * the pages agree. Without the module, or with a single language, one entry per element in the
  * default language, as before.
  *
- * Generic base implementation: it lists visible categories and products only.
+ * One domain per language (`one_domain_foreach_lang`): the address of a language version is on the
+ * domain of that language, as the page it leads to, whatever domain the request generating the
+ * sitemap came in on. A language with no domain of its own keeps the domain of the request.
+ *
+ * Generic base implementation: it lists visible categories and products only. A sitemap is
+ * cached once for everyone and crawled anonymously, so it is the one of a visitor nobody knows:
+ * in the default customer group, whoever happened to trigger the generation. The categories
+ * closed to that group, and the products that have no other category, are left out.
  * Site-specific sections (curated CMS pages, editorial folders, …) are meant to
  * be added by the overriding theme.
  *
  * @phpstan-type SitemapAlternate array{hreflang: string, href: string}
  * @phpstan-type SitemapUrl array{loc: string, lastmod: \DateTimeInterface|null, priority: string|null, changefreq: string|null, alternates: list<SitemapAlternate>}
- * @phpstan-type SitemapLang array{locale: string, hreflang: string, default: bool}
+ * @phpstan-type SitemapLang array{locale: string, hreflang: string, default: bool, domain: string|null}
  * @phpstan-type SitemapSettings array{changefreq: string, exclude_empty_category: bool, priority: array<string, mixed>, overrides: array<int, string>}
  * @phpstan-type SitemapImageEntry array{loc: string, image_loc: string, image_title: string|null}
  */
@@ -85,7 +94,8 @@ final readonly class SitemapGenerator
     public function __construct(
         private readonly AdapterInterface $cache,
         private readonly CacheManager $cacheManager,
-        private readonly ReservedSaleVisibility $reservedSaleVisibility,
+        private readonly ProductVisibility $productVisibility,
+        private readonly CategoryVisibility $categoryVisibility,
     ) {
     }
 
@@ -153,11 +163,20 @@ final readonly class SitemapGenerator
         $categories = CategoryQuery::create()
             ->filterByVisible(1)
             ->filterByParent(0)
-            ->orderByPosition()
-            ->find();
+            ->orderByPosition();
+
+        // Null: nobody is known, which the core reads as the default group.
+        $closedCategoryIds = $this->categoryVisibility->closedCategoryIdsFor(null);
+
+        if ([] !== $closedCategoryIds) {
+            $categories->filterById($closedCategoryIds, Criteria::NOT_IN);
+        }
+
+        $categories = $categories->find();
 
         $langs = $this->getAlternateLangs();
-        $this->preloadUrls('category', $langs, array_map(static fn ($category): int => $category->getId(), iterator_to_array($categories)));
+        $defaultDomain = $this->domainOf($locale);
+        $this->preloadUrls('category', $langs, $defaultDomain, array_map(static fn ($category): int => $category->getId(), iterator_to_array($categories)));
 
         $urls = [];
         foreach ($categories as $category) {
@@ -172,7 +191,7 @@ final readonly class SitemapGenerator
             }
 
             if ([] === $langs) {
-                $urls[] = $this->buildUrl($category->getUrl($locale), $category->getUpdatedAt(), $settings, 'category', $categoryId);
+                $urls[] = $this->buildUrl($this->onDomain($defaultDomain, static fn (): string => $category->getUrl($locale)), $category->getUpdatedAt(), $settings, 'category', $categoryId);
 
                 continue;
             }
@@ -201,11 +220,12 @@ final readonly class SitemapGenerator
         // itself, so a hidden-drop's products must be excluded here explicitly —
         // a sitemap is crawled anonymously, and must show no more than an anonymous
         // visitor's own catalog does.
-        $this->reservedSaleVisibility->applyTo($products, ProductTableMap::COL_ID);
+        $this->hideTheProductsTheDefaultVisitorCannotSee($products);
 
         $products = $products->find();
         $langs = $this->getAlternateLangs();
-        $this->preloadUrls('product', $langs, array_map(static fn ($product): int => $product->getId(), iterator_to_array($products)));
+        $defaultDomain = $this->domainOf($locale);
+        $this->preloadUrls('product', $langs, $defaultDomain, array_map(static fn ($product): int => $product->getId(), iterator_to_array($products)));
 
         $urls = [];
         foreach ($products as $product) {
@@ -216,7 +236,7 @@ final readonly class SitemapGenerator
             }
 
             if ([] === $langs) {
-                $urls[] = $this->buildUrl($product->getUrl($locale), $product->getUpdatedAt(), $settings, 'product', $productId);
+                $urls[] = $this->buildUrl($this->onDomain($defaultDomain, static fn (): string => $product->getUrl($locale)), $product->getUpdatedAt(), $settings, 'product', $productId);
 
                 continue;
             }
@@ -244,6 +264,7 @@ final readonly class SitemapGenerator
         $runtimeConfig = $moduleActive ? $this->getImageRuntimeConfig() : [];
 
         $locale = $this->getDefaultLocale();
+        $defaultDomain = $this->domainOf($locale);
         $excluded = $this->getNoindexObjectIds('product');
 
         $products = ProductQuery::create()
@@ -254,7 +275,7 @@ final readonly class SitemapGenerator
 
         // Same rule as getProductUrls(): this is a raw Propel query, so the hidden
         // products of a reserved drop are excluded by hand.
-        $this->reservedSaleVisibility->applyTo($products, ProductTableMap::COL_ID);
+        $this->hideTheProductsTheDefaultVisitorCannotSee($products);
 
         $entries = [];
         foreach ($products->find() as $product) {
@@ -283,13 +304,28 @@ final readonly class SitemapGenerator
             $product->setLocale($locale);
 
             $entries[] = [
-                'loc' => $product->getUrl($locale),
+                'loc' => $this->onDomain($defaultDomain, static fn (): string => $product->getUrl($locale)),
                 'image_loc' => $imageUrl,
                 'image_title' => $product->getTitle(),
             ];
         }
 
         return $entries;
+    }
+
+    /**
+     * Leaves out the products a visitor of the default group cannot reach: the private drops, the
+     * categories of the default group and the rules of the modules, asked for no customer in
+     * particular. The file is shared and crawled anonymously: the rules of the member who happens
+     * to regenerate it (the categories of a restricted group) must not shape it.
+     */
+    private function hideTheProductsTheDefaultVisitorCannotSee(ProductQuery $products): void
+    {
+        $clause = $this->productVisibility->visibleProductClauseForDefaultVisitor(ProductTableMap::COL_ID);
+
+        if (null !== $clause) {
+            $products->where($clause);
+        }
     }
 
     /**
@@ -412,7 +448,7 @@ final readonly class SitemapGenerator
         $locs = [];
 
         foreach ($langs as $lang) {
-            $href = $urlOf($lang['locale']);
+            $href = $this->onDomain($lang['domain'], static fn (): string => $urlOf($lang['locale']));
             $locs[$href] = true;
             $alternates[] = ['hreflang' => $lang['hreflang'], 'href' => $href];
 
@@ -466,6 +502,7 @@ final readonly class SitemapGenerator
                 'locale' => $lang->getLocale(),
                 'hreflang' => $languageCount[$language] > 1 ? strtolower(str_replace('_', '-', $lang->getLocale())) : $language,
                 'default' => (bool) $lang->getByDefault(),
+                'domain' => $this->domainOf($lang->getLocale()),
             ];
         }
 
@@ -476,20 +513,52 @@ final readonly class SitemapGenerator
      * Reads the rewritten URLs of a whole section in one query per language, rather than one
      * per element and language.
      *
+     * The addresses are kept for the rest of the request with the domain they were built on, so
+     * each language reads its own here, on its own domain: the first read decides.
+     *
      * @param list<SitemapLang> $langs
+     * @param string|null       $defaultDomain domain of the default language, listed alone when $langs is empty
      * @param list<int>         $ids
      */
-    private function preloadUrls(string $view, array $langs, array $ids): void
+    private function preloadUrls(string $view, array $langs, ?string $defaultDomain, array $ids): void
     {
         if ([] === $ids) {
             return;
         }
 
-        $locales = [] === $langs ? [$this->getDefaultLocale()] : array_column($langs, 'locale');
+        $domainByLocale = [] === $langs
+            ? [$this->getDefaultLocale() => $defaultDomain]
+            : array_column($langs, 'domain', 'locale');
 
-        foreach ($locales as $locale) {
-            URL::getInstance()->preloadRewrittenUrls($view, $locale, $ids);
+        foreach ($domainByLocale as $locale => $domain) {
+            $this->onDomain($domain, static fn () => URL::getInstance()->preloadRewrittenUrls($view, (string) $locale, $ids));
         }
+    }
+
+    /**
+     * The domain a language is served on when the shop has one domain per language, or null:
+     * single domain, or a language whose domain is not filled in (or is not an absolute address),
+     * which is served on the domain being browsed, as the core's language switch does.
+     */
+    private function domainOf(string $locale): ?string
+    {
+        if (!ConfigQuery::isMultiDomainActivated()) {
+            return null;
+        }
+
+        return ShopUrl::absolute((string) LangQuery::create()->findOneByLocale($locale)?->getUrl());
+    }
+
+    /**
+     * @template T
+     *
+     * @param callable(): T $callback
+     *
+     * @return T the callback's result, with every absolute address built on $domain when there is one
+     */
+    private function onDomain(?string $domain, callable $callback): mixed
+    {
+        return null === $domain ? $callback() : URL::getInstance()->withBaseUrl($domain, $callback);
     }
 
     /**

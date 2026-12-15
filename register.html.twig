@@ -2,6 +2,8 @@
 
 {% block title %}{{ 'Sign up'|trans }}{% endblock %}
 
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
 {% block body %}
     {% set form = getForm('flexybundle_form_customer_register_form') %}
     {% form_theme form with flexy_form_themes only %}
@@ -13,20 +15,23 @@
     />
 
     <div class="container-s pt-8 pb-14 lg:pt-12 lg:pb-30">
-        <h2 class="h2 text-black mb-4">{{ 'Create account'|trans }}</h2>
+        <h1 class="h2 text-black mb-4">{{ 'Create account'|trans }}</h1>
         <p class="paragraph-2 text-black mb-8">
-            {{ 'With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...'|trans }}
+            {{ newsletter_enabled() ? 'With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...'|trans : 'With your account, you can track your orders, manage your profile, manage your wish lists...'|trans }}
         </p>
 
         {{ theme_hook('register.form.top') }}
 
         {{ form_start(form, {attr: {
-            action: returnUrl|default(false) ? path('customer_register_create', {redirect: returnUrl}) : path('customer_register_create'),
+            action: registrationToken|default(false)
+                ? (returnUrl|default(false) ? path('customer_group_register_create', {token: registrationToken, redirect: returnUrl}) : path('customer_group_register_create', {token: registrationToken}))
+                : (returnUrl|default(false) ? path('customer_register_create', {redirect: returnUrl}) : path('customer_register_create')),
             method: 'POST',
             class: 'flex flex-col gap-6 mb-3',
         }}) }}
         {{ form_row(form.success_url, {value: path('customer_informations')}) }}
-        {{ form_row(form.error_url, {value: path('customer_register')}) }}
+        {# Through a registration link the failure goes back to the link by the controller: the token is read from the URL only, never from a field. #}
+        {{ form_row(form.error_url, {value: registrationToken|default(false) ? '' : path('customer_register')}) }}
         {{ form_row(form.firstname) }}
         {{ form_row(form.lastname) }}
         {{ form_row(form.email) }}

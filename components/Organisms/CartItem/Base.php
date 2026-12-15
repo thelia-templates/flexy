@@ -15,8 +15,15 @@ declare(strict_types=1);
 namespace FlexyBundle\Components\Organisms\CartItem;
 
 use FlexyBundle\DTO\CartItemDto;
+use FlexyBundle\DTO\DisplayedPrice;
+use FlexyBundle\DTO\QuantityRuleDTO;
+use FlexyBundle\Service\BundleLines;
 use FlexyBundle\Service\CartStockService;
+use FlexyBundle\Service\PriceDisplay;
 use FlexyBundle\Service\ProductSaleElementsService;
+use FlexyBundle\Service\Subscription\SubscriptionLineView;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Taxation\TaxEngine\TaxEngine;
@@ -35,18 +42,54 @@ class Base
     /** The promotion owning this line takes something off the cart because of it. */
     public bool $offeredIsDiscounted = false;
     public ?int $pseImageId = null;
+    /**
+     * The prices of the line, each as the buyer reads it: `price` and `promoPrice` per unit,
+     * `offered` and `offeredEffective` for the whole line of a gift.
+     *
+     * @var array<string, DisplayedPrice>
+     */
     public array $prices = [];
     public string $title = '';
     public ?string $desc = '';
     public string $url = '';
     public array $attributesAv = [];
+    /** What tells the shopper this pack can no longer be ordered as it is; empty for any line the order can take. */
+    public string $unorderableMessage = '';
+    /**
+     * What a line bought on a subscription plan says about it (period, trial, first installment date, price of an
+     * installment); null for every other line and on a core without subscriptions. Codes and numbers: the template writes the sentences.
+     *
+     * @var array<string, mixed>|null
+     */
+    public ?array $subscription = null;
 
     public function __construct(
         private readonly ProductSaleElementsService $pseService,
         private readonly TaxEngine $taxEngine,
         private readonly LangService $langService,
         private readonly CartStockService $cartStockService,
+        // The `translator` service is the one carrying the theme catalogue, which the autowired interface is not.
+        #[Autowire(service: 'translator')]
+        private readonly TranslatorInterface $translator,
+        private readonly PriceDisplay $priceDisplay,
+        // Optional: a core without subscriptions has no such service, and a unit test builds this component by hand.
+        private readonly ?SubscriptionLineView $subscriptionLineView = null,
     ) {
+    }
+
+    /** The minimum, step and decimals the line moves by. */
+    public function getRule(): QuantityRuleDTO
+    {
+        return $this->cartItem->rule();
+    }
+
+    /**
+     * The quantity in the field, written with the decimals of the line in the language of the
+     * page: "1,25" for a kilogram and a quarter on a French page, "2" for two pieces.
+     */
+    public function getFieldQuantity(): string
+    {
+        return $this->cartItem->rule()->fieldValue($this->cartItem->quantity, $this->langService->getLocale());
     }
 
     public function mount(CartItemDto $cartItem): void
@@ -60,8 +103,8 @@ class Base
         if ($this->isOffered) {
             // Set before anything is priced: the early return below still leaves a line
             // that renders as offered, and it must not print a figure that is not there.
-            $this->prices['offeredTaxedPrice'] = 0.0;
-            $this->prices['offeredEffectiveTaxedPrice'] = 0.0;
+            $this->prices['offered'] = new DisplayedPrice(0.0, $this->priceDisplay->forVisitor());
+            $this->prices['offeredEffective'] = $this->prices['offered'];
         }
 
         $cartItemModel = CartItemQuery::create()->findPk($cartItem->id);
@@ -80,25 +123,41 @@ class Base
         $this->desc = $product->getChapo();
         $taxCountry = $this->taxEngine->getDeliveryCountry();
 
+        $display = $this->priceDisplay->forVisitor();
+
         $this->prices = [
-            'taxedPrice' => $cartItemModel->getTaxedPrice($taxCountry),
-            'promoTaxedPrice' => $cartItemModel->getTaxedPromoPrice($taxCountry),
+            'price' => $this->priceDisplay->pick($display, (float) $cartItemModel->getPrice(), $cartItemModel->getTaxedPrice($taxCountry)),
+            'promoPrice' => $this->priceDisplay->pick($display, (float) $cartItemModel->getPromoPrice(), $cartItemModel->getTaxedPromoPrice($taxCountry)),
         ];
 
         if ($this->isOffered) {
             // The whole line, not one unit: the promotion prices what it gives away by the
-            // line, and a gift given by twos is struck and charged as one figure.
-            $offeredTotal = $cartItemModel->getTotalRealTaxedPrice($taxCountry);
-            // A discount worth more than the line is a discount worth the line: the shopper
-            // is never shown a negative price, whatever the promotion was configured with.
-            $offeredDiscount = min(max($cartItem->offeredTaxedDiscount, 0.0), $offeredTotal);
+            // line, and a gift given by twos is struck and charged as one figure. Every figure
+            // is the core's, bounded by what the line is worth: the shopper is never shown a
+            // negative price, whatever the promotion was configured with.
+            $discount = $display->isTaxed() ? $cartItem->offeredEffectiveTaxed : $cartItem->offeredEffectiveUntaxed;
 
             // Half a cent: below it the two figures print the same, and striking a price to
             // show the same price again says nothing.
-            $this->offeredIsDiscounted = $offeredDiscount >= 0.005;
+            $this->offeredIsDiscounted = $discount >= 0.005;
 
-            $this->prices['offeredTaxedPrice'] = $offeredTotal;
-            $this->prices['offeredEffectiveTaxedPrice'] = $offeredTotal - $offeredDiscount;
+            $this->prices['offered'] = $this->priceDisplay->pick($display, $cartItem->lineTotalUntaxed, $cartItem->lineTotalTaxed);
+            $this->prices['offeredEffective'] = $this->priceDisplay->pick(
+                $display,
+                $cartItem->lineTotalAfterDiscountUntaxed,
+                $cartItem->lineTotalAfterDiscountTaxed,
+            );
+        }
+
+        if (!$cartItem->bundleOrderable) {
+            // The core words the refusal (and translates it); the theme's sentence stands in for a core that does not.
+            $this->unorderableMessage = '' !== $cartItem->bundleRefusal
+                ? $cartItem->bundleRefusal
+                : BundleLines::notOrderableMessage($this->translator, (string) $product->getRef());
+        }
+
+        if (null !== $this->subscriptionLineView && method_exists($cartItemModel, 'getSubscriptionPlanId')) {
+            $this->subscription = $this->subscriptionLineView->ofLine($cartItemModel);
         }
 
         $this->promo = (bool) $cartItemModel->getPromo();

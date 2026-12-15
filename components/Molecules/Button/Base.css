@@ -87,6 +87,9 @@
        under the 24px floor a touch target needs. Centered content, so this grows the box around
        the label rather than moving it. */
     min-height: 1.5rem;
+    /* A button sized to its label (`w-max`) wraps inside a narrow viewport instead of pushing
+       the page wider than the screen (RGAA 10.11). */
+    max-width: 100%;
     font-size: var(--button-font-size);
     font-family: var(--button-font-family);
     font-weight: var(--button-font-weight);
@@ -225,4 +228,19 @@
 .ButtonQuantity input:focus {
   --tw-ring-color: transparent;
   outline: 0;
+}
+
+/* The unit a quantity is counted in, right after the value inside the field: same size as
+   the unit of a text field. */
+.ButtonQuantity__unit {
+  display: flex;
+  align-items: center;
+  padding-inline-end: 0.5rem;
+  font-size: var(--font-size-paragraph-4);
+}
+
+/* Value and unit read as one: "1,25 kg". */
+.ButtonQuantity input:has(+ .ButtonQuantity__unit) {
+  text-align: end;
+  padding-inline-end: 0.25rem;
 }

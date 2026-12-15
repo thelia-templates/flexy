@@ -1,3 +1,9 @@
+{# @description One product as a card: its picture, its name, its price and its badges (new, sale, pre-order). #}
+{# @prop productId product The product the card shows #}
+{# @prop imgWidth int The width of the picture, in pixels #}
+{# @prop imgHeight int The height of the picture, in pixels #}
+{# @prop wishButton bool Show the button that adds the product to the wishlist #}
+{# @prop inWishlist bool Draw that button as already pressed #}
 {% props
     imgWidth = 300,
     imgHeight = 300,
@@ -11,6 +17,9 @@
 		<div class="ProductCard-tagList">
 			{% if this.isNew %}
 				{{ include('@Flexy/Molecules/Tag/Base.html.twig', {customText: 'New'|trans, color: 'warning'}) }}
+			{% endif %}
+			{% if this.isPreorder %}
+				{{ include('@Flexy/Molecules/Tag/Stock.html.twig', {customText: 'Pre-order'|trans, color: 'preorder'}) }}
 			{% endif %}
 			{% if this.showsInitialPrice %}
 				{{ include('@Flexy/Molecules/Tag/Base.html.twig', {customText: this.promoRate|format_number(style: 'percent'), color: 'error'}) }}
@@ -51,7 +60,7 @@
 			<a href="{{ this.product.publicUrl }}" class="ProductCard-title">{{ this.product.title }}</a>
 
 			{% if this.product.chapo %}
-				{# Editorial html, sanitized by the core on save, like the category description #}
+				{# Editorial html entered by an admin and printed as saved, like the category description: the core does not sanitize it #}
 				<div class="ProductCard-subtitle">{{ this.product.chapo|raw }}</div>
 			{% endif %}
 
@@ -79,17 +88,26 @@
 				{# A price keeps its own order, so it carries dir="ltr" — on the inline span only.
 				   On the block it would re-resolve the block's own text-align: start and pin the
 				   figure to the left of a right-to-left card while the title stays on the right. #}
-				{% if this.showsInitialPrice %}
-					<div class="ProductCard-footerRight">
-						<div class="ProductCard-price"><span dir="ltr">{{ this.promoTaxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span></div>
-						<div class="ProductCard-originalPrice"><span dir="ltr">{{ this.taxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span></div>
-					</div>
-				{% elseif this.isPromo %}
-					<div class="ProductCard-price"><span dir="ltr">{{ this.promoTaxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span></div>
-				{% else %}
-					<div class="ProductCard-price"><span dir="ltr">{{ this.taxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span></div>
-				{% endif %}
+				{# The mention follows every figure: the price a buyer reads is with or without the taxes
+				   according to its group, and the card says which. #}
+				<twig:Molecules:PriceBlock:Base
+					variant="card"
+					class="ProductCard-footerRight"
+					:mode="this.priceDisplayMode"
+					:price="this.shownPrice"
+					:originalPrice="this.struckPrice"
+					:purchasable="this.purchasable"
+					:reference="this.reference"
+					:productReference="this.product.ref"
+				/>
 			</div>
+			{# The price per litre, per kilogram, of the price shown above: only for a sale element that
+			   says what one unit sold contains. #}
+			{% set shownPrice = this.isPromo ? this.displayedPromoPrice : this.displayedPrice %}
+			{% set referencePrice = shownPrice ? reference_unit_price(shownPrice.amount, this.quantityRule) : null %}
+			{% if referencePrice %}
+				<p class="ProductCard-referencePrice paragraph-6 text-grey">{{ 'reference_unit_price'|trans({'%price%': referencePrice.price|format_currency(current_currency_code(), locale: lang_code), '%unit%': referencePrice.per}) }}</p>
+			{% endif %}
 			{% if this.runningSaleTag and this.runningSaleTag.shouldDisplayCountdown and this.runningSaleTag.countdownRemainingSeconds is not null %}
 				<twig:Molecules:Countdown:Base :remainingSeconds="this.runningSaleTag.countdownRemainingSeconds" size="sm" class="ProductCard-countdown" />
 			{% endif %}

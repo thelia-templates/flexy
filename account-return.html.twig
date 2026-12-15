@@ -75,7 +75,7 @@
                         <span class="paragraph-3"><span dir="ltr">{{ line.ref }}</span></span>
                     </div>
                     <div class="flex flex-col gap-1 text-end">
-                        <span><bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ line.quantity }}</bdi></span>
+                        <span><bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ line.quantity|format_quantity(line.quantityDecimals ?? 0, line.unitCode ?? null) }}</bdi></span>
                         <span class="paragraph-3"><span dir="ltr">{{ line.refund|format_currency(currencyCode, locale: lang_code) }}</span></span>
                     </div>
                 </li>
@@ -101,6 +101,14 @@
                 <div class="sm:col-span-2">
                     <dt class="paragraph-3">{{ 'Comment'|trans }}</dt>
                     <dd class="m-0 whitespace-pre-line">{{ orderReturn.customerComment }}</dd>
+                </div>
+            {% endif %}
+            {# Under an exchange only: a wish kept on a return switched to a refund is not
+               something the shop sends. #}
+            {% if orderReturn.expectedResolution|default('') == 'exchange' and orderReturn.expectedExchange|default('') is not empty %}
+                <div class="sm:col-span-2">
+                    <dt class="paragraph-3">{{ 'What you wish to receive in exchange'|trans }}</dt>
+                    <dd class="m-0 whitespace-pre-line">{{ orderReturn.expectedExchange }}</dd>
                 </div>
             {% endif %}
         </dl>

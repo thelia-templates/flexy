@@ -3,12 +3,25 @@
 {% props index = null, disabled = false %}
 {# A line the shop offers is read-only for the same reason a summary line is: the customer
    does not own it. The server refuses to change it either way. #}
-{% set readOnly = disabled or this.isOffered %}
+{# A line of a quote is read-only too: its quantity and its price are the quote's, and the core refuses to change them. #}
+{% set readOnly = disabled or this.isOffered or this.cartItem.isFrozen %}
+{% import '@theme_flexy/subscription-macros.html.twig' as sub %}
 <div
     class="{{ (this.outOfStock ? 'CartItem-wrapper CartItem-wrapper--outOfStock ' : 'CartItem-wrapper ') ~ attributes.render('class')|tailwind_merge }}"
     {{ attributes.without('class') }}
     data-loading="addClass(opacity-50 pointer-events-none)"
 >
+    {# A pack the catalogue changed under: nothing of what the line stored is true any more, so no price and no
+       list of components are shown for it, only what to do. #}
+    {% if this.unorderableMessage != '' %}
+        <div class="flex paragraph-4 mb-2.5" role="alert" data-cart-item-unorderable="true">
+            <span class="w-5 h-5 me-1">
+                {{ ux_icon('error') }}
+            </span>
+            <span>{{ this.unorderableMessage }}</span>
+        </div>
+    {% endif %}
+
     {% if this.outOfStock or this.insufficientStock %}
         <div class="flex paragraph-4 mb-2.5">
             <span class="w-5 h-5 me-1">
@@ -19,7 +32,7 @@
                     {{ this.title }}
                     {{ 'is no longer available and cannot be ordered.'|trans }}
                 {% else %}
-                    {{ (this.cartItem.stock > 1 ? 'only_n_left_in_stock' : 'only_one_left_in_stock')|trans({'%title%': this.title, '%count%': this.cartItem.stock}) }}
+                    {{ (this.rule.soldByMeasure ? 'only_quantity_left_in_stock' : (this.cartItem.stock > 1 ? 'only_n_left_in_stock' : 'only_one_left_in_stock'))|trans({'%title%': this.title, '%count%': this.cartItem.stock|format_quantity(this.rule.decimals, this.rule.unitCode)}) }}
                 {% endif %}
             </span>
         </div>
@@ -59,6 +72,16 @@
                         class="mb-1"
                     />
                 {% endif %}
+                {% if this.cartItem.isPreorder %}
+                    <twig:Molecules:Tag:Stock
+                        color="preorder"
+                        customText="{{ 'Pre-order'|trans }}"
+                        class="mb-1"
+                    />
+                    {% if this.cartItem.restockDate %}
+                        <p class="CartItem-restock paragraph-6">{{ 'Restock expected on %date%'|trans({'%date%': this.cartItem.restockDate|format_date('long', locale: lang_code)}) }}</p>
+                    {% endif %}
+                {% endif %}
                 <div class="CartItem-orderInfos paragraph-6">
                     {# Merchant wording and a count glued to a word: each fragment is isolated
                        so its colons, commas and figures stay where its own language puts them. #}
@@ -76,10 +99,36 @@
                     {% endif %}
                     {% if this.cartItem.quantity %}
                         <span>
-                            <bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ this.cartItem.quantity }}</bdi>
+                            <bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ this.cartItem.quantity|format_quantity(this.rule.decimals, this.rule.unitCode) }}</bdi>
                         </span>
                     {% endif %}
                 </div>
+
+                {% if this.subscription %}
+                    <div class="paragraph-6 flex flex-col gap-0.5 my-1" data-testid="cart-subscription">
+                        <span><strong>{{ sub.period(this.subscription.periodUnit, this.subscription.periodCount) }}</strong></span>
+                        {% if this.subscription.firstInstallmentOn %}
+                            <span>{{ sub.trial(this.subscription.trialDays) }}</span>
+                            <span>{{ 'First installment on %date%'|trans({'%date%': this.subscription.firstInstallmentOn|format_date('long', locale: lang_code)}) }}</span>
+                        {% endif %}
+                        {% if this.subscription.firstInstallmentOn and this.subscription.price %}
+                            <span>
+                                {{ 'Then'|trans }}
+                                <span dir="ltr">{{ this.subscription.price.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.subscription.price.display" />
+                                {{ sub.period(this.subscription.periodUnit, this.subscription.periodCount)|lower }}
+                            </span>
+                        {% endif %}
+                        {% if this.subscription.commitmentCount %}
+                            <span>{{ sub.commitment(this.subscription.commitmentCount) }}</span>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+                {# The components of a bundle line, for one bundle: no price and no control, the price of the
+                   pack is the one of the line. Nothing for any other line. #}
+                {% if this.cartItem.bundleComponents is not empty and this.unorderableMessage == '' %}
+                    <twig:Molecules:BundleIncluded:Base :components="this.cartItem.bundleComponents" class="my-2" />
+                {% endif %}
 
                 {# What a module attached to this line: paid options, engraving, anything
                    that describes the line without owning its price. Mirrors the point the
@@ -91,35 +140,37 @@
                        takes off covers the whole line. Given outright the line falls to zero,
                        given at a discount it keeps what is left to pay — the price the gift
                        would have cost is struck beside it either way. #}
-                    {% if this.isOffered %}
+                    {% if this.unorderableMessage != '' %}
+                        {# No price: the one stored with the line is the one of a pack that no longer exists. #}
+                    {% elseif this.isOffered %}
                         <div class="CartItem-footerRight">
                             {% if this.offeredIsDiscounted %}
                                 <div class="CartItem-price">
                                     <span class="sr-only">{{ 'This product is offered by a promotion, the discount is deducted in the order summary.'|trans }}</span>
-                                    <span dir="ltr">{{ this.prices.offeredEffectiveTaxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                                    <span dir="ltr">{{ this.prices.offeredEffective.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.prices.offeredEffective.display" />
                                 </div>
                                 <div class="CartItem-originalPrice">
-                                    <span dir="ltr">{{ this.prices.offeredTaxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                                    <span dir="ltr">{{ this.prices.offered.amount|format_currency(current_currency_code(), locale: lang_code) }}</span>
                                 </div>
                             {% else %}
                                 <div class="CartItem-price">
                                     <span class="sr-only">{{ 'This product was added to your cart by a promotion.'|trans }}</span>
-                                    <span dir="ltr">{{ this.prices.offeredTaxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                                    <span dir="ltr">{{ this.prices.offered.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.prices.offered.display" />
                                 </div>
                             {% endif %}
                         </div>
                     {% elseif this.promo %}
                         <div class="CartItem-footerRight">
                             <div class="CartItem-price">
-                                <span dir="ltr">{{ this.prices.promoTaxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                                <span dir="ltr">{{ this.prices.promoPrice.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.prices.promoPrice.display" />
                             </div>
                             <div class="CartItem-originalPrice">
-                                <span dir="ltr">{{ this.prices.taxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                                <span dir="ltr">{{ this.prices.price.amount|format_currency(current_currency_code(), locale: lang_code) }}</span>
                             </div>
                         </div>
                     {% else %}
                         <div class="CartItem-price">
-                            <span dir="ltr">{{ this.prices.taxedPrice|format_currency(current_currency_code(), locale: lang_code) }}</span>
+                            <span dir="ltr">{{ this.prices.price.amount|format_currency(current_currency_code(), locale: lang_code) }}</span><twig:Atoms:TaxMention:Base :display="this.prices.price.display" />
                         </div>
                     {% endif %}
 
@@ -127,7 +178,12 @@
                         <div class="CartItem-unavailable">
                             {{ 'Unavailable'|trans }}
                         </div>
-                    {% elseif not readOnly %}
+                    {% elseif this.unorderableMessage == '' and not readOnly %}
+                        {# A line sold by measure is typed in a text field, which takes "1,5" on any
+                           page; a number field empties it when the browser writes decimals with a
+                           point. Its bounds are the cart's to check: the field only helps. #}
+                        {% set rule = this.rule %}
+                        {% set byMeasure = rule.soldByMeasure %}
                         <div class="CartItem-quantity" {{ stimulus_controller('Organisms--CartItem--quantity') }}>
                             <button
                                 type="button"
@@ -139,16 +195,16 @@
                             >&minus;</button>
 
                             <input
-                                type="number"
+                                {% if byMeasure %}type="text" inputmode="decimal" autocomplete="off" size="4"{% else %}type="number" step="{{ rule.inputStep }}" min="0"{% endif %}
                                 aria-label="{{ 'Quantity'|trans }}"
                                 data-model="on(change)|items[{{ index }}].quantity"
-                                data-action="input->Organisms--CartItem--quantity#enforce change->live#action"
+                                data-action="input->Organisms--CartItem--quantity#enforce keyup.enter->Organisms--CartItem--quantity#announce blur->Organisms--CartItem--quantity#announce change->Organisms--CartItem--quantity#normalize change->Organisms--CartItem--quantity#settle change->live#action blur->Organisms--CartItem--quantity#show"
                                 data-live-action-param="onQuantityChanged"
                                 data-live-index-param="{{ index }}"
-                                data-live-base-quantity-param="{{ this.cartItem.quantity }}"
-                                value="{{ this.cartItem.quantity }}"
-                                min="0"
-                                {% if this.cartItem.stockManaged %}max="{{ this.cartItem.stock }}"{% endif %}
+                                data-live-base-quantity-param="{{ rule.inputValue(this.cartItem.quantity) }}"
+                                value="{{ this.fieldQuantity }}"
+                                {% if byMeasure %}data-field-value="{{ this.fieldQuantity }}"{% endif %}
+                                {% if this.cartItem.stockManaged and not byMeasure %}max="{{ this.cartItem.stock }}"{% endif %}
                             >
 
                             <button
