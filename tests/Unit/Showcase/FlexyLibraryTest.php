@@ -77,9 +77,14 @@ final class FlexyLibraryTest extends TestCase
 
     public function testAComponentTheToolkitDeclaresReadyIsReady(): void
     {
-        $references = $this->referencesByName($this->library(['Atoms:TaxMention:Base']));
+        $this->withChildTheme(
+            [StoryFinder::STATUS_FILE => "<?php\n\nreturn ['Atoms/TaxMention' => 'ready'];\n"],
+            function (string $child): void {
+                $references = $this->referencesByName($this->library(['Atoms:TaxMention:Base'], $child));
 
-        self::assertSame(ComponentStatus::Ready, $references['Atoms:TaxMention:Base']->status);
+                self::assertSame(ComponentStatus::Ready, $references['Atoms:TaxMention:Base']->status);
+            },
+        );
     }
 
     public function testTheStatusOfTheDirectoryIsTheOneOfTheComponent(): void

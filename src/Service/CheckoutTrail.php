@@ -35,6 +35,9 @@ final readonly class CheckoutTrail
     /** The step the company of a buyer checks the order against: it settles the placement and has nothing to draw. */
     public const COMPANY_SPENDING_STEP = 'company.spending_limit';
 
+    /** The step that judges the credit of a buyer paying on account: like the company's, a check with no screen. */
+    public const CREDIT_ON_ACCOUNT_STEP = 'credit.on_account';
+
     public function __construct(
         private CheckoutProgressionService $progression,
         private CheckoutStepRouteResolver $routes,
@@ -133,7 +136,7 @@ final readonly class CheckoutTrail
 
         foreach ($steps as $step) {
             // A check with no screen: it refuses an order, it is not a stop of the buyer's way.
-            if (self::COMPANY_SPENDING_STEP === $step->code) {
+            if (self::COMPANY_SPENDING_STEP === $step->code || self::CREDIT_ON_ACCOUNT_STEP === $step->code) {
                 continue;
             }
 

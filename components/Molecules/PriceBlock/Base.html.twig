@@ -9,7 +9,7 @@
 {# @prop productReference string|null Reference of the product, same use #}
 {# @prop actions bool Whether the invitation to sign in and the request for a price come with their button; false inside a link (a suggestion row), where only the wording stays #}
 {# @prop returnUrl string|null The page to come back to after signing in; the page being served when not given #}
-{# Four ways to tell a price, one per answer of the core (see Base.php): the price, an invitation to sign in, an invitation to ask, an item that is not on sale to this buyer (its public price stays, with the mention that it cannot be bought here, and no table of tiers). Nothing is printed when the core has nothing to say. The component never chooses a figure and never calculates: the amounts arrive printed, with their mention. aria-* attributes are stripped from the page by the HTML cleaner: the meaning is carried by the text. #}
+{# Four ways to tell a price, one per answer of the core (see Base.php): the price, an invitation to sign in, an invitation to ask, an item that is not on sale to this buyer (its public price stays, with the mention that it cannot be bought here, and no table of tiers). Nothing is printed when the core has nothing to say. The component never chooses a figure and never calculates: the amounts arrive printed, with their mention. The meaning is carried by the text, which every assistive technology reads. #}
 {% set state = this.state %}
 {% if state == 'price' or state == 'unavailable' %}
     {% set stateClass = state == 'unavailable' ? 'PriceBlock--unavailable ' : '' %}
@@ -36,7 +36,7 @@
                 </span>
             {% endif %}
             {% if state == 'price' and this.showsTiers %}
-                {# The title is text, not an aria-labelledby: the HTML cleaner strips aria-* attributes from the page. #}
+                {# The title is visible text above the table, read before it. #}
                 <div class="PriceBlock-tiersBlock basis-full">
                     <p class="PriceBlock-tiersTitle paragraph-4 font-semibold" data-testid="price-tiers-title">{{ 'Price by quantity'|trans }}</p>
                     <ul class="PriceBlock-tiers paragraph-4 flex flex-col gap-0.5" data-testid="price-tiers">

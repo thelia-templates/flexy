@@ -103,6 +103,17 @@
     {% endif %}
 
     {% if not parts.coversTheOrder %}
+        {# Said without any amount, limit or outstanding: the buyer would deduce the limit from them. A buyer with no right to pay on account has nothing here. #}
+        {% if this.onAccountRefused %}
+            <twig:Molecules:SnackBar:Base
+                variant="warning"
+                withIcon
+                role="alert"
+                class="my-5"
+                text="{{ 'Payment on account is not available for this order: choose another payment method.'|trans|escape('html') }}"
+                data-testid="checkout-on-account-refusal"
+            />
+        {% endif %}
         <ul class="flex flex-col gap-3.5 my-5">
             {% for module in this.providers %}
                 <li>

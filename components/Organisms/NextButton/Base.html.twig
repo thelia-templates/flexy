@@ -33,6 +33,8 @@
                 {{ 'Choose a delivery address to continue.'|trans }}
             {% elseif disabledReason == 'delivery_module' %}
                 {{ 'Choose a delivery method to continue.'|trans }}
+            {% elseif disabledReason == 'cart_products' %}
+                {{ 'Remove the products that no carrier can ship to continue.'|trans }}
             {% elseif disabledReason == 'delivery_date' %}
                 {{ 'Choose a delivery date to continue.'|trans }}
             {% elseif disabledReason == 'payment_method' %}

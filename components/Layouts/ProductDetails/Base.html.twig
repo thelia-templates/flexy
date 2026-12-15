@@ -45,7 +45,7 @@
         <twig:Molecules:Rating:Base :average="ratingAverage" :count="ratingCount" class="mb-3" />
 
         {% if chapo %}
-            {# Editorial html, sanitized by the core on save, like the category description #}
+            {# Editorial html entered by an admin and printed as saved, like the category description: the core does not sanitize it #}
             <div class="paragraph-3 text-grey">{{ chapo|raw }}</div>
         {% endif %}
 
@@ -86,6 +86,14 @@
             :selectedPlan="selectedPlan"
             :subscriptionSignedIn="this.subscriptionSignedIn()"
         />
+
+        {# Outside the form of the sheet, which is the one of the PseSelector above: a form does not hold another. #}
+        {% if this.cartLockedByAQuote %}
+            <twig:Organisms:QuoteCartExit:Base
+                class="mt-4"
+                message="{{ 'This product could not be added: the cart in hand is the cart of an accepted quote. Go back to your own cart to add it.'|trans }}"
+            />
+        {% endif %}
 
         {% set restrictions = this.destinationRestrictions %}
         {% if restrictions.groups is not empty %}

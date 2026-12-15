@@ -18,6 +18,7 @@ use FlexyBundle\DTO\PaymentPartsView;
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Service\CheckoutStockHold;
 use FlexyBundle\Service\InstantPaymentParts;
+use FlexyBundle\Service\OnAccountOffer;
 use FlexyBundle\Service\PaymentOptionChoice;
 use FlexyBundle\Service\PaymentOptionChoiceStore;
 use FlexyBundle\Service\Subscription\SubscriptionLineView;
@@ -162,6 +163,15 @@ class Base
             $this->cartFacade->getPaymentModuleId(),
             (string) $this->langService->getLocale(),
         );
+    }
+
+    /**
+     * Whether the payment on account is withheld from this buyer for this order: it is not offered,
+     * and the page says so, without a word of why in figures (see OnAccountOffer).
+     */
+    public function getOnAccountRefused(): bool
+    {
+        return OnAccountOffer::anyIsRefused($this->getModules());
     }
 
     /**

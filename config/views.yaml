@@ -18,6 +18,10 @@ internal:
     - account
     - account-order
     - account-orders
+    - account-approval
+    - account-approvals
+    - order-approval-notice
+    - order-approval-recap
     - account-returns
     - account-addresses
     - account-payment-methods
@@ -44,6 +48,7 @@ internal:
     - checkout-payment
     - checkout-confirm
     - checkout-failed
+    - checkout-approval
     - checkout-gateway
 
     # XML fragments assembled by SitemapGenerator

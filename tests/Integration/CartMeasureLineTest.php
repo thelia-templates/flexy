@@ -25,6 +25,7 @@ use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Catalog\Quantity\QuantityRule;
 use Thelia\Domain\Catalog\Quantity\UnitCode;
+use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Model\Cart as CartModel;
 use Thelia\Model\CartItemQuery;
 use Thelia\Model\CartQuery;
@@ -172,7 +173,10 @@ final class CartMeasureLineTest extends IntegrationTestCase
             self::markTestSkipped('The shop has no '.$locale.' language.');
         }
 
-        $this->session()->setLang($lang);
+        // As the kernel does: the session and the request, which the filters of the page read.
+        $langService = static::getContainer()->get(LangService::class);
+        \assert($langService instanceof LangService);
+        $langService->setLang($lang);
     }
 
     private function putInSession(CartModel $cart): void

@@ -21,13 +21,18 @@ use Symfony\Component\Finder\Finder;
 /**
  * Which controllers StimulusBundle puts in the start-up graph of every page. A controller without the
  * `stimulusFetch: 'lazy'` comment is imported by the generated controllers module and preloaded on every page,
- * along with what it imports; only the controllers of the header, rendered on every page, need that.
+ * along with what it imports; only the controllers of the header, rendered on every page, need that, and those
+ * a click can reach before a lazy controller would be fetched (see EAGER).
  */
 final class LazyControllersTest extends TestCase
 {
     private const THEME = __DIR__.'/../..';
 
-    /** The header and what it opens, on every page: registered up front. */
+    /**
+     * The header and what it opens, on every page, then the controllers that answer a click on a page of the
+     * customer account: a click that comes before a lazy controller is fetched and connected is lost.
+     * Registered up front.
+     */
     private const EAGER = [
         'live-refresh-on-focus',
         'sticky-observer',
@@ -37,6 +42,7 @@ final class LazyControllersTest extends TestCase
         'Organisms--HeaderMenuItem--base',
         'Organisms--HeaderProfile--base',
         'Organisms--LangSelect--base',
+        'Organisms--AddressCard--base',
     ];
 
     /** The test of StimulusBundle (ControllersMapGenerator::loadCustomControllers()). */

@@ -79,6 +79,7 @@ final readonly class CompanyAccount
             canEditCompany: $this->can(CompanyPermission::COMPANY_EDIT),
             canManageBuyers: $this->can(CompanyPermission::BUYER_MANAGE),
             canViewCompanyOrders: $this->can(CompanyPermission::ORDER_VIEW_COMPANY),
+            canApproveOrders: $this->can(CompanyPermission::ORDER_APPROVE),
             canManageSharedAddresses: $this->can(CompanyPermission::ADDRESS_MANAGE_SHARED),
         );
     }

@@ -1,13 +1,13 @@
 {# @prop icon string|null Icon shown on the right of the card #}
 <div
     class="{{ ('DeliveryMode ' ~ (this.checked ? 'selected ' : '') ~ this.type ~ ' ' ~ attributes.render('class'))|tailwind_merge }}"
-    {{ attributes.without('class') }}
+    {{ attributes.defaults(stimulus_controller('Organisms--DeliveryMode--base')).without('class') }}
     {% block stimulus %}{% endblock %}
 >
     <label class="DeliveryMode-content">
         <twig:Molecules:RadioButton:Base
             :checked="this.checked"
-            data-action="live#emit"
+            data-action="Organisms--DeliveryMode--base#choose live#emit"
             data-live-event-param="{{ constant('FlexyBundle\\Event\\CheckoutEvents::SET_DELIVERY_MODULE_OPTION') }}"
             data-live-option-code-param="{{ this.optionCode }}"
             data-live-module-id-param="{{ this.moduleId }}"
