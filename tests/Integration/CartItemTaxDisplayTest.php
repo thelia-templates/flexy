@@ -26,7 +26,10 @@ use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Taxation\TaxEngine\TaxEngine;
 use Thelia\Model\CartItem as CartItemModel;
 use Thelia\Model\CartQuery;
+use Thelia\Model\Country;
 use Thelia\Model\CurrencyQuery;
+use Thelia\Model\TaxRule;
+use Thelia\Model\TaxRuleCountry;
 use Thelia\Test\IntegrationTestCase;
 
 /**
@@ -149,6 +152,38 @@ final class CartItemTaxDisplayTest extends IntegrationTestCase
         self::assertSame($published['line_total_after_discount_taxed'], $line->lineTotalAfterDiscountTaxed);
         self::assertSame($published['offered_effective_untaxed'], $line->offeredEffectiveUntaxed);
         self::assertSame($published['offered_effective_taxed'], $line->offeredEffectiveTaxed);
+    }
+
+    public function testTheTaxedUnitPriceOfALineIsShownToTheCentAsTheRestOfTheCartShowsIt(): void
+    {
+        $factory = $this->createFixtureFactory();
+        $currency = CurrencyQuery::create()->findOneByByDefault(1) ?? $factory->currency(['byDefault' => 1]);
+        $product = $factory->product($factory->category(), $this->vatRule($factory, '20.000000'), $currency, ['title' => 'Helmet', 'locale' => 'en_US', 'basePrice' => 0.6375, 'baseQuantity' => 10]);
+        $line = $factory->cartItem($factory->cart(null, ['currency' => $currency]), $product, null, [
+            'price' => '0.637500',
+            'promoPrice' => '0.637500',
+        ]);
+
+        $item = $this->mount($line, []);
+
+        // 0.6375 untaxed at 20 %: 0.765 taxed, 0.77 to the cent, as the totals of the cart round it.
+        self::assertSame(TaxDisplay::Taxed, $item->prices['price']->display);
+        self::assertSame(0.77, $item->prices['price']->amount);
+        self::assertSame(0.77, $item->prices['promoPrice']->amount);
+    }
+
+    private function vatRule(object $factory, string $percent): TaxRule
+    {
+        $rule = $factory->taxRule(['isDefault' => false]);
+        $tax = $factory->tax(['requirements' => ['percent' => $percent], 'title' => 'VAT '.$percent]);
+        (new TaxRuleCountry())
+            ->setTaxRuleId($rule->getId())
+            ->setCountryId(Country::getDefaultCountry()->getId())
+            ->setTaxId($tax->getId())
+            ->setPosition(1)
+            ->save();
+
+        return $rule;
     }
 
     private function signInUntaxed(): void
