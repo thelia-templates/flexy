@@ -32,6 +32,8 @@
         <server name="DATABASE_NAME" value="test" force="true"/>
 
         <server name="SYMFONY_DEPRECATIONS_HELPER" value="weak"/>
+        <!-- A key for the tests only: the stored secrets are encrypted with it. -->
+        <env name="THELIA_ENCRYPTION_KEY" value="dGhlbGlhLXRlc3RzLW9ubHktZW5jcnlwdGlvbi1rZXk="/>
     </php>
 
     <!-- The suite boots the kernel of the host, which compiles its container and loads every
