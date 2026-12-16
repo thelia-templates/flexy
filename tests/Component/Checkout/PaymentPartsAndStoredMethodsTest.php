@@ -289,6 +289,23 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
         self::assertSame([], $this->paymentOptionChoicesAfterTheRequest(), 'The options of the provider must not go to the pay() of the instant means.');
     }
 
+    public function testTheOptionsPickedAreLetGoWhenTheCartChangedModuleUnderAPageThatAlreadyHeldTheNewOne(): void
+    {
+        [$cart, , $storedModule] = $this->cartWithStoredMethods();
+        $other = $this->installPaymentModule(BalanceChargingTestPaymentModule::class, static::getContainer(), $this->getPropelConnection());
+
+        // The page of this tab holds the module Y, while another tab has put the cart back on X.
+        $this->chooseTheModule($other);
+        $component = $this->liveComponentOf($this->requestThePaymentStep());
+        $this->reread($cart)->setPaymentModuleId((int) $storedModule->getId())->save($this->getPropelConnection());
+        $this->keepThePaymentOptionChoicesInTheSession();
+
+        $this->liveStepOf($component, 'selectPaymentModuleId', ['moduleId' => $other->getId()]);
+
+        self::assertSame((int) $other->getId(), $this->reread($cart)->getPaymentModuleId(), 'The scenario needs the cart to move from X to Y.');
+        self::assertSame([], $this->paymentOptionChoicesAfterTheRequest(), 'The options were picked for X, the cart is now on Y.');
+    }
+
     public function testTheOptionsPickedAreKeptWhenThePartsLeaveTheModuleAlone(): void
     {
         [, , $storedModule] = $this->cartWithStoredMethods();
