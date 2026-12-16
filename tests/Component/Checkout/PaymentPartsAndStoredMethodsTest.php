@@ -272,6 +272,23 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
         self::assertSame([], $this->paymentOptionChoicesAfterTheRequest());
     }
 
+    public function testTheOptionsPickedForAProviderAreLetGoWhenTheOrderIsPaidFromAStalePageWhileThePartsCoverIt(): void
+    {
+        [$cart, , $storedModule] = $this->cartWithStoredMethods();
+        $instant = $this->installPaymentModule(InstantTestPaymentModule::class, static::getContainer(), $this->getPropelConnection());
+
+        $this->chooseTheModule($storedModule);
+        $this->keepThePaymentOptionChoicesInTheSession();
+        InstantTestPaymentModule::$appliedAmount = '99999';
+
+        // No payment step in between: the buyer pays from a page drawn before the parts covered the order.
+        $this->client->request('GET', '/checkout/pay');
+
+        self::assertResponseRedirects('/checkout/confirm');
+        self::assertSame((int) $instant->getId(), $this->reread($cart)->getPaymentModuleId(), 'The scenario needs the means to take the place of the provider.');
+        self::assertSame([], $this->paymentOptionChoicesAfterTheRequest(), 'The options of the provider must not go to the pay() of the instant means.');
+    }
+
     public function testTheOptionsPickedAreKeptWhenThePartsLeaveTheModuleAlone(): void
     {
         [, , $storedModule] = $this->cartWithStoredMethods();
