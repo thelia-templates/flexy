@@ -25,7 +25,7 @@
         <div class="TextArea-header">
             {% if label %}
                 <label class="TextArea-label" for="{{ fieldId }}">
-                    {{ label }}{% if required %} *{% endif %}{% if optional %} ({{ 'optional'|trans }}){% endif %}
+                    {{ label }}{% if required %} <span class="TextArea-required" aria-hidden="true">*</span>{% endif %}{% if optional %} ({{ 'optional'|trans }}){% endif %}
                 </label>
             {% endif %}
             {% if help %}

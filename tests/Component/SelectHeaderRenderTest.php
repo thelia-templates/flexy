@@ -31,14 +31,14 @@ final class SelectHeaderRenderTest extends KernelTestCase
 
         self::assertStringNotContainsString('Select-header', $html);
         self::assertStringNotContainsString('Select-label', $html);
-        self::assertStringNotContainsString(' *', $html);
+        self::assertStringNotContainsString('Select-required', $html);
     }
 
     public function testALabelledRequiredSelectKeepsItsLabelAndStar(): void
     {
         $html = $this->render(['label' => 'Country', 'required' => true]);
 
-        self::assertMatchesRegularExpression('/<label class="Select-label" for="country">Country \*<\/label>/', $html);
+        self::assertMatchesRegularExpression('/<label class="Select-label" for="country">Country <span class="Select-required" aria-hidden="true">\*<\/span><\/label>/', $html);
     }
 
     public function testAHelpWithoutLabelKeepsTheHeaderForItsTooltip(): void
