@@ -49,7 +49,7 @@
     {% if label or help %}
         <div class="Select-header">
             {% if label %}
-                <label class="Select-label" {% if id %}for="{{ id }}"{% endif %}>{{ label }}{% if required %} *{% endif %}</label>
+                <label class="Select-label" {% if id %}for="{{ id }}"{% endif %}>{{ label }}{% if required %} <span class="Select-required" aria-hidden="true">*</span>{% endif %}</label>
             {% endif %}
             {% if help %}
                 <twig:Molecules:Tooltip:Help tooltip="{{ help }}" />

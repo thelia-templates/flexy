@@ -37,7 +37,7 @@
         <span class="Checkbox__checkmark">
             {{ ux_icon('checkbox') }}
         </span>
-        <span class="Checkbox__label">{{ label }}{{required ? ' *' :''}}</span>
+        <span class="Checkbox__label">{{ label }}{% if required %} <span class="Checkbox-required" aria-hidden="true">*</span>{% endif %}</span>
     </label>
     {% if errorMessages|length %}
         <p {% if errorId %}id="{{ errorId }}" {% endif %}class="Checkbox-error">{{ errorMessages|join(' ') }}</p>
