@@ -26,6 +26,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Domain\Pricing\MoneyRounding;
 use Thelia\Domain\Taxation\TaxEngine\TaxEngine;
 use Thelia\Model\CartItemQuery;
 use Thelia\Model\ProductImageQuery;
@@ -137,8 +138,8 @@ class Base
         }
 
         $this->prices = [
-            'price' => $this->priceDisplay->pick($display, (float) $cartItemModel->getPrice(), $cartItemModel->getTaxedPrice($taxCountry)),
-            'promoPrice' => $this->priceDisplay->pick($display, (float) $cartItemModel->getPromoPrice(), $cartItemModel->getTaxedPromoPrice($taxCountry)),
+            'price' => $this->priceDisplay->pick($display, (float) $cartItemModel->getPrice(), MoneyRounding::toTheCent($cartItemModel->getTaxedPrice($taxCountry))),
+            'promoPrice' => $this->priceDisplay->pick($display, (float) $cartItemModel->getPromoPrice(), MoneyRounding::toTheCent($cartItemModel->getTaxedPromoPrice($taxCountry))),
         ];
 
         if ($this->isOffered) {
