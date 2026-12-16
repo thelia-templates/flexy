@@ -61,6 +61,7 @@ final class InstantPaymentParts implements ResetInterface
         private readonly ContainerInterface $container,
         private readonly CartFacade $cartFacade,
         private readonly CustomerGroupPaymentPolicy $customerGroupPaymentPolicy,
+        private readonly PaymentOptionChoiceStore $paymentOptionChoiceStore,
     ) {
     }
 
@@ -177,6 +178,33 @@ final class InstantPaymentParts implements ResetInterface
 
         // The core's entry casts a missing module to 0: the model is where null is written.
         $cart->setPaymentModuleId(null)->setCustomerPaymentMethodId(null)->save();
+
+        return true;
+    }
+
+    /**
+     * Settles the payment module of the cart (see settleThePaymentModuleOfTheCart) and lets go of the options
+     * the buyer picked when that changes the module: they belong to the module they were picked for, and would
+     * otherwise go to the pay() of the means that took its place.
+     *
+     * The module is read off the cart before and after, never off a value a page held: on a live call that is
+     * only what the browser last saw. Every path that settles the module goes through here.
+     *
+     * @return bool whether the payment module of the cart changed
+     *
+     * @throws PropelException
+     */
+    public function settleAndLetGoOfTheOptionsOfTheModuleLeft(Cart $cart): bool
+    {
+        $previousModuleId = $this->cartFacade->getPaymentModuleId();
+
+        $this->settleThePaymentModuleOfTheCart($cart);
+
+        if ($previousModuleId === $this->cartFacade->getPaymentModuleId()) {
+            return false;
+        }
+
+        $this->paymentOptionChoiceStore->replace([]);
 
         return true;
     }

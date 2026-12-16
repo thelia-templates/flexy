@@ -431,8 +431,9 @@ class CheckoutController extends FlexyController
 
             // A cart the instant payment means (gift card, wallet) pay whole names no
             // provider, and the placement needs a payment module: the one the core makes
-            // the module of such an order is written, as the payment step does on its own.
-            $paymentParts->settleThePaymentModuleOfTheCart($cart);
+            // the module of such an order is written, as the payment step does on its own. The options
+            // picked for the provider it takes the place of do not go to the pay() of that means.
+            $paymentParts->settleAndLetGoOfTheOptionsOfTheModuleLeft($cart);
 
             // Replayed here and not only on the step that leads to this one: on a
             // one-page checkout the cart can lose its last shippable line after the
