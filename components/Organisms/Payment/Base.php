@@ -473,7 +473,10 @@ class Base
 
         // A click on the card already chosen keeps the method picked in it: only a module
         // that was not chosen yet gets its default one written.
-        $preselected = $moduleId === $cart->getPaymentModuleId()
+        // Read off the cart, not off $this->paymentModuleId: with two tabs open, that is what the browser
+        // last saw, and the cart may have moved from X to Y while the prop already says Y.
+        $previousModuleId = $cart->getPaymentModuleId();
+        $preselected = $moduleId === $previousModuleId
             ? $cart->getCustomerPaymentMethodId()
             : $this->storedMethodToPreselect($this->moduleById($moduleId));
 
@@ -494,7 +497,6 @@ class Base
             $this->notice = 'stored_method_refused';
         }
 
-        $previousModuleId = $this->paymentModuleId;
         $this->partsView = null;
         $this->refillFromTheCart();
 
