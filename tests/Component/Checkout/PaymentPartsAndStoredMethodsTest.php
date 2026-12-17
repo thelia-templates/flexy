@@ -544,7 +544,7 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
     {
         [$cart, , $module, , $default] = $this->cartWithStoredMethods();
         $stranger = $this->factory->customer($this->factory->customerTitle());
-        $theirs = $this->storedMethodRow($stranger, $module, 'Not yours', '2030-12-31', true, $this->getPropelConnection());
+        $theirs = $this->storedMethodRow($stranger, $module, 'Not yours', (new \DateTimeImmutable('today +5 years'))->format('Y-m-d'), true, $this->getPropelConnection());
 
         $this->chooseTheModule($module);
         $step = $this->liveStep('chooseStoredMethod', ['customerPaymentMethodId' => $theirs->getId()]);
@@ -702,8 +702,8 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
         $cart = $this->readyCart(null);
         $customer = $cart->getCustomer() ?? self::fail('The cart has no customer.');
 
-        $other = $this->storedMethodRow($customer, $module, 'Mastercard ending 1111', '2030-12-31', false, $this->getPropelConnection());
-        $default = $this->storedMethodRow($customer, $module, 'Visa ending 4242', '2030-12-31', true, $this->getPropelConnection());
+        $other = $this->storedMethodRow($customer, $module, 'Mastercard ending 1111', (new \DateTimeImmutable('today +5 years'))->format('Y-m-d'), false, $this->getPropelConnection());
+        $default = $this->storedMethodRow($customer, $module, 'Visa ending 4242', (new \DateTimeImmutable('today +5 years'))->format('Y-m-d'), true, $this->getPropelConnection());
         static::getContainer()->get('limiter.stored_method_payment')->create('customer:'.$customer->getId())->reset();
 
         return [$cart, $customer, $module, $other, $default];
