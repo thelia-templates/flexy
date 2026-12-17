@@ -236,7 +236,7 @@ final class AccountPaymentMethodsTest extends WebIntegrationTestCase
     {
         $module = $this->installTheStoredMethodsPaymentModule(static::getContainer(), $this->getPropelConnection());
         $customer = $this->signedInCustomer();
-        $this->methodOf($customer, $module, 'Visa ending 4242', '2031-12-31', true);
+        $this->methodOf($customer, $module, 'Visa ending 4242', (new \DateTimeImmutable('today +5 years'))->format('Y-m-d'), true);
         $this->methodOf($customer, $module, 'Mastercard ending 1111');
         $this->methodOf($this->factory->customer($this->factory->customerTitle()), $module, 'Amex ending 0005');
 
@@ -254,14 +254,15 @@ final class AccountPaymentMethodsTest extends WebIntegrationTestCase
     {
         $module = $this->installTheStoredMethodsPaymentModule(static::getContainer(), $this->getPropelConnection());
         $customer = $this->signedInCustomer();
-        $this->methodOf($customer, $module, 'Visa ending 4242', '2031-12-31', true);
+        $expiry = new \DateTimeImmutable('today +5 years');
+        $this->methodOf($customer, $module, 'Visa ending 4242', $expiry->format('Y-m-d'), true);
         $this->methodOf($customer, $module, 'Never expires');
 
         $crawler = $this->client->request('GET', '/account/payment-methods');
 
         $cards = $crawler->filter('[data-testid="payment-method"]');
         self::assertCount(2, $cards);
-        self::assertStringContainsString('12/2031', $cards->eq(0)->text());
+        self::assertStringContainsString($expiry->format('m/Y'), $cards->eq(0)->text());
         self::assertCount(1, $cards->eq(0)->filter('.Favorite--selected'), 'The default method is marked.');
         self::assertStringNotContainsString('Expires', $cards->eq(1)->text(), 'A method with no known expiry shows none.');
         self::assertCount(0, $cards->eq(1)->filter('.Favorite--selected'));
