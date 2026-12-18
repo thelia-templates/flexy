@@ -25,8 +25,8 @@
         <article class="wysiwyg wysiwyg-theme flex flex-col gap-10 min-w-0">
             <div>{{ attr('content', 'description')|raw }}</div>
             <twig:Organisms:Blocks:Base itemType="content" itemId="{{ attr('content', 'id') }}" />
-            {% if ps %}
-                <small>{{ ps }}</small>
+            {% if ps|striptags|trim %}
+                <small>{{ ps|raw }}</small>
             {% endif %}
         </article>
 
