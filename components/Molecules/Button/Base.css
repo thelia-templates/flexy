@@ -219,7 +219,11 @@
 
   padding: 0 0.5rem;
   min-height: 100%;
-  flex: 1;
+  /* An explicit width and no minimum: a number field without a `max` is sized by Chrome from its
+     content, much wider than the stepper has room for, and would push the button next to it. */
+  flex: 1 1 auto;
+  width: 4rem;
+  min-width: 0;
   text-align: center;
 
   border-inline: 0;
