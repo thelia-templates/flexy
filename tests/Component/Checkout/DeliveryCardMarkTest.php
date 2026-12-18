@@ -214,6 +214,22 @@ final class DeliveryCardMarkTest extends IntegrationTestCase
         });
     }
 
+    #[DataProvider('cardsOfEveryKind')]
+    public function testTheChildrenOfAnUnmarkedCardFollowTheMarkOfTheCardAlone(string $mode, string $cardType): void
+    {
+        $this->cartOfferedACarrier($mode);
+
+        $twig = $this->getService('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+        $card = (new Crawler($twig->createTemplate('{{ component("Organisms:Delivery:Base") }}', 'delivery-step.html.twig')->render()))->filter('.'.$cardType);
+
+        self::assertCount(1, $card);
+        self::assertNotContains('selected', explode(' ', (string) $card->attr('class')), 'The server has not marked the card.');
+        // A card marked on the click shows what is in it at once: a utility class that hides the children would still
+        // hide them until the server answers, whatever the card's own mark says.
+        self::assertNotContains('hidden', explode(' ', (string) $card->filter('.DeliveryMode-children')->attr('class')));
+    }
+
     private function assertTheMarkGoesWithTheCarrier(DeliveryStep $step, string $cardType, callable $change): void
     {
         $marked = $this->cardsOfTheStep($step);

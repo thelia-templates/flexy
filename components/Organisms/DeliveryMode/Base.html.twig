@@ -49,7 +49,8 @@
 
             {% block content %}{% endblock %}
 
-            <span class="DeliveryMode-children {% if not this.checked %}hidden{% endif %}">
+            {# Hidden by the stylesheet while the card is not `selected`: the mark, set on the click before the server answers, is what shows them. #}
+            <span class="DeliveryMode-children">
                 {% block children %}{% endblock %}
             </span>
         </span>
