@@ -1,0 +1,96 @@
+/* The band the HeaderHighlights module renders under the header (theme hook `layout.header.bottom`).
+   The module's markup carries semantic classes only and leaves the styling to the theme: one to three
+   blocks, the lead one being the tall block, each with a photo and the wording laid over it.
+   The wording and the call to action come twice, one copy per tab of the module's panel: the mobile
+   copy is shown below the desktop breakpoint (the one of the photo's <source>), the desktop copy from it. */
+.Hero {
+  @apply container-l;
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+  list-style: none;
+
+  @variant lg {
+    margin-block: 2.5rem;
+  }
+}
+
+.Hero-item {
+  position: relative;
+  overflow: hidden;
+  min-height: 16rem;
+  border-radius: 0.5rem;
+  background: var(--color-lightest);
+}
+
+/* The photo fills the block whatever its own size: the block's height comes from the layout. */
+.Hero-image {
+  position: absolute;
+  inset: 0;
+  display: block;
+
+  & img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.Hero-contain {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  color: var(--color-black);
+  background: linear-gradient(to right, color-mix(in srgb, var(--color-white) 85%, transparent) 40%, transparent);
+
+  @variant lg {
+    padding: 2.5rem;
+  }
+}
+
+.Hero-title {
+  @apply h3;
+  max-width: 28rem;
+}
+
+.Hero-desc {
+  @apply paragraph-2;
+  max-width: 28rem;
+}
+
+/* A block is a single column below lg; from lg the lead block takes the left half over the full height
+   when it has company, and a single block takes the whole band. */
+@variant lg {
+  .Hero--split {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .Hero:not(.Hero--full, .Hero--split) {
+    grid-template-columns: 3fr 2fr;
+    grid-template-rows: repeat(2, 1fr);
+
+    & .Hero-item--lead {
+      grid-row: span 2;
+    }
+  }
+
+  .Hero-item--lead {
+    min-height: 24rem;
+  }
+
+  .Hero-mobile {
+    display: none;
+  }
+}
+
+@media (width < 64rem) {
+  .Hero-desktop {
+    display: none;
+  }
+}
