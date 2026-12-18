@@ -26,8 +26,8 @@
             </div>
             <twig:Organisms:Blocks:Base itemType="folder" itemId="{{ attr('folder', 'id') }}" />
 
-            {% if ps %}
-                <small>{{ ps }}</small>
+            {% if ps|striptags|trim %}
+                <small>{{ ps|raw }}</small>
             {% endif %}
         </article>
 
