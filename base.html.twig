@@ -149,6 +149,8 @@
         {{ theme_hook('layout.header.bottom') }}
 
         <main id="main-content" tabindex="-1" {% block stimulus_controller %}{% endblock %}>
+            {# What a switch of sale unit changed in the cart, told once on the page the visitor lands on. #}
+            <twig:Organisms:SaleUnitSwitchNotice:Base />
             {% block body %}{% endblock %}
         </main>
 
