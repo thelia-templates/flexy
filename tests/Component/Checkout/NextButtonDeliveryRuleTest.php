@@ -20,12 +20,14 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\TwigComponent\ComponentFactory;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session;
+use Thelia\Domain\Shipping\DestinationRestriction\DestinationRestrictionFacade;
 use Thelia\Model\Area;
 use Thelia\Model\AreaDeliveryModule;
 use Thelia\Model\Country;
 use Thelia\Model\CountryArea;
 use Thelia\Model\Module;
 use Thelia\Model\ModuleQuery;
+use Thelia\Model\Product;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\IntegrationTestCase;
 
@@ -98,6 +100,76 @@ final class NextButtonDeliveryRuleTest extends IntegrationTestCase
 
         self::assertFalse($button->getIsValid());
         self::assertSame('delivery_module', $button->getDisabledReason());
+    }
+
+    public function testADownloadRefusedForTheInvoiceAddressAsksForAnotherInvoiceAddress(): void
+    {
+        $this->skipWithoutDestinationRestrictions();
+        $this->cartWithARestrictedProduct(virtual: true);
+
+        $button = $this->deliveryButton();
+
+        self::assertFalse($button->getIsValid());
+        self::assertSame('invoice_address', $button->getDisabledReason());
+    }
+
+    public function testAParcelRefusedForTheDeliveryAddressStillAsksForAnotherDeliveryAddress(): void
+    {
+        $this->skipWithoutDestinationRestrictions();
+        $this->cartWithARestrictedProduct(virtual: false);
+
+        $button = $this->deliveryButton();
+
+        self::assertFalse($button->getIsValid());
+        self::assertSame('delivery_address', $button->getDisabledReason());
+    }
+
+    private function skipWithoutDestinationRestrictions(): void
+    {
+        if (!class_exists(DestinationRestrictionFacade::class)) {
+            self::markTestSkipped('The core published does not carry the destination restrictions yet.');
+        }
+    }
+
+    /**
+     * A cart with a parcel (so that the delivery step stands) and a product refused to a country: the delivery address
+     * is in that country when the product is a parcel, the invoice address when it is a download.
+     */
+    private function cartWithARestrictedProduct(bool $virtual): void
+    {
+        $refused = $this->factory->country();
+        $served = $this->factory->country(['isocode' => '8'.random_int(10, 99), 'isoalpha2' => 'Y'.\chr(random_int(65, 90)), 'isoalpha3' => 'Y'.\chr(random_int(65, 90)).\chr(random_int(65, 90))]);
+        $carrier = $this->carrier();
+        $this->serve($refused, $carrier);
+        $this->serve($served, $carrier);
+
+        $customer = $this->factory->customer($this->factory->customerTitle());
+        $cart = $this->factory->cart($customer);
+        $category = $this->factory->category();
+        $taxRule = $this->factory->taxRule();
+        $currency = $this->factory->currency();
+        $this->factory->cartItem($cart, $this->factory->product($category, $taxRule, $currency));
+        $restricted = $this->factory->product($category, $taxRule, $currency, ['title' => 'Restricted product']);
+        $restricted->setVirtual($virtual ? 1 : 0)->save($this->getPropelConnection());
+        $this->factory->cartItem($cart, $restricted);
+        $this->refuse($restricted, $refused);
+
+        $delivery = $this->factory->cartAddress(null, $virtual ? $served : $refused);
+        $invoice = $this->factory->cartAddress(null, $virtual ? $refused : $served);
+        $cart->setAddressDeliveryId($delivery->getId())->setAddressInvoiceId($invoice->getId())->setDeliveryModuleId($carrier->getId())->save($this->getPropelConnection());
+
+        $session = $this->getService(RequestStack::class)->getMainRequest()?->getSession();
+        self::assertInstanceOf(Session::class, $session);
+        $session->setCustomerUser($customer);
+        $session->setSessionCart($cart);
+    }
+
+    private function refuse(Product $product, Country $country): void
+    {
+        $facade = $this->getService(DestinationRestrictionFacade::class);
+        $group = $facade->save(null, 'next-button-'.bin2hex(random_bytes(4)), 0, true, ['en_US' => ['title' => 'Group', 'reason' => 'Licence']]);
+        $facade->addDestination($group->getId(), $country->getId());
+        $facade->attachProduct($group->getId(), $product->getId());
     }
 
     private function carrier(): Module
