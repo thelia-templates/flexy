@@ -46,6 +46,16 @@ final class ConclusionRenderTest extends WebIntegrationTestCase
         self::assertCount(0, $this->page('/flexy-conclusion-empty.html')->filter('article small'));
     }
 
+    public function testAConclusionMadeOfAnImageOnlyIsPrinted(): void
+    {
+        $this->content('flexy-conclusion-image.html', '<p><img src="/signature.png" alt=""></p>');
+
+        $conclusion = $this->page('/flexy-conclusion-image.html')->filter('article small');
+
+        self::assertCount(1, $conclusion);
+        self::assertCount(1, $conclusion->filter('img'));
+    }
+
     public function testAFormattedConclusionOfAFolderIsPrintedAsHtml(): void
     {
         $this->folder('flexy-conclusion-folder-filled', '<p>See the <strong>terms</strong></p>');
