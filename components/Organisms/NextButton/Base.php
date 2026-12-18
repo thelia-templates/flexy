@@ -236,8 +236,8 @@ class Base
     }
 
     /**
-     * An address to choose again, a carrier to choose again and products no carrier can ship are told apart; a carrier
-     * that stands leaves the day as the only thing still missing.
+     * A delivery address or an invoice address to choose again, a carrier to choose again and products no carrier can
+     * ship are told apart; a carrier that stands leaves the day as the only thing still missing.
      *
      * @throws PropelException
      */
@@ -245,7 +245,11 @@ class Base
     {
         try {
             $this->cartGuard->checkValidDeliveryWithoutPostage($cart);
-        } catch (MissingAddressException|DeliveryAddressMovedException|DestinationRestrictedException) {
+        } catch (DestinationRestrictedException $exception) {
+            // A download is judged on the invoice address, a parcel on the delivery address: a refused download names the
+            // invoice address, which changing the delivery address would leave as it is.
+            return $this->isRefusedOnTheInvoiceAddress($exception) ? 'invoice_address' : 'delivery_address';
+        } catch (MissingAddressException|DeliveryAddressMovedException) {
             return 'delivery_address';
         } catch (DeliveryExcludedByProductException $exception) {
             // No carrier can ship some products: asking for another carrier would lead nowhere.
@@ -255,6 +259,17 @@ class Base
         }
 
         return 'delivery_date';
+    }
+
+    private function isRefusedOnTheInvoiceAddress(DestinationRestrictedException $exception): bool
+    {
+        foreach ($exception->lines as $line) {
+            if ($line->judgedOnInvoiceAddress) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
