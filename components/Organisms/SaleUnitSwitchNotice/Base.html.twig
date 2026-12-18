@@ -1,0 +1,50 @@
+{# @prop notice array|null What to tell, {removed, reduced, repriced, removedCoupons}; null reads it from the flash bag #}
+{# A status, not an error: the cart was set right for the sale unit the visitor moved to. Product
+   titles and codes are not the theme's: printed with the default escaping, SnackBar prints raw. #}
+{% set noticeToTell = this.noticeToTell %}
+{% if noticeToTell is not null %}
+    <div {{ attributes.defaults({class: 'container-l py-3'}) }}>
+        <div class="SnackBar bg-informative-lightest border-informative" role="status">
+            <div class="SnackBar-content">
+                <span class="SnackBar-icon">
+                    {{ ux_icon('info') }}
+                </span>
+                <div class="SnackBar-message">
+                    <p>{{ 'Your cart was updated for the sale unit you switched to.'|trans }}</p>
+                    {% if noticeToTell.removed is not empty %}
+                        <p class="mt-2">{{ 'These products are not sold there and were removed from your cart:'|trans }}</p>
+                        <ul class="list-disc pl-6">
+                            {% for product in noticeToTell.removed %}
+                                <li>{{ product }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if noticeToTell.reduced is not empty %}
+                        <p class="mt-2">{{ 'These quantities were reduced to what is available there:'|trans }}</p>
+                        <ul class="list-disc pl-6">
+                            {% for line in noticeToTell.reduced %}
+                                <li>{{ '%product%: %from% → %to%'|trans({'%product%': line.product, '%from%': line.from, '%to%': line.to}) }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if noticeToTell.repriced is not empty %}
+                        <p class="mt-2">{{ 'These products are now at the price of that sale unit:'|trans }}</p>
+                        <ul class="list-disc pl-6">
+                            {% for product in noticeToTell.repriced %}
+                                <li>{{ product }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% if noticeToTell.removedCoupons is not empty %}
+                        <p class="mt-2">{{ 'These discount codes do not apply there and were removed:'|trans }}</p>
+                        <ul class="list-disc pl-6">
+                            {% for code in noticeToTell.removedCoupons %}
+                                <li>{{ code }}</li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endif %}

@@ -1,0 +1,17 @@
+<div class="Story">
+<div class="Story-section">
+    <h4 class="Story-title">Base (what the move of the cart to another sale unit changed)</h4>
+    <p class="Story-label">
+        Shown once, at the top of the page the visitor lands on after the cart moved to another sale
+        unit. On a page it reads the summary from the session; here it is given.
+    </p>
+    <div class="Story-stage Story-stage--roomy">
+        <twig:Organisms:SaleUnitSwitchNotice:Base :notice="{
+            removed: ['Coffee beans'],
+            reduced: [{product: 'Wine, case of six', from: '12', to: '6'}],
+            repriced: ['Green tea'],
+            removedCoupons: ['SPRING10'],
+        }" />
+    </div>
+</div>
+</div>
