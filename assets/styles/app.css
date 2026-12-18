@@ -129,6 +129,8 @@
   @import "../../components/Layouts/ReinsuranceModule/Base.css";
 
   @import "../../components/Organisms/BlocksToc/Base.css";
+  /* The band of the HeaderHighlights module: its markup holds semantic classes only */
+  @import "../../components/Organisms/HeaderHighlights/Base.css";
   @import "./blocks.css";
 }
 
