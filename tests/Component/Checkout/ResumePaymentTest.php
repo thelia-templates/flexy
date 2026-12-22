@@ -27,12 +27,14 @@ use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Checkout\DTO\OrderPaymentRequest;
+use Thelia\Domain\Checkout\Enum\GuestCheckoutMode;
 use Thelia\Domain\Checkout\Service\CheckoutPaymentService;
 use Thelia\Domain\Checkout\Service\ConsentAcceptanceStore;
 use Thelia\Domain\Checkout\Service\ConsentProvider;
 use Thelia\Domain\Order\UnpaidFollowup\UnpaidOrderPaymentLinkGenerator;
 use Thelia\Model\Cart;
 use Thelia\Model\CartQuery;
+use Thelia\Model\ConfigQuery;
 use Thelia\Model\Customer;
 use Thelia\Model\Module;
 use Thelia\Model\Order;
@@ -242,8 +244,9 @@ final class ResumePaymentTest extends IntegrationTestCase
 
     public function testAGuestGivesTheEmailOfTheOrderBeforeAnythingOpens(): void
     {
+        ConfigQuery::write('guest_checkout_mode', GuestCheckoutMode::Enabled->value);
         $guest = $this->customer();
-        [$order] = $this->unpaidOrder($guest);
+        [$order] = $this->unpaidOrder($guest, paymentModule: RetryingPaymentModule::class);
         $guest->setIsGuest(1)->save();
         $link = $this->linkOf($order);
 
@@ -262,6 +265,23 @@ final class ResumePaymentTest extends IntegrationTestCase
         self::assertSame($guest->getId(), $this->session()->getCustomerUser()?->getId());
         self::assertSame($order->getCartId(), $this->sessionCartId());
         self::assertSame(200, $this->request('/checkout/payment')->getStatusCode());
+
+        $this->acceptTheMandatoryConsents();
+        self::assertRedirectsTo('/checkout/confirm', $this->request('/checkout/pay'));
+        self::assertSame(1, OrderQuery::create()->filterByCartId($order->getCartId())->count());
+    }
+
+    public function testAGuestOfAShopThatNowAsksForAnAccountIsToldSo(): void
+    {
+        ConfigQuery::write('guest_checkout_mode', GuestCheckoutMode::Disabled->value);
+        $guest = $this->customer();
+        [$order] = $this->unpaidOrder($guest);
+        $guest->setIsGuest(1)->save();
+        $link = $this->linkOf($order);
+        $token = $this->tokenOf($this->follow($link));
+
+        $this->assertRefused('account-required', $this->follow($link, ['_token' => $token, 'email' => (string) $guest->getEmail()]));
+        self::assertNull($this->session()->getCustomerUser());
     }
 
     public function testTheEmailOfAGuestCannotBeGuessedWithoutLimit(): void
