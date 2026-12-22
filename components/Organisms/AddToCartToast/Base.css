@@ -45,23 +45,6 @@
   }
 }
 
-/* Drag handle of the bottom sheet, mobile only. */
-.AddToCartToast-message::before {
-  content: "";
-  position: absolute;
-  top: 1.125rem;
-  left: 50%;
-  width: 2.625rem;
-  height: 0.3125rem;
-  border-radius: 1.25rem;
-  background: var(--color-grey);
-  transform: translate(-50%, -50%);
-
-  @variant sm {
-    display: none;
-  }
-}
-
 .AddToCartToast-mainContent {
   display: flex;
   flex-direction: column;
