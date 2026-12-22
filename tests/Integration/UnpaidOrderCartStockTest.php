@@ -174,6 +174,52 @@ final class UnpaidOrderCartStockTest extends ActionIntegrationTestCase
         self::assertTrue($this->stockService()->hasInsufficientStock($this->reloaded($cart)));
     }
 
+    public function testALoweredLineCanBeRaisedBackToWhatTheOrderTookPlusTheStockLeft(): void
+    {
+        [$cart, $line] = $this->orderedCart($this->product(3), 2.0);
+        $line->setQuantity(1.0)->save();
+
+        $this->assertRaisedUpTo($cart, $line, 3.0);
+    }
+
+    public function testALoweredPackCanBeRaisedBackToWhatTheOrderTookPlusTheStockLeft(): void
+    {
+        [$cart, $line] = $this->orderedCartWithAPack($this->product(3), 2.0);
+        $line->setQuantity(1.0)->save();
+
+        $this->assertRaisedUpTo($cart, $line, 3.0);
+    }
+
+    public function testALoweredLineOfASaleUnitCanBeRaisedBackOnItsOwnStock(): void
+    {
+        $product = $this->product(0);
+        $saleUnit = $this->factory->saleUnit();
+        $this->factory->saleUnitProductSaleElements($saleUnit, $product->getDefaultSaleElements(), 3.0);
+        $context = $this->getService(SaleUnitContext::class);
+        $context->setSaleUnit($saleUnit);
+
+        try {
+            [$cart, $line] = $this->orderedCart($product, 2.0, (int) $saleUnit->getId());
+            $line->setQuantity(1.0)->save();
+
+            $this->assertRaisedUpTo($cart, $line, 3.0);
+        } finally {
+            $context->reset();
+        }
+    }
+
+    public function testAnotherCartIsOnlyOfferedTheStockLeft(): void
+    {
+        $product = $this->product(3);
+        $this->orderedCart($product, 2.0);
+        [$customer, $currency] = $this->aBuyer();
+        $other = $this->aCart($customer, $currency);
+        $this->addSimpleLine($other, $product);
+        $this->enter($other);
+
+        self::assertSame(1, $this->cartPage()->items[0]->stock);
+    }
+
     /**
      * @return array{0: Cart, 1: CartItem}
      */
@@ -192,16 +238,17 @@ final class UnpaidOrderCartStockTest extends ActionIntegrationTestCase
     /**
      * @return array{0: Cart, 1: CartItem}
      */
-    private function orderedCartWithAPack(Product $component): array
+    private function orderedCartWithAPack(Product $component, float $quantity = 1.0): array
     {
         $service = $this->getService(BundleCompositionService::class);
         $bundle = $this->bundleProduct($this->factory, $service);
         $item = $service->addItem((int) $bundle->getId(), $this->saleElementsIdOf($component), '1');
         [$customer, $currency, $lang] = $this->aBuyer();
         $cart = $this->aCart($customer, $currency);
-        $line = $this->addBundleLine($cart, $bundle, [(int) $item->getId() => '1']);
+        $line = $this->addBundleLine($cart, $bundle, [(int) $item->getId() => '1'], $quantity);
+        $stock = $this->stockOfProduct($component);
         $this->placeOrder($cart, $customer, $currency, $lang);
-        self::assertSame(0.0, $this->stockOfProduct($component), 'Control: the order took the unit.');
+        self::assertSame($stock - $quantity, $this->stockOfProduct($component), 'Control: the order took the units.');
         $this->enter($cart);
 
         return [$cart, $line];
@@ -234,6 +281,17 @@ final class UnpaidOrderCartStockTest extends ActionIntegrationTestCase
 
         $session->setSessionCart($cart);
         $cart->clearCartItems();
+    }
+
+    private function assertRaisedUpTo(Cart $cart, CartItem $line, float $quantity): void
+    {
+        $cart->clearCartItems();
+        $page = $this->cartPage();
+        self::assertSame((int) $quantity, $page->items[0]->stock);
+
+        $page->plus(0, $quantity);
+
+        self::assertSame($quantity, (float) CartItemQuery::create()->findPk($line->getId())?->getQuantity());
     }
 
     private function removeAndPutBack(CartItem $line): void
