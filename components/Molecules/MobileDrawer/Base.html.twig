@@ -1,7 +1,11 @@
 {# @prop staticFrom 'md'|'lg' Breakpoint from which the drawer stops being a bottom sheet and becomes static inline content. Defaults to 'md' #}
+{# @prop label string|null Accessible name of the drawer while it is a bottom sheet #}
+{# @prop labelledby string|null Id of the element that names the drawer while it is a bottom sheet; wins over label #}
 {# @block content Content displayed inside the drawer panel, after the close button #}
-{# Mobile-only by design, see Base.css #}
-{% props staticFrom = 'md' %}
+{# Mobile-only by design, see Base.css. Nothing here is a dialog: the controller makes the panel a
+   modal dialog only while it is open as a bottom sheet (role, aria-modal, the rest of the page
+   inert), since the same markup is plain inline content past its breakpoint. #}
+{% props staticFrom = 'md', label = null, labelledby = null %}
 {% set mobileDrawer = html_cva(
     base: 'MobileDrawer',
     variants: {
@@ -13,18 +17,19 @@
 ) %}
 
 <div
-    inert
     class="{{ mobileDrawer.apply({staticFrom}, attributes.render('class')) }}"
+    data-page-lock
+    {% if labelledby %}data-drawer-labelledby="{{ labelledby }}"{% elseif label %}data-drawer-label="{{ label }}"{% endif %}
     {{ attributes.defaults({
         ...stimulus_target('Molecules--MobileDrawer--base', 'drawer'),
     }).without('class') }}
 >
-    <div class="MobileDrawer-header">
-        <twig:Atoms:CloseButton:Base
-            class="MobileDrawer-close"
-            {{ ...stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
-        />
-    </div>
+    <twig:Atoms:CloseButton:Base
+        bar
+        barClass="MobileDrawer-header"
+        class="MobileDrawer-close"
+        {{ ...stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
+    />
     {% block content %}{% endblock %}
 </div>
 <twig:Atoms:Backdrop:Base

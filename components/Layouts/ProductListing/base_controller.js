@@ -81,15 +81,14 @@ export default class extends Controller {
     document.dispatchEvent(new CustomEvent("product-listing:total", { detail: { total: Number(total) } }));
   }
 
-  // A LiveComponent re-render patches attributes (inert included) onto the existing DOM node
-  // in place — it doesn't disconnect/reconnect Stimulus controllers, so the drawer's own
-  // connect()-time inertness check never re-runs on its own after a save(). This controller is
-  // the one place that already knows about the LiveComponent lifecycle (it drives the save()
-  // calls above), so it nudges the drawer rather than teaching the generic, widely-reused
-  // MobileDrawer about LiveComponent internals.
+  // A LiveComponent re-render patches the existing DOM in place, without reconnecting the
+  // Stimulus controllers: nodes it adds next to the open drawer would stay reachable. This
+  // controller is the one place that already knows about the LiveComponent lifecycle (it drives
+  // the save() calls above), so it nudges the drawer rather than teaching the generic MobileDrawer
+  // about LiveComponent internals.
   resyncDrawer() {
     this.application
       .getControllerForElementAndIdentifier(this.element, "Molecules--MobileDrawer--base")
-      ?.syncInertness();
+      ?.resync();
   }
 }
