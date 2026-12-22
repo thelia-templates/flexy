@@ -1,33 +1,87 @@
-/* Bottom sheet on small screens, floating card pinned top-right from sm. */
+/*
+ * A <dialog>: the UA styles are reset (border, padding, colour, size caps, placement).
+ * Below sm, a modal sheet that slides up from the bottom (the controller opens it with
+ * showModal(), its veil is the common one); the display and overlay transitions last as long as
+ * the slide, or it would leave the top layer before it is out of sight. From sm, a card pinned
+ * to the top end corner, opened by its attribute alone: no veil, the page stays usable.
+ */
 .AddToCartToast {
+  --close-bar-block: 3rem;
+  --close-bar-inline: 2.5rem;
+
   position: fixed;
-  bottom: 0;
-  inset-inline-start: 0;
+  inset: auto 0 0;
   z-index: 99;
+  margin: 0;
+  border: 0;
+  color: inherit;
   width: 100%;
-  max-width: 100%;
+  max-width: none;
+  max-height: 100vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 3rem 2.5rem;
-  border-radius: 0.5rem;
+  border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
   background-color: var(--color-lightest);
+  transform: translateY(100%);
+  transition:
+    transform var(--sheet-duration) var(--sheet-easing),
+    display var(--sheet-duration),
+    overlay var(--sheet-duration);
+  transition-behavior: allow-discrete;
+
+  &[open] {
+    transform: none;
+    @starting-style {
+      transform: translateY(100%);
+    }
+  }
 
   @variant sm {
-    top: 1.875rem;
-    inset-inline-end: 1.875rem;
-    inset-inline-start: auto;
+    --close-bar-block: 1.5rem;
+    --close-bar-inline: 1.25rem;
+
+    inset-block: 1.875rem auto;
+    inset-inline: auto 1.875rem;
     height: fit-content;
     width: calc(100vw - 3.75rem);
     max-width: 32.375rem; /* 518px */
     padding: 1.5rem 1.25rem;
+    border-radius: 0.5rem;
     box-shadow: 0 0 8px 0 #5454544d;
+    transform: none;
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
   }
 }
 
+/* A child theme that still renders the former <div>, shown and hidden by the server: it never
+   gets the open attribute, so it must not wait off screen for it. */
+.AddToCartToast:not(dialog) {
+  transform: none;
+  transition: none;
+}
+
+/* Takes the focus when the sheet opens: the dialog names it, no ring is needed. */
+.AddToCartToast-message:focus {
+  outline: none;
+}
+
 .AddToCartToast-iconClose {
+  width: 2.1875rem;
+  height: 2.1875rem;
+}
+
+/* The cross stays in view in the sheet that scrolls: Atoms/CloseButton `bar`. A child theme that
+   still renders it straight in the card keeps it pinned to the corner. */
+.AddToCartToast > .AddToCartToast-iconClose {
   position: absolute;
   top: 0.625rem;
   inset-inline-end: 0.625rem;
-  width: 2.1875rem;
-  height: 2.1875rem;
 }
 
 .AddToCartToast-message {

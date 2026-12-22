@@ -1,66 +1,75 @@
-{# Stays in the DOM, hidden, so the LiveComponent is mounted and able to receive the addToCart
-   event emitted by Layouts/ProductDetails. Being present from the start also makes role="status"
-   work: the live region is registered before its content changes, which is what gets announced. #}
+{# Stays in the DOM so the LiveComponent is mounted and able to receive the addToCart event
+   emitted by Layouts/ProductDetails. The confirmation is a <dialog> the controller opens once the
+   product is added: below sm a modal sheet (veil, page locked, focus on the message), from sm a
+   card that leaves the page usable, announced by the live region, which is there from the start
+   so that its change is what gets announced. The server never renders the dialog open. #}
+{% set controller = 'Organisms--AddToCartToast--base' %}
 <div
-    class="{{ ('AddToCartToast ' ~ (pseId ? '' : 'hidden') ~ ' ' ~ attributes.render('class'))|tailwind_merge }}"
-    role="status"
-    {{ attributes.without('class') }}
+    class="{{ ('AddToCartToastHost ' ~ attributes.render('class'))|tailwind_merge }}"
+    {{ attributes.defaults({...stimulus_controller(controller, {open: pseId is not null})}).without('class') }}
 >
-    <twig:Atoms:CloseButton:Base
-        class="AddToCartToast-iconClose"
-        data-action="live#action"
-        data-live-action-param="closeToast"
-    />
+    <span class="sr-only" role="status" aria-live="polite" data-live-ignore {{ stimulus_target(controller, 'announcement') }}></span>
 
-    <p class="AddToCartToast-message">
-        {{ 'Your product has been added to the cart'|trans }}
-    </p>
+    <dialog
+        class="AddToCartToast"
+        aria-labelledby="AddToCartToast-message"
+        {{ stimulus_target(controller, 'dialog') }}
+    >
+        <twig:Atoms:CloseButton:Base
+            bar
+            class="AddToCartToast-iconClose"
+            {{ ...stimulus_action(controller, 'close', 'click') }}
+        />
 
-    <div class="AddToCartToast-mainContent">
-        <a class="AddToCartToast-imgLink" href="{{ productUrl }}">
-            {{- getImages({
-                source_type: 'product',
-                img_id: imageId,
-                filters: 'add_to_cart',
-                wrapper: 'figure',
-                wrapper_attrs: {class: 'AddToCartToast-img'},
-                img_attrs: {
-                    class: 'mx-auto',
-                    loading: 'lazy',
-                    width: '360',
-                    height: '360',
-                },
-                placeholder: asset('images/placeholder2.webp'),
-            })|raw -}}
-        </a>
+        <p class="AddToCartToast-message" id="AddToCartToast-message" tabindex="-1" {{ stimulus_target(controller, 'message') }}>
+            {{ 'Your product has been added to the cart'|trans }}
+        </p>
 
-        <div class="AddToCartToast-desc">
-            <a href="{{ productUrl }}" class="AddToCartToast-title">{{ title }}</a>
+        <div class="AddToCartToast-mainContent">
+            <a class="AddToCartToast-imgLink" href="{{ productUrl }}">
+                {{- getImages({
+                    source_type: 'product',
+                    img_id: imageId,
+                    filters: 'add_to_cart',
+                    wrapper: 'figure',
+                    wrapper_attrs: {class: 'AddToCartToast-img'},
+                    img_attrs: {
+                        class: 'mx-auto',
+                        loading: 'lazy',
+                        width: '360',
+                        height: '360',
+                    },
+                    placeholder: asset('images/placeholder2.webp'),
+                })|raw -}}
+            </a>
 
-            <div class="AddToCartToast-infos paragraph-6">
-                {% if secondaryTitle %}
-                    <span class="AddToCartToast-secondaryTitle">{{ secondaryTitle }}</span>
-                {% endif %}
-                {% for attribute, value in attributesAv %}
-                    <span><bdi>{{ attribute }} : {{ value }}</bdi></span>
-                {% endfor %}
-                {% if quantity %}
-                    <span><bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ quantity|format_quantity(quantityDecimals, unitCode) }}</bdi></span>
-                {% endif %}
+            <div class="AddToCartToast-desc">
+                <a href="{{ productUrl }}" class="AddToCartToast-title">{{ title }}</a>
+
+                <div class="AddToCartToast-infos paragraph-6">
+                    {% if secondaryTitle %}
+                        <span class="AddToCartToast-secondaryTitle">{{ secondaryTitle }}</span>
+                    {% endif %}
+                    {% for attribute, value in attributesAv %}
+                        <span><bdi>{{ attribute }} : {{ value }}</bdi></span>
+                    {% endfor %}
+                    {% if quantity %}
+                        <span><bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ quantity|format_quantity(quantityDecimals, unitCode) }}</bdi></span>
+                    {% endif %}
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="AddToCartToast-bottom">
-        <twig:Molecules:Button:Base
-            text="{{ 'View my cart'|trans }}"
-            href="{{ path('checkout_cart') }}"
-        />
-        <twig:Molecules:Button:Base
-            text="{{ 'Continue shopping'|trans }}"
-            color="secondary"
-            data-action="live#action"
-            data-live-action-param="closeToast"
-        />
-    </div>
+        <div class="AddToCartToast-bottom">
+            <twig:Molecules:Button:Base
+                text="{{ 'View my cart'|trans }}"
+                href="{{ path('checkout_cart') }}"
+            />
+            <twig:Molecules:Button:Base
+                text="{{ 'Continue shopping'|trans }}"
+                color="secondary"
+                {{ ...stimulus_action(controller, 'close', 'click') }}
+            />
+        </div>
+    </dialog>
 </div>
