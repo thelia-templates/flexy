@@ -118,7 +118,7 @@ The header, the footer and the terms links name no content: they read the `heade
 
 ### Fields in the add-to-cart form
 
-A module adds a field to the add-to-cart form through the core event `FORM_AFTER_BUILD.thelia_cart_add`. When the answer has a price, the field puts a closure in the `price_with_answers` variable of its view: `fn (float $price, bool $taxed): float`. It receives a unit price of the page in the current currency, taxes included or not, and returns the one to show. The product page calls it for the price, the struck price and the quantity tiers, at each change of the form. The amount charged stays the business of the module, on the cart line.
+A module adds a field to the add-to-cart form through the core event `FORM_AFTER_BUILD.thelia_cart_add`. When the answer has a price, the field puts a closure in the `price_with_answers` variable of its view: `fn (float $price, bool $taxed, ?float $chargedPrice): float`. It receives a unit price of the page in the current currency, taxes included or not, and returns the one to show. The product page calls it for the price, the struck price and each quantity tier, at each change of the form. `$chargedPrice` is given with the struck price only: it is the price charged, which a surcharge in percent follows. The amount charged stays the business of the module, on the cart line.
 
 When the shopper undoes the removal of a line, the cart submits the same form with `restored_cart_item_id`, the id the line had, so a module can put back what it had attached to it.
 

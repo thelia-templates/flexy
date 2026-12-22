@@ -200,7 +200,7 @@
             <twig:Molecules:Price:Base
                 class="PseSelector-price"
                 :price="price_with_answers(form, displayed_price(taxed, null, bundlePricing.price)).amount"
-                :originalPrice="price_with_answers(form, displayed_price(taxed, null, bundlePricing.originalPrice)).amount|default(null)"
+                :originalPrice="price_with_answers(form, displayed_price(taxed, null, bundlePricing.originalPrice), displayed_price(taxed, null, bundlePricing.price)).amount|default(null)"
                 :saving="bundlePricing.saving"
             />
         {% else %}
@@ -210,7 +210,7 @@
                 originalClass="PseSelector-originalPrice"
                 :mode="facts.mode"
                 :price="price_with_answers(form, chargedPrice)"
-                :originalPrice="catalogPrice and currentPse.isPromo and currentPse.displayInitialPrice|default(true) ? price_with_answers(form, catalogPrice) : null"
+                :originalPrice="catalogPrice and currentPse.isPromo and currentPse.displayInitialPrice|default(true) ? price_with_answers(form, catalogPrice, chargedPrice) : null"
                 :purchasable="facts.purchasable"
                 :tiers="price_tiers_with_answers(form, sheetTiers)"
                 :reference="currentPse.ref|default(null)"
