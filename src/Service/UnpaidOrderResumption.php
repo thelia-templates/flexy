@@ -18,6 +18,7 @@ use FlexyBundle\Enum\PaymentResumeRefusal;
 use Propel\Runtime\Exception\PropelException;
 use Thelia\Domain\Cart\Service\CartGuard;
 use Thelia\Domain\Checkout\Exception\CheckoutException;
+use Thelia\Domain\Checkout\Service\GuestCheckoutPolicy;
 use Thelia\Domain\Order\OrderFacade;
 use Thelia\Model\Cart;
 use Thelia\Model\CartQuery;
@@ -38,6 +39,7 @@ final readonly class UnpaidOrderResumption
         private OrderFacade $orderFacade,
         private CartGuard $cartGuard,
         private CartStockService $cartStock,
+        private GuestCheckoutPolicy $guestCheckoutPolicy,
     ) {
     }
 
@@ -67,7 +69,16 @@ final readonly class UnpaidOrderResumption
             return PaymentResumeRefusal::Cancelled;
         }
 
-        return $this->isStillSold($unpaidOrder, $cart) ? $cart : PaymentResumeRefusal::ProductUnavailable;
+        if (!$this->isStillSold($unpaidOrder, $cart)) {
+            return PaymentResumeRefusal::ProductUnavailable;
+        }
+
+        // The core refuses the payment itself: said here, before a guest is sent from step to step to a sign-in form.
+        if (true === $order->getCustomer()?->isGuest() && !$this->guestCheckoutPolicy->isGuestCheckoutAllowedForCart($cart)) {
+            return PaymentResumeRefusal::AccountRequired;
+        }
+
+        return $cart;
     }
 
     /**

@@ -24,4 +24,6 @@ enum PaymentResumeRefusal: string
     case AlreadyPaid = 'already-paid';
     case Cancelled = 'cancelled';
     case ProductUnavailable = 'product-unavailable';
+    /** Placed by a guest, in a shop that no longer sells this cart without an account. */
+    case AccountRequired = 'account-required';
 }

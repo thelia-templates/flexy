@@ -1018,6 +1018,7 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "This order has already been paid: there is nothing left to pay.": "This order has already been paid: there is nothing left to pay."
 "This order was cancelled: it can no longer be paid.": "This order was cancelled: it can no longer be paid."
 "This order can no longer be paid: one of its products is no longer available.": "This order can no longer be paid: one of its products is no longer available."
+"This order can no longer be paid without an account. Please contact us.": "This order can no longer be paid without an account. Please contact us."
 "Enter the email address you ordered with to pay your order. The products of your current cart, if any, are replaced by those of the order.": "Enter the email address you ordered with to pay your order. The products of your current cart, if any, are replaced by those of the order."
 "This is not the email address the order was placed with.": "This is not the email address the order was placed with."
 "You have another cart in progress. Paying your order %ref% replaces its products with those of the order.": "You have another cart in progress. Paying your order %ref% replaces its products with those of the order."
