@@ -1,0 +1,58 @@
+{# The page a payment reminder link opens when it does not lead straight to the payment step. #}
+{# @param refusal ?string A PaymentResumeRefusal value: nothing is left to pay from this link #}
+{# @param order_url ?string The order, for the customer it belongs to #}
+{# @param form ?string 'guest-email' or 'other-cart': what is asked before the payment step opens #}
+{# @param order_ref ?string Reference of the order, when the form is 'other-cart' #}
+{# @param error ?string Why the e-mail address was refused #}
+{% extends 'checkout-base.html.twig' %}
+
+{% block title %}{{ 'Resume the payment'|trans }}{% endblock %}
+
+{% block checkoutSteps %}{% endblock %}
+
+{% block checkoutContent %}
+    <div class="container-s flex flex-col gap-6" data-testid="resume-payment">
+        <h1 class="h3 text-black">{{ 'Resume the payment'|trans }}</h1>
+
+        {% if refusal|default(null) %}
+            <p class="paragraph-2" data-testid="resume-payment-refusal" data-refusal="{{ refusal }}">
+                {{- {
+                    'invalid-link': 'This payment link has expired or does not match your account. Your unpaid orders are in your account.'|trans,
+                    'already-paid': 'This order has already been paid: there is nothing left to pay.'|trans,
+                    cancelled: 'This order was cancelled: it can no longer be paid.'|trans,
+                    'product-unavailable': 'This order can no longer be paid: one of its products is no longer available.'|trans,
+                }[refusal] -}}
+            </p>
+            <div>
+                <twig:Molecules:Button:Base
+                    text="{{ order_url|default(null) ? 'See my order'|trans : 'My orders'|trans }}"
+                    href="{{ order_url|default(null) ?: path('account_orders') }}"
+                />
+            </div>
+        {% else %}
+            <form method="post" action="{{ app.request.requestUri }}" class="flex flex-col gap-6" data-turbo="false" data-testid="resume-payment-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('resume_payment') }}">
+                {% if form == 'guest-email' %}
+                    <p class="paragraph-2">{{ 'Enter the email address you ordered with to pay your order. The products of your current cart, if any, are replaced by those of the order.'|trans }}</p>
+                    <twig:Fields:Input:Base
+                        label="{{ 'Your email'|trans }}"
+                        name="email"
+                        id="resume-payment-email"
+                        type="email"
+                        :required="true"
+                        :error="error|default(false) ?: false"
+                        autocomplete="email"
+                    />
+                {% else %}
+                    <p class="paragraph-2">{{ 'You have another cart in progress. Paying your order %ref% replaces its products with those of the order.'|trans({'%ref%': order_ref}) }}</p>
+                {% endif %}
+                <div class="flex flex-wrap items-center gap-4">
+                    <twig:Molecules:Button:Base text="{{ 'Resume the payment'|trans }}" type="submit" />
+                    {% if form == 'other-cart' %}
+                        <twig:Molecules:Button:Base text="{{ 'Keep my current cart'|trans }}" color="secondary" href="{{ path('checkout_cart') }}" />
+                    {% endif %}
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}
