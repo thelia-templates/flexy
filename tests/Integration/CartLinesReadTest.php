@@ -49,8 +49,9 @@ final class CartLinesReadTest extends IntegrationTestCase
             [$one, $four] = $this->queriesForOneAndFourLines();
 
             self::assertSame($one, $four, 'one line or four, the same queries');
-            // A cart of one line, the common one: the combination alone, the core reads nothing the component read already.
-            self::assertLessThanOrEqual(1, $one);
+            // A cart of one line, the common one: the combination, and the order of the cart, whose unpaid units count
+            // in what a line may hold. The core reads nothing the component read already.
+            self::assertLessThanOrEqual(2, $one);
         } finally {
             Propel::disableInstancePooling();
         }
