@@ -20,12 +20,10 @@
     }).without('class') }}
 >
     <div class="MobileDrawer-header">
-        <button
-            type="button"
+        <twig:Atoms:CloseButton:Base
             class="MobileDrawer-close"
-            aria-label="{{ 'Close'|trans }}"
-            {{ stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
-        >{{ ux_icon('close') }}</button>
+            {{ ...stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
+        />
     </div>
     {% block content %}{% endblock %}
 </div>

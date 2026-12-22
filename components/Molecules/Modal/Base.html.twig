@@ -10,12 +10,10 @@
     class="{{ ('Modal ' ~ attributes.render('class'))|tailwind_merge }}"
     {{ attributes.defaults({...stimulus_controller('Molecules--Modal--base', closeOnBackdrop ? {closeOnBackdrop: true} : {})}).without('class') }}
 >
-    <button
-        type="button"
+    <twig:Atoms:CloseButton:Base
         class="Modal-close"
-        aria-label="{{ 'Close'|trans }}"
         autofocus
-        {{ stimulus_action('Molecules--Modal--base', 'close', 'click') }}
-    >{{ ux_icon('close') }}</button>
+        {{ ...stimulus_action('Molecules--Modal--base', 'close', 'click') }}
+    />
     {% block content %}{% endblock %}
 </dialog>

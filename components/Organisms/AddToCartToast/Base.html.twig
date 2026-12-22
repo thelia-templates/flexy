@@ -6,15 +6,11 @@
     role="status"
     {{ attributes.without('class') }}
 >
-    <button
-        type="button"
+    <twig:Atoms:CloseButton:Base
         class="AddToCartToast-iconClose"
-        aria-label="{{ 'Close'|trans }}"
         data-action="live#action"
         data-live-action-param="closeToast"
-    >
-        {{ ux_icon('close') }}
-    </button>
+    />
 
     <p class="AddToCartToast-message">
         {{ 'Your product has been added to the cart'|trans }}

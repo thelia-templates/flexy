@@ -30,13 +30,4 @@
   position: absolute;
   top: 0.625rem;
   inset-inline-end: 0.625rem;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-grey-darker);
-  }
-  &:focus-visible {
-    border-radius: 0.5rem;
-    outline: 2px solid var(--color-medium);
-  }
 }

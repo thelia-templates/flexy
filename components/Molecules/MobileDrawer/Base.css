@@ -28,7 +28,6 @@
     height: 2.375rem;
     padding: 0.625rem;
     box-sizing: content-box;
-    cursor: pointer;
   }
 
   /* The veil is Atoms/Backdrop: the drawer opens it from its own state and places it under itself. */
