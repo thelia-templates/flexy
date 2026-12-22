@@ -32,6 +32,15 @@ final class PseSelectorPriceWithAnswersTest extends KernelTestCase
         self::assertStringNotContainsString('€12.00', $html);
     }
 
+    public function testAShareOfThePriceFollowsTheOneCharged(): void
+    {
+        $html = $this->render(static fn (float $price, bool $taxed, ?float $chargedPrice = null): float => $price + ($chargedPrice ?? $price) * 0.5);
+
+        self::assertStringContainsString('€18.00', $html);
+        self::assertStringContainsString('€30.00', $html);
+        self::assertStringNotContainsString('€36.00', $html);
+    }
+
     public function testWithoutAnswerWithAPriceThePriceIsTheOneOfTheProduct(): void
     {
         self::assertStringContainsString('€12.00', $this->render(null));

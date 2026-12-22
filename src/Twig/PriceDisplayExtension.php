@@ -109,15 +109,19 @@ class PriceDisplayExtension extends AbstractExtension
     /**
      * A unit price of the product sheet once the answers given in the add-to-cart form are counted (a paid
      * option, an engraving). The theme works nothing out: a module whose field has a price gives, in the
-     * `price_with_answers` variable of its view, a closure (float $price, bool $taxed): float.
+     * `price_with_answers` variable of its view, a closure
+     * (float $price, bool $taxed, ?float $chargedPrice): float.
+     *
+     * @param ?DisplayedPrice $chargedPrice the price charged, when the one asked for is the struck one: a
+     *                                      surcharge in percent follows the price charged
      */
-    public function priceWithAnswers(FormView $form, ?DisplayedPrice $price): ?DisplayedPrice
+    public function priceWithAnswers(FormView $form, ?DisplayedPrice $price, ?DisplayedPrice $chargedPrice = null): ?DisplayedPrice
     {
         foreach ($form->children as $field) {
             $answered = $field->vars['price_with_answers'] ?? null;
 
             if (null !== $price && $answered instanceof \Closure) {
-                $price = new DisplayedPrice($answered($price->amount, $price->display->isTaxed()), $price->display);
+                $price = new DisplayedPrice($answered($price->amount, $price->display->isTaxed(), $chargedPrice?->amount), $price->display);
             }
         }
 
