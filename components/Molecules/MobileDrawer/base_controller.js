@@ -16,12 +16,11 @@ export default class extends Controller {
     window.removeEventListener("resize", this.onResize);
   }
 
-  // Both decisions read the computed position, so both have to be revisited when the viewport
-  // crosses the breakpoint that turns this drawer into static content — an open drawer would
-  // otherwise keep the page locked from a decision taken at a narrower width.
+  // The inertness reads the computed position, so it has to be revisited when the viewport
+  // crosses the breakpoint that turns this drawer into static content. The page lock follows the
+  // resize on its own (assets/scripts/page_lock.js).
   onResize() {
     this.syncInertness();
-    syncBodyLock();
   }
 
   toggle(event) {

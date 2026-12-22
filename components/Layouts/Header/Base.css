@@ -116,6 +116,8 @@
       overflow-y: auto;
       padding-top: var(--padding-top-menu);
       padding-inline: var(--padding-x-menu);
+      /* Covers the page here: assets/scripts/page_lock.js locks it while open. */
+      --page-lock: 1;
     }
 
     .MobilePanel.is-open {
@@ -130,6 +132,8 @@
       display: none;
       color: var(--color-black);
       background-color: var(--color-white);
+      /* Covers the page here: assets/scripts/page_lock.js locks it while open. */
+      --page-lock: 1;
     }
 
     .Header-menu .Header-navigation {

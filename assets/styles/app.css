@@ -205,3 +205,12 @@ main {
 .wysiwyg {
   max-width: none;
 }
+
+/* Read by assets/scripts/page_lock.js: a panel with data-page-lock locks the page while it
+   computes to 1. Registered as not inherited, so a panel nested in a covering one does not lock
+   on its own. Outside any layer and outside @theme, where it would be inherited again. */
+@property --page-lock {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}

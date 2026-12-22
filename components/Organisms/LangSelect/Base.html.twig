@@ -57,7 +57,7 @@
         {{...stimulus_action(headerController, 'togglePanel', 'click', {panel: 'lang'})}}
     />
 
-    <div class="MobilePanel" id="lang-panel" {{ stimulus_target(headerController, 'panel') }} data-header-panel-id="lang">
+    <div class="MobilePanel" id="lang-panel" data-page-lock {{ stimulus_target(headerController, 'panel') }} data-header-panel-id="lang">
         <button type="button" aria-label="{{ 'Close'|trans }}" {{ stimulus_action(headerController, 'close') }}>
             {{ ux_icon('close') }}
         </button>
