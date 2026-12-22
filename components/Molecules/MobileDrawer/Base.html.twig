@@ -29,7 +29,7 @@
     </div>
     {% block content %}{% endblock %}
 </div>
-<div
+<twig:Atoms:Backdrop:Base
     class="MobileDrawer-overlay"
-    {{ stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
-></div>
+    {{ ...stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
+/>

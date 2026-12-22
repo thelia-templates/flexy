@@ -48,6 +48,7 @@
 
 /* Other components are put on components layer : sublayers can be defined inside to allow further customization */
 @layer components {
+  @import "../../components/Atoms/Backdrop/Base.css";
   @import "../../components/Atoms/TaxMention/Base.css";
 
   @import "../../components/Fields/Input/Base.css";

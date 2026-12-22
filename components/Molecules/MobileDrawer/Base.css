@@ -31,16 +31,26 @@
     cursor: pointer;
   }
 
+  /* The veil is Atoms/Backdrop: the drawer opens it from its own state and places it under itself. */
   .MobileDrawer-overlay {
+    z-index: 10;
+  }
+
+  .MobileDrawer.is-open + .MobileDrawer-overlay.Backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* A child theme that still renders the former plain <div> overlay keeps its former look. */
+  .MobileDrawer-overlay:not(.Backdrop) {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 10;
     opacity: 0.8;
     background-color: var(--color-black);
   }
 
-  .MobileDrawer.is-open + .MobileDrawer-overlay {
+  .MobileDrawer.is-open + .MobileDrawer-overlay:not(.Backdrop) {
     display: block;
   }
 
