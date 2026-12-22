@@ -193,11 +193,14 @@
                 : catalogPrice)
             : null %}
         {% set sheetTiers = price_tiers(display, facts.tiers) %}
+        {# The answers given in the form may have a price (a paid option, an engraving): the module that
+           asks for them says what each price becomes, and the sheet shows what the cart will charge. #}
         {% if bundlePricing and facts.showsPrice %}
+            {% set taxed = enum('FlexyBundle\\Service\\TaxDisplay').Taxed %}
             <twig:Molecules:Price:Base
                 class="PseSelector-price"
-                :price="bundlePricing.price"
-                :originalPrice="bundlePricing.originalPrice"
+                :price="price_with_answers(form, displayed_price(taxed, null, bundlePricing.price)).amount"
+                :originalPrice="price_with_answers(form, displayed_price(taxed, null, bundlePricing.originalPrice)).amount|default(null)"
                 :saving="bundlePricing.saving"
             />
         {% else %}
@@ -206,15 +209,15 @@
                 variant="sheet"
                 originalClass="PseSelector-originalPrice"
                 :mode="facts.mode"
-                :price="chargedPrice"
-                :originalPrice="catalogPrice and currentPse.isPromo and currentPse.displayInitialPrice|default(true) ? catalogPrice : null"
+                :price="price_with_answers(form, chargedPrice)"
+                :originalPrice="catalogPrice and currentPse.isPromo and currentPse.displayInitialPrice|default(true) ? price_with_answers(form, catalogPrice) : null"
                 :purchasable="facts.purchasable"
-                :tiers="sheetTiers"
+                :tiers="price_tiers_with_answers(form, sheetTiers)"
                 :reference="currentPse.ref|default(null)"
                 :productReference="productReference"
                 :quantityField="form.quantity.vars.full_name"
             />
-            {# The price per litre, per kilogram: of the price shown above, promotion included, and only
+            {# The price per litre, per kilogram: of the price of the product, promotion included, and only
                for a sale element that says what one unit sold contains. #}
             {% set referencePrice = chargedPrice ? reference_unit_price(chargedPrice.amount, rule) : null %}
             {% if referencePrice %}

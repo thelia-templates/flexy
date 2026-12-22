@@ -19,6 +19,7 @@ use FlexyBundle\DTO\DisplayedPriceTier;
 use FlexyBundle\Service\PriceDisplay;
 use FlexyBundle\Service\TaxDisplay;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Form\FormView;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
@@ -67,6 +68,8 @@ class PriceDisplayExtension extends AbstractExtension
             new TwigFunction('visitor_tax_display', [$this, 'visitorTaxDisplay']),
             new TwigFunction('displayed_price', [$this, 'displayedPrice']),
             new TwigFunction('price_tiers', [$this, 'priceTiers']),
+            new TwigFunction('price_with_answers', [$this, 'priceWithAnswers']),
+            new TwigFunction('price_tiers_with_answers', [$this, 'priceTiersWithAnswers']),
             new TwigFunction('order_total', [$this, 'orderTotal']),
         ];
     }
@@ -101,5 +104,36 @@ class PriceDisplayExtension extends AbstractExtension
     public function displayedPrice(TaxDisplay $display, ?float $untaxed, ?float $taxed): ?DisplayedPrice
     {
         return $this->priceDisplay->choose($display, $untaxed, $taxed);
+    }
+
+    /**
+     * A unit price of the product sheet once the answers given in the add-to-cart form are counted (a paid
+     * option, an engraving). The theme works nothing out: a module whose field has a price gives, in the
+     * `price_with_answers` variable of its view, a closure (float $price, bool $taxed): float.
+     */
+    public function priceWithAnswers(FormView $form, ?DisplayedPrice $price): ?DisplayedPrice
+    {
+        foreach ($form->children as $field) {
+            $answered = $field->vars['price_with_answers'] ?? null;
+
+            if (null !== $price && $answered instanceof \Closure) {
+                $price = new DisplayedPrice($answered($price->amount, $price->display->isTaxed()), $price->display);
+            }
+        }
+
+        return $price;
+    }
+
+    /**
+     * @param list<DisplayedPriceTier> $tiers
+     *
+     * @return list<DisplayedPriceTier>
+     */
+    public function priceTiersWithAnswers(FormView $form, array $tiers): array
+    {
+        return array_map(
+            fn (DisplayedPriceTier $tier): DisplayedPriceTier => new DisplayedPriceTier($tier->minQuantity, $this->priceWithAnswers($form, $tier->price) ?? $tier->price),
+            $tiers,
+        );
     }
 }
