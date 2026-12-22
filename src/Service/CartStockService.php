@@ -20,6 +20,7 @@ use Thelia\Domain\Cart\Service\UnpaidOrderUnitSharer;
 use Thelia\Domain\Catalog\Bundle\BundleComposition;
 use Thelia\Domain\Catalog\Bundle\Exception\InvalidBundleCompositionException;
 use Thelia\Domain\Catalog\Stock\SellableStock;
+use Thelia\Domain\Order\Service\UnpaidOrderStock;
 use Thelia\Model\Cart;
 use Thelia\Model\CartItem;
 use Thelia\Model\ProductSaleElements;
@@ -48,6 +49,7 @@ final readonly class CartStockService
     public function __construct(
         private ?CartLineAvailability $lineAvailability = null,
         private ?SellableStock $sellableStock = null,
+        private ?UnpaidOrderStock $unpaidOrderStock = null,
     ) {
     }
 
@@ -102,22 +104,13 @@ final readonly class CartStockService
                 continue;
             }
 
-            $bundleLines[$key] = [$pse, $composition, $line];
+            $bundleLines[$key] = [$pse, $composition];
         }
 
         if ([] !== $bundleLines) {
             $asked = array_map(static fn (array $bundle): array => [$bundle[0], $bundle[1]], $bundleLines);
 
             foreach ($this->lineAvailability?->forBundleLines($asked) ?? [] as $key => $available) {
-                [$pse, $composition, $line] = $bundleLines[$key];
-                $quantity = (float) $line->getQuantity();
-                $owner = $quantity > $available ? ($cart ?? $line->getCart()) : null;
-
-                // A short line may be the one the unpaid order of the cart already took: the core says so.
-                if (null !== $owner) {
-                    $available = $this->lineAvailability?->forLineAskedBy($owner, $pse, $quantity, $composition, (int) $line->getId()) ?? $available;
-                }
-
                 // A bundle is sold whole: the half of one its components could fill is none.
                 $answers[$key] = $this->answerFor(floor($available), false);
             }
@@ -135,6 +128,46 @@ final readonly class CartStockService
                     ? $this->answerFor(CartLineAvailability::UNLIMITED, false)
                     : $this->answerFor($answer['available'] ?? CartLineAvailability::UNLIMITED, $answer['preorder']);
             }
+        }
+
+        return $this->withTheUnitsOfTheUnpaidOrder($answers, $lines, $cart);
+    }
+
+    /**
+     * The number of a line is also the ceiling of the next quantity it is set to. When the unpaid order of the cart
+     * holds units, the core only counts them for a quantity the stock left does not cover: it is asked for more than
+     * any stock, and answers with the most the line may hold, packs and the other lines of the cart included.
+     *
+     * @param array<int|string, array{stock: int|float, managed: bool, preorder: bool}> $answers
+     * @param array<int|string, array{0: CartItem, 1: ProductSaleElements}>             $lines
+     *
+     * @return array<int|string, array{stock: int|float, managed: bool, preorder: bool}>
+     */
+    private function withTheUnitsOfTheUnpaidOrder(array $answers, array $lines, ?Cart $cart): array
+    {
+        if (null === $this->unpaidOrderStock || null === $this->lineAvailability || [] === $lines) {
+            return $answers;
+        }
+
+        $cart ??= $lines[array_key_first($lines)][0]->getCart();
+
+        if (null === $cart || [] === $this->unpaidOrderStock->takenFor($cart)) {
+            return $answers;
+        }
+
+        foreach ($lines as $key => [$line, $pse]) {
+            if (!($answers[$key]['managed'] ?? false)) {
+                continue;
+            }
+
+            try {
+                $composition = method_exists($line, 'getBundleCompositionValue') ? $line->getBundleCompositionValue() : null;
+            } catch (InvalidBundleCompositionException) {
+                continue;
+            }
+
+            $available = $this->lineAvailability->forLineAskedBy($cart, $pse, CartLineAvailability::UNLIMITED, $composition, (int) $line->getId());
+            $answers[$key] = $this->answerFor(null === $composition ? $available : floor($available), $answers[$key]['preorder']);
         }
 
         return $answers;
