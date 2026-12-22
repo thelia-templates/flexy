@@ -20,6 +20,7 @@ use Propel\Runtime\Exception\PropelException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Thelia\Core\Event\Order\OrderEvent;
+use Thelia\Core\Event\Order\OrderPaymentEvent;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Cart\CartFacade;
@@ -87,6 +88,18 @@ final readonly class GuestOrderPlacedSubscriber implements EventSubscriberInterf
         $this->guestOrderTracking->rememberPlacedOrder($order);
     }
 
+    /**
+     * An unpaid order presented again to its payment module is not placed again, so ORDER_BEFORE_PAYMENT is not raised:
+     * a session that did not place it (the link of a payment reminder) would come back from the payment to a
+     * confirmation and a failure page that know nothing of it. Right after a placement, the order is remembered already.
+     */
+    public function rememberOrderPaidAgain(OrderPaymentEvent $event): void
+    {
+        if ($event->getOrder()->getId() !== $this->placedOrderMemory->placedOrderId()) {
+            $this->rememberGuestOrder(new OrderEvent($event->getOrder()));
+        }
+    }
+
     public function forgetGuestOrder(): void
     {
         $this->guestOrderTracking->forgetPlacedOrder();
@@ -101,6 +114,7 @@ final readonly class GuestOrderPlacedSubscriber implements EventSubscriberInterf
             // ORDER_CART_CLEAR is not raised here any more. ORDER_BEFORE_PAYMENT is raised
             // at the same point of Thelia\Action\Order::create(), with the same event.
             TheliaEvents::ORDER_BEFORE_PAYMENT => ['rememberGuestOrder', self::PRIORITY_AT_PLACEMENT],
+            TheliaEvents::MODULE_PAY => ['rememberOrderPaidAgain', self::PRIORITY_AT_PLACEMENT],
             TheliaEvents::CUSTOMER_LOGOUT => ['forgetGuestOrder', self::PRIORITY_AT_PLACEMENT],
         ];
     }
