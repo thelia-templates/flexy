@@ -45,6 +45,39 @@ final class CloseButtonRenderTest extends KernelTestCase
         self::assertStringContainsString('aria-label="Close the filters"', $this->button('Atoms:CloseButton:Base', ['label' => 'Close the filters']));
     }
 
+    public function testAHostNameReplacesTheDefaultOne(): void
+    {
+        $button = $this->button('Atoms:CloseButton:Base', ['aria-label' => 'Close the cart']);
+
+        self::assertSame(1, substr_count($button, 'aria-label='));
+        self::assertStringContainsString('aria-label="Close the cart"', $button);
+    }
+
+    public function testTheCrossOfAPanelThatScrollsSitsInItsBar(): void
+    {
+        /** @var ComponentRendererInterface $renderer */
+        $renderer = self::getContainer()->get('ux.twig_component.component_renderer');
+
+        foreach ([
+            'Molecules:Modal:Base' => ['id' => 'confirmDelete'],
+            'Molecules:MobileDrawer:Base' => [],
+        ] as $component => $props) {
+            self::assertMatchesRegularExpression(
+                '/<div class="CloseBar[^"]*">\s*<button[^>]*class="CloseButton /',
+                $renderer->createAndRender($component, $props),
+                $component,
+            );
+        }
+    }
+
+    public function testTheDrawerBarKeepsTheClassOfTheFormerHeader(): void
+    {
+        /** @var ComponentRendererInterface $renderer */
+        $renderer = self::getContainer()->get('ux.twig_component.component_renderer');
+
+        self::assertStringContainsString('<div class="CloseBar MobileDrawer-header">', $renderer->createAndRender('Molecules:MobileDrawer:Base'));
+    }
+
     public function testTheModalCrossKeepsItsClassTheFocusAndTheAction(): void
     {
         $button = $this->button('Molecules:Modal:Base', ['id' => 'confirmDelete']);

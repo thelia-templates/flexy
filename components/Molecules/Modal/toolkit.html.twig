@@ -61,6 +61,23 @@
                 </twig:Molecules:Modal:Base>
             </div>
 
+            <div class="Story-col Story-col--centered">
+                <span class="Story-label">
+                    Below md every modal slides up as a sheet; <code>:drawerUntil="false"</code> keeps it a centred card.
+                </span>
+                <twig:Molecules:Button:Base
+                    {{ ...stimulus_controller('Molecules--Modal--open', {id: 'toolkitModalCard'}) }}
+                    {{ ...stimulus_action('Molecules--Modal--open', 'open', 'click') }}
+                >
+                    Open the modal
+                </twig:Molecules:Button:Base>
+
+                <twig:Molecules:Modal:Base id="toolkitModalCard" labelledby="toolkitModalCardTitle" :drawerUntil="false">
+                    <h2 id="toolkitModalCardTitle" class="h4">A card at every width</h2>
+                    <p class="paragraph-2">This dialog never becomes a sheet.</p>
+                </twig:Molecules:Modal:Base>
+            </div>
+
         </div>
     </div>
 
