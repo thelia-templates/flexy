@@ -15,15 +15,13 @@ declare(strict_types=1);
 namespace FlexyBundle\Service;
 
 use FlexyBundle\DTO\CartItemDto;
-use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Thelia\Domain\Cart\Bundle\CartLineAvailability;
+use Thelia\Domain\Cart\Service\UnpaidOrderUnitSharer;
 use Thelia\Domain\Catalog\Bundle\BundleComposition;
 use Thelia\Domain\Catalog\Bundle\Exception\InvalidBundleCompositionException;
 use Thelia\Domain\Catalog\Stock\SellableStock;
-use Thelia\Domain\Order\OrderFacade;
 use Thelia\Model\Cart;
 use Thelia\Model\CartItem;
-use Thelia\Model\OrderProductQuery;
 use Thelia\Model\ProductSaleElements;
 
 /**
@@ -50,8 +48,6 @@ final readonly class CartStockService
     public function __construct(
         private ?CartLineAvailability $lineAvailability = null,
         private ?SellableStock $sellableStock = null,
-        private ?OrderFacade $orderFacade = null,
-        private ?EventDispatcherInterface $dispatcher = null,
     ) {
     }
 
@@ -106,11 +102,22 @@ final readonly class CartStockService
                 continue;
             }
 
-            $bundleLines[$key] = [$pse, $composition];
+            $bundleLines[$key] = [$pse, $composition, $line];
         }
 
         if ([] !== $bundleLines) {
-            foreach ($this->lineAvailability?->forBundleLines($bundleLines) ?? [] as $key => $available) {
+            $asked = array_map(static fn (array $bundle): array => [$bundle[0], $bundle[1]], $bundleLines);
+
+            foreach ($this->lineAvailability?->forBundleLines($asked) ?? [] as $key => $available) {
+                [$pse, $composition, $line] = $bundleLines[$key];
+                $quantity = (float) $line->getQuantity();
+                $owner = $quantity > $available ? ($cart ?? $line->getCart()) : null;
+
+                // A short line may be the one the unpaid order of the cart already took: the core says so.
+                if (null !== $owner) {
+                    $available = $this->lineAvailability?->forLineAskedBy($owner, $pse, $quantity, $composition, (int) $line->getId()) ?? $available;
+                }
+
                 // A bundle is sold whole: the half of one its components could fill is none.
                 $answers[$key] = $this->answerFor(floor($available), false);
             }
@@ -152,17 +159,21 @@ final readonly class CartStockService
     /**
      * The same answer for a composition not on a line yet (a line being put back in the cart).
      *
-     * @param Cart|null $cart the cart asking, whose own reservation is not held against it
+     * @param Cart|null  $cart          the cart asking, whose own reservation is not held against it
+     * @param float|null $askedQuantity what the cart is about to hold in a new line: the units its unpaid order
+     *                                  took are then lent back to it when the stock does not cover them
      *
      * @return array{stock: int|float, managed: bool, preorder: bool}
      */
-    public function stockFor(ProductSaleElements $pse, ?BundleComposition $composition, ?Cart $cart = null): array
+    public function stockFor(ProductSaleElements $pse, ?BundleComposition $composition, ?Cart $cart = null, ?float $askedQuantity = null): array
     {
         if (null === $this->lineAvailability) {
             return $this->answerFor(CartLineAvailability::UNLIMITED, false);
         }
 
-        $available = $this->lineAvailability->forLine($pse, $composition, $cart);
+        $available = null === $cart || null === $askedQuantity
+            ? $this->lineAvailability->forLine($pse, $composition, $cart)
+            : $this->lineAvailability->forLineAskedBy($cart, $pse, $askedQuantity, $composition, UnpaidOrderUnitSharer::NEW_LINE);
 
         // A bundle is sold whole; the stock of a sale element sold by measure keeps its decimals (2.5 kg is not 2).
         return $this->answerFor(null === $composition ? $available : floor($available), false);
@@ -201,10 +212,8 @@ final readonly class CartStockService
     }
 
     /**
-     * Whether the shop is short of a line of this cart.
-     *
-     * The units the unpaid order of the cart already took are not a shortage: paying that order again, or replacing
-     * it, which gives them back first, sells them once. Without them, whoever ordered the last unit could never pay it.
+     * Whether the shop is short of a line of this cart. The core counts the units the unpaid order of the cart
+     * took, so whoever ordered the last unit can still pay for it.
      */
     public function hasInsufficientStock(Cart $cart): bool
     {
@@ -217,47 +226,12 @@ final readonly class CartStockService
             }
         }
 
-        $shortages = array_filter(
-            $this->stocksOf($lines, $cart),
-            static fn (array $answer, int $id): bool => $answer['managed'] && $lines[$id][0]->getQuantity() > $answer['stock'],
-            \ARRAY_FILTER_USE_BOTH,
-        );
-
-        if ([] === $shortages) {
-            return false;
-        }
-
-        $taken = $this->takenByTheUnpaidOrderOf($cart);
-
-        foreach ($shortages as $id => ['stock' => $stock]) {
-            [$line, $pse] = $lines[$id];
-
-            if (round((float) $line->getQuantity(), 6) > round($stock + ($taken[(int) $pse->getId()] ?? 0.0), 6)) {
+        foreach ($this->stocksOf($lines, $cart) as $id => ['stock' => $stock, 'managed' => $managed]) {
+            if ($managed && $lines[$id][0]->getQuantity() > $stock) {
                 return true;
             }
         }
 
         return false;
-    }
-
-    /**
-     * @return array<int, float> by sale element id; empty when the stock is left for the payment
-     */
-    private function takenByTheUnpaidOrderOf(Cart $cart): array
-    {
-        $order = $this->orderFacade?->findUnpaidOrderOf($cart);
-
-        if (null === $order || null === $this->dispatcher || !$order->isStockTakenAtCreation($this->dispatcher)) {
-            return [];
-        }
-
-        $taken = [];
-
-        foreach (OrderProductQuery::create()->filterByOrderId($order->getId())->filterByParent(null)->find() as $line) {
-            $saleElementsId = (int) $line->getProductSaleElementsId();
-            $taken[$saleElementsId] = ($taken[$saleElementsId] ?? 0.0) + (float) $line->getQuantity();
-        }
-
-        return $taken;
     }
 }

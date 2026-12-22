@@ -724,15 +724,9 @@ class Base
             return true;
         }
 
-        if (null !== $composition) {
-            // A bundle is supplied by its components: the stock of its own sale element is never the answer.
-            ['stock' => $stock, 'managed' => $managed] = $this->cartStockService->stockFor($productSaleElements, $composition);
-
-            return $managed && $stock < $quantity;
-        }
-
-        // The number the core publishes for the line (its sale mode included), for the cart of the visitor.
-        ['stock' => $stock, 'managed' => $managed] = $this->cartStockService->stockFor($productSaleElements, null, $this->cartFacade->getCartFromSession());
+        // The number the core publishes for the line (its sale mode, the components of a bundle), for the cart of
+        // the visitor. The stock of the sale element of a bundle is never the answer.
+        ['stock' => $stock, 'managed' => $managed] = $this->cartStockService->stockFor($productSaleElements, $composition, $this->cartFacade->getCartFromSession(), $quantity);
 
         return $managed && $stock < $quantity;
     }
