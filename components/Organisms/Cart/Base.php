@@ -597,6 +597,7 @@ class Base
         }
 
         $this->pendingDelete = [
+            'cartItemId' => (int) $line->getId(),
             'title' => $match->title,
             'productId' => $line->getProductId(),
             'pseId' => $line->getProductSaleElementsId(),
@@ -662,6 +663,8 @@ class Base
             'quantity' => CartQuantity::forTheCart($quantity),
             'append' => 1,
             'newness' => 0,
+            // For a module that attached something to the line (options, an engraving) and puts it back.
+            'restored_cart_item_id' => $this->pendingDelete['cartItemId'] ?? null,
         ]);
 
         try {
