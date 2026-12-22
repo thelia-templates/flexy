@@ -1018,6 +1018,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "This order has already been paid: there is nothing left to pay.": "Cette commande a déjà été payée : il n'y a plus rien à régler."
 "This order was cancelled: it can no longer be paid.": "Cette commande a été annulée : elle ne peut plus être payée."
 "This order can no longer be paid: one of its products is no longer available.": "Cette commande ne peut plus être payée : un de ses produits n'est plus disponible."
+"This order can no longer be paid without an account. Please contact us.": "Cette commande ne peut plus être payée sans compte. Contactez-nous."
 "Enter the email address you ordered with to pay your order. The products of your current cart, if any, are replaced by those of the order.": "Saisissez l'adresse e-mail utilisée pour la commande afin de la payer. Les produits de votre panier actuel, s'il y en a, sont remplacés par ceux de la commande."
 "This is not the email address the order was placed with.": "Ce n'est pas l'adresse e-mail utilisée pour la commande."
 "You have another cart in progress. Paying your order %ref% replaces its products with those of the order.": "Vous avez un autre panier en cours. Payer votre commande %ref% remplace ses produits par ceux de la commande."

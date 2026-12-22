@@ -927,6 +927,7 @@ Year: Jahr
 "This order has already been paid: there is nothing left to pay.": "Diese Bestellung wurde bereits bezahlt: Es ist nichts mehr zu zahlen."
 "This order was cancelled: it can no longer be paid.": "Diese Bestellung wurde storniert: Sie kann nicht mehr bezahlt werden."
 "This order can no longer be paid: one of its products is no longer available.": "Diese Bestellung kann nicht mehr bezahlt werden: Eines der Produkte ist nicht mehr verfügbar."
+"This order can no longer be paid without an account. Please contact us.": "Diese Bestellung kann nicht mehr ohne Konto bezahlt werden. Bitte kontaktieren Sie uns."
 "Enter the email address you ordered with to pay your order. The products of your current cart, if any, are replaced by those of the order.": "Geben Sie die E-Mail-Adresse Ihrer Bestellung ein, um sie zu bezahlen. Produkte in Ihrem aktuellen Warenkorb werden durch die der Bestellung ersetzt."
 "This is not the email address the order was placed with.": "Das ist nicht die E-Mail-Adresse, mit der bestellt wurde."
 "You have another cart in progress. Paying your order %ref% replaces its products with those of the order.": "Sie haben noch einen anderen Warenkorb. Wenn Sie Ihre Bestellung %ref% bezahlen, werden seine Produkte durch die der Bestellung ersetzt."
