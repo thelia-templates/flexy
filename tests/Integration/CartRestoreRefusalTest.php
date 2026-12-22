@@ -22,7 +22,13 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\UX\LiveComponent\LiveResponder;
 use Thelia\Api\Service\DataAccess\AttributeAccessService;
 use Thelia\Core\Form\FormServiceInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
+use Thelia\Core\Event\TheliaEvents;
+use Thelia\Core\Event\TheliaFormEvent;
 use Thelia\Core\HttpFoundation\Session\Session;
+use Thelia\Form\CartAdd;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
 use Thelia\Domain\Cart\Exception\NotEnoughStockException;
@@ -83,6 +89,25 @@ final class CartRestoreRefusalTest extends IntegrationTestCase
         self::assertNull($component->refusal);
         self::assertNull($component->pendingDelete);
         self::assertSame([CheckoutEvents::ADD_ITEM_EVENT], array_column($responder->getEventsToEmit(), 'event'));
+    }
+
+    public function testTheFormReplayedNamesTheRemovedLineForTheModules(): void
+    {
+        [$component, $product] = $this->componentFor(null, new LiveResponder());
+        $component->pendingDelete['cartItemId'] = 4321;
+        $submitted = null;
+        $this->getService(EventDispatcherInterface::class)->addListener(
+            TheliaEvents::FORM_AFTER_BUILD.'.'.CartAdd::getName(),
+            static function (TheliaFormEvent $event) use (&$submitted): void {
+                $event->getForm()->getFormBuilder()->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) use (&$submitted): void {
+                    $submitted = $event->getData();
+                });
+            },
+        );
+
+        $component->restoreCartItem($this->pseId($product), $product->getId(), 1);
+
+        self::assertSame(4321, $submitted['restored_cart_item_id'] ?? null);
     }
 
     /**
