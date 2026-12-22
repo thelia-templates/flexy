@@ -116,6 +116,12 @@ Each section of the sitemap calls `sitemap.urls` inside its `<urlset>`, with `co
 
 The header, the footer and the terms links name no content: they read the `header_links`, `footer_links` and `consent.<code>` content slots of the core (`content_slot()` and `content_slot_first()` in a template). The shop fills them from its settings, and a module can answer them instead through `Thelia\Core\Content\Slot\ContentSlotResolverInterface`.
 
+### Fields in the add-to-cart form
+
+A module adds a field to the add-to-cart form through the core event `FORM_AFTER_BUILD.thelia_cart_add`. When the answer has a price, the field puts a closure in the `price_with_answers` variable of its view: `fn (float $price, bool $taxed): float`. It receives a unit price of the page in the current currency, taxes included or not, and returns the one to show. The product page calls it for the price, the struck price and the quantity tiers, at each change of the form. The amount charged stays the business of the module, on the cart line.
+
+When the shopper undoes the removal of a line, the cart submits the same form with `restored_cart_item_id`, the id the line had, so a module can put back what it had attached to it.
+
 ### Payment options
 
 A payment module offers choices of its own — paying in three instalments, keeping the card for next time — by answering the core's `TheliaEvents::MODULE_PAYMENT_GET_OPTIONS` event with `PaymentModuleOptionGroup`s. The payment step shows the groups of the method the buyer chose under its card: a group that takes exactly one option (`minimumSelectedOptions` and `maximumSelectedOptions` at 1) as radios, any other as boxes.
