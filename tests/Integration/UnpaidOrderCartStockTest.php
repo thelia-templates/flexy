@@ -220,6 +220,21 @@ final class UnpaidOrderCartStockTest extends ActionIntegrationTestCase
         self::assertSame(1, $this->cartPage()->items[0]->stock);
     }
 
+    public function testAShortageSharedByAPackAndItsComponentIsFoundBeforeThePayment(): void
+    {
+        $component = $this->product(4);
+        [$cart, $line] = $this->orderedCartWithAPack($component);
+        $line->setQuantity(2.0)->save();
+        $this->addSimpleLine($cart, $component, 2.0);
+        self::assertFalse($this->stockService()->hasInsufficientStock($this->reloaded($cart)), 'Control: the order and the stock left cover the four units.');
+
+        // Somebody else buys one of the three units left.
+        $component->getDefaultSaleElements()->reload();
+        $component->getDefaultSaleElements()->setQuantity(2.0)->save();
+
+        self::assertTrue($this->stockService()->hasInsufficientStock($this->reloaded($cart)));
+    }
+
     /**
      * @return array{0: Cart, 1: CartItem}
      */
