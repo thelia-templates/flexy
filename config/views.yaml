@@ -50,6 +50,7 @@ internal:
     - checkout-failed
     - checkout-approval
     - checkout-gateway
+    - checkout-resume-payment
 
     # XML fragments assembled by SitemapGenerator
     - sitemap-index
