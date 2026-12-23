@@ -1,14 +1,19 @@
 .Modal {
+  --close-bar-block: 2.5rem;
+  --close-bar-inline: 2.5rem;
+
   margin: auto;
   background-color: var(--color-white);
   padding: 2.5rem;
   width: calc(100% - 3rem);
   border-radius: 1.25rem;
   opacity: 0;
+  /* display and overlay last as long as the veil fades out (Atoms/Backdrop): the veil leaves
+     the top layer with its dialog. */
   transition:
     opacity 70ms ease-out,
-    display 60ms,
-    overlay 60ms;
+    display var(--backdrop-duration),
+    overlay var(--backdrop-duration);
   transition-behavior: allow-discrete;
   @variant md {
     width: 40.625rem;
@@ -22,34 +27,53 @@
   }
 }
 
-.Modal::backdrop {
-  opacity: 0;
-  background-color: rgb(0 0 0 / 0.53);
-  transition:
-    opacity 60ms ease-out,
-    display 60ms allow-discrete;
-}
+/*
+ * Below md, a sheet that slides up from the bottom of the screen (drawerUntil="md", the default).
+ * It does not fade: it slides. The display and overlay transitions last as long as the slide,
+ * or the dialog would leave the top layer before it is out of sight. A dialog is capped by the
+ * UA stylesheet: max-width is lifted, max-height replaced. transition-behavior is written after
+ * the transition shorthand, which resets it.
+ */
+@variant max-md {
+  .Modal--drawer {
+    margin: auto auto 0;
+    width: 100%;
+    max-width: none;
+    max-height: 100vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+    opacity: 1;
+    transform: translateY(100%);
+    transition:
+      transform var(--sheet-duration) var(--sheet-easing),
+      display var(--sheet-duration),
+      overlay var(--sheet-duration);
+    transition-behavior: allow-discrete;
+  }
 
-.Modal[open]::backdrop {
-  opacity: 1;
-  @starting-style {
-    opacity: 0;
+  .Modal--drawer[open] {
+    transform: none;
+    @starting-style {
+      transform: translateY(100%);
+    }
   }
 }
 
-.Modal-close {
-  width: 2.375rem;
-  height: 2.375rem;
+@media (prefers-reduced-motion: reduce) {
+  .Modal,
+  .Modal--drawer {
+    transition-duration: 0s;
+  }
+}
+
+/* The veil is the one of every modal dialog: Atoms/Backdrop/Base.css. */
+
+/* The cross stays in view in a sheet that scrolls: Atoms/CloseButton `bar`. A child theme that
+   still renders it straight in the dialog keeps it pinned to the corner. */
+.Modal > .Modal-close {
   position: absolute;
   top: 0.625rem;
   inset-inline-end: 0.625rem;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-grey-darker);
-  }
-  &:focus-visible {
-    border-radius: 0.5rem;
-    outline: 2px solid var(--color-medium);
-  }
 }

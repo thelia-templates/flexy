@@ -1,0 +1,50 @@
+/*
+ * One veil for every panel that covers the page: the Backdrop atom, and the ::backdrop of the
+ * dialogs opened with showModal(). :where() keeps the dialog rule at the weight of a bare
+ * ::backdrop, so a component or a child theme overrides it without a heavier selector.
+ *
+ * ::backdrop inherits custom properties only since Chrome 122, Firefox 120 and Safari 17.4: on
+ * an older browser var() finds nothing, hence the fallbacks, which repeat the tokens of
+ * variables.css. A plain declaration written before would not do: an invalid var() resolves to
+ * unset, not to the previous declaration.
+ */
+.Backdrop,
+:where(dialog)::backdrop {
+  background-color: var(--color-backdrop, rgb(0 0 0 / 0.65));
+  opacity: 0;
+}
+
+.Backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity var(--backdrop-duration, 200ms) ease-out;
+}
+
+.Backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Fades out only as long as its dialog stays in the top layer: the dialog's own display and
+   overlay transitions decide that. */
+:where(dialog)::backdrop {
+  transition:
+    opacity var(--backdrop-duration, 200ms) ease-out,
+    display var(--backdrop-duration, 200ms) allow-discrete,
+    overlay var(--backdrop-duration, 200ms) allow-discrete;
+}
+
+:where(dialog[open])::backdrop {
+  opacity: 1;
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .Backdrop,
+  :where(dialog)::backdrop {
+    transition-duration: 0s;
+  }
+}

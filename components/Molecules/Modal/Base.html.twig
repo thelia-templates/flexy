@@ -2,20 +2,20 @@
 {# @prop id string Unique id of the dialog, used by outlet controllers to target this modal #}
 {# @prop labelledby string Id of the title that names the dialog #}
 {# @prop closeOnBackdrop boolean Whether a click on the backdrop closes the dialog. Defaults to `false` #}
-{% props id, labelledby = null, closeOnBackdrop = false %}
+{# @prop drawerUntil 'md'|false Breakpoint below which the dialog slides up from the bottom of the screen as a sheet. Defaults to 'md'; false keeps it a centred card at every width (null would fall back to the default) #}
+{% props id, labelledby = null, closeOnBackdrop = false, drawerUntil = 'md' %}
 
 <dialog
     id="{{ id }}"
     {% if labelledby %}aria-labelledby="{{ labelledby }}"{% endif %}
-    class="{{ ('Modal ' ~ attributes.render('class'))|tailwind_merge }}"
+    class="{{ ('Modal ' ~ (drawerUntil == 'md' ? 'Modal--drawer ' : '') ~ attributes.render('class'))|tailwind_merge }}"
     {{ attributes.defaults({...stimulus_controller('Molecules--Modal--base', closeOnBackdrop ? {closeOnBackdrop: true} : {})}).without('class') }}
 >
-    <button
-        type="button"
+    <twig:Atoms:CloseButton:Base
+        bar
         class="Modal-close"
-        aria-label="{{ 'Close'|trans }}"
         autofocus
-        {{ stimulus_action('Molecules--Modal--base', 'close', 'click') }}
-    >{{ ux_icon('close') }}</button>
+        {{ ...stimulus_action('Molecules--Modal--base', 'close', 'click') }}
+    />
     {% block content %}{% endblock %}
 </dialog>

@@ -83,7 +83,7 @@
     {# Same options as above, duplicated for the mobile drawer's own list — both sets of labels
        point at the same underlying radio inputs via `for`, only one visual list is ever shown
        at a time (MobileDrawer hides itself from md upward, this one is hidden below md). #}
-    <twig:Molecules:MobileDrawer:Base class="md:hidden">
+    <twig:Molecules:MobileDrawer:Base label="{{ placeholder ?: 'Choose'|trans }}" class="md:hidden">
         {% if placeholder %}
             <p class="FilterSelect-mobileTitle h4">{{ placeholder }}</p>
         {% endif %}

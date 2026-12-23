@@ -6,11 +6,12 @@ import { Controller } from "@hotwired/stimulus";
 //
 // idValue must point at the element carrying the MobileDrawer controller, not at the drawer
 // panel itself. Reusing that controller's own toggle() keeps the open logic in one place
-// (is-open class, inert, shared body scroll lock).
+// (is-open class, dialog semantics, shared body scroll lock). The event goes along: its
+// currentTarget is the trigger the focus returns to on closing.
 export default class extends Controller {
   static values = { id: String };
 
-  toggle() {
+  toggle(event) {
     const host = document.getElementById(this.idValue);
 
     if (!host) {
@@ -19,6 +20,6 @@ export default class extends Controller {
 
     this.application
       .getControllerForElementAndIdentifier(host, "Molecules--MobileDrawer--base")
-      ?.toggle();
+      ?.toggle(event);
   }
 }
