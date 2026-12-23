@@ -2,6 +2,10 @@ import { Controller } from '@hotwired/stimulus';
 
 /* stimulusFetch: 'lazy' */
 class PasswordController extends Controller {
+  static values = {
+    minLength: { type: Number, default: 12 }
+  };
+
   static targets = [
     'input',
     'wrapper',
@@ -18,11 +22,12 @@ class PasswordController extends Controller {
     super(...arg);
 
     this.conditions = {
-      size: (value) => value.length >= 12,
-      uppercase: (value) => /[A-Z]/.test(value),
-      lowercase: (value) => /[a-z]/.test(value),
-      number: (value) => /[0-9]/.test(value),
-      special: (value) => /[\W_]/.test(value)
+      // The same classes as the server, which counts characters and not UTF-16 units.
+      size: (value) => [...value].length >= this.minLengthValue,
+      uppercase: (value) => /\p{Lu}/u.test(value),
+      lowercase: (value) => /\p{Ll}/u.test(value),
+      number: (value) => /\p{Nd}/u.test(value),
+      special: (value) => /[^\p{Lu}\p{Ll}\p{Nd}]/u.test(value)
     };
 
     this.indicators = null;

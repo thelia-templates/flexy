@@ -20,12 +20,13 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Validator\Constraints;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\PasswordStrength;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Core\Translation\Translator;
+use Thelia\Domain\Customer\Service\CustomerPasswordRule;
 use Thelia\Domain\Customer\Service\CustomerRegistrationLimiter;
+use Thelia\Domain\Customer\Validator\CustomerPassword;
 use Thelia\Form\BaseForm;
 use Thelia\Model\Base\CustomerQuery;
 
@@ -89,7 +90,7 @@ class CustomerRegisterForm extends BaseForm
         $this->formBuilder->add('password', PasswordType::class, [
             'constraints' => [
                 new NotBlank(),
-                new PasswordStrength(minScore: 1),
+                new CustomerPassword(),
             ],
             'label' => Translator::getInstance()->trans('Password'),
             'label_attr' => [
@@ -97,6 +98,7 @@ class CustomerRegisterForm extends BaseForm
             ],
             'attr' => [
                 'password_control' => true,
+                'password_minimum_length' => (new CustomerPasswordRule())->minimumLength(),
             ],
         ]);
     }

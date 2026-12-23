@@ -69,6 +69,7 @@
         required: required,
         help: help ?? null,
         showCriteria: attr.password_control|default(false),
+        minLength: attr.password_minimum_length|default(12),
         autocomplete: attr.autocomplete|default(name == 'password_old' ? 'current-password' : 'new-password'),
     }) }}
 {%- endblock password_widget -%}

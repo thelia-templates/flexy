@@ -18,8 +18,9 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
 use Symfony\Component\Validator\Constraints\NotBlank;
-use Symfony\Component\Validator\Constraints\PasswordStrength;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Thelia\Domain\Customer\Service\CustomerPasswordRule;
+use Thelia\Domain\Customer\Validator\CustomerPassword;
 use Thelia\Form\BaseForm;
 
 /**
@@ -29,7 +30,7 @@ use Thelia\Form\BaseForm;
  * email is the one the confirmation was sent to. Choosing a password is the whole of
  * what was missing.
  *
- * Same strength rule as the registration form, so an account completed this way is not
+ * Same password rule as the registration form, so an account completed this way is not
  * weaker than one opened the usual way.
  */
 class GuestAccountCreationForm extends BaseForm
@@ -50,6 +51,10 @@ class GuestAccountCreationForm extends BaseForm
             'first_options' => [
                 'label' => $this->translation->trans('Password'),
                 'label_attr' => ['for' => 'password'],
+                'attr' => [
+                    'password_control' => true,
+                    'password_minimum_length' => (new CustomerPasswordRule())->minimumLength(),
+                ],
             ],
             'second_options' => [
                 'label' => $this->translation->trans('Confirm password'),
@@ -57,7 +62,7 @@ class GuestAccountCreationForm extends BaseForm
             ],
             'constraints' => [
                 new NotBlank(),
-                new PasswordStrength(minScore: 1),
+                new CustomerPassword(),
             ],
         ]);
     }
