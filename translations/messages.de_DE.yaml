@@ -226,7 +226,7 @@ With your account, you can track your orders, manage your profile, manage your w
 You already have an account ?: Sie haben bereits ein Konto?
 Next step: Nächster Schritt
 Your Message must contain: Ihr Passwort muss Folgendes enthalten
-at least 12 characters: mindestens 12 Zeichen
+'at least %length% characters': 'mindestens %length% Zeichen'
 at least 1 capital letter: mindestens 1 Großbuchstaben
 at least 1 low-case letter: mindestens 1 Kleinbuchstaben
 at least 1 digit: mindestens 1 Ziffer

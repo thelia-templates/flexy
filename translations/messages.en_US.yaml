@@ -227,7 +227,7 @@ With your account, you can track your orders, manage your profile, manage your w
 You already have an account ?: You already have an account ?
 Next step: Next step
 Your Message must contain: Your Message must contain
-at least 12 characters: at least 12 characters
+'at least %length% characters': 'at least %length% characters'
 at least 1 capital letter: at least 1 capital letter
 at least 1 low-case letter: at least 1 low-case letter
 at least 1 digit: at least 1 digit
