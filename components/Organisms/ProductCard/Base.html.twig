@@ -16,16 +16,16 @@
 	<div class="ProductCard-header">
 		<div class="ProductCard-tagList">
 			{% if this.isNew %}
-				{{ include('@Flexy/Molecules/Tag/Base.html.twig', {customText: 'New'|trans, color: 'warning'}) }}
+				<twig:Molecules:Tag:Base :customText="'New'|trans" color="warning" />
 			{% endif %}
 			{% if this.isPreorder %}
-				{{ include('@Flexy/Molecules/Tag/Stock.html.twig', {customText: 'Pre-order'|trans, color: 'preorder'}) }}
+				<twig:Molecules:Tag:Stock :customText="'Pre-order'|trans" color="preorder" />
 			{% endif %}
 			{% if this.showsInitialPrice %}
-				{{ include('@Flexy/Molecules/Tag/Base.html.twig', {customText: this.promoRate|format_number(style: 'percent'), color: 'error'}) }}
+				<twig:Molecules:Tag:Base :customText="this.promoRate|format_number(style: 'percent')" color="error" />
 			{% endif %}
 			{% if this.runningSaleTag and this.runningSaleTag.saleLabel %}
-				{{ include('@Flexy/Molecules/Tag/Base.html.twig', {customText: this.runningSaleTag.saleLabel, color: 'sale'}) }}
+				<twig:Molecules:Tag:Base :customText="this.runningSaleTag.saleLabel" color="sale" />
 			{% endif %}
 		</div>
 
