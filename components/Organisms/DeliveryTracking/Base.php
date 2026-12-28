@@ -61,6 +61,6 @@ class Base
 
     public function getCurrentStep(): int
     {
-        return self::STEP_BY_STATUS[$this->statusCode] ?? 0;
+        return self::STEP_BY_STATUS[$this->statusCode ?? ''] ?? 0;
     }
 }
