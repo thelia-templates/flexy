@@ -31,11 +31,12 @@
   }
 }
 
-/* Equal cells. On the children rather than the buttons because HeaderProfile wraps its own in a
+/* Each cell takes the width of its label and an equal share of the room left: with equal cells the long
+   labels touched one another. On the children rather than the buttons because HeaderProfile wraps its own in a
    plain div; .LangSelect (display:none) and the fixed language panel take no cell. */
 .HeaderNav > * {
   @variant max-md {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
     align-self: stretch;
   }

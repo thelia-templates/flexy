@@ -28,6 +28,11 @@
     font-size: inherit;
   }
 
+  /* The language keeps its flag there, a currency has its label only. */
+  .CurrencySelect & {
+    font-size: inherit;
+  }
+
   &:hover,
   &:focus,
   &:focus-visible {
