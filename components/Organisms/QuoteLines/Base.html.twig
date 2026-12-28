@@ -20,7 +20,7 @@
                 <tr class="border-b border-grey-lighter paragraph-3 text-grey-dark">
                     <th scope="col" class="py-2 pe-3 text-start font-medium">{{ 'Product'|trans }}</th>
                     <th scope="col" class="py-2 pe-3 text-end font-medium">{{ 'Quantity'|trans }}</th>
-                    <th scope="col" class="py-2 pe-3 text-end font-medium">{{ 'Catalogue price'|trans }}</th>
+                    <th scope="col" class="py-2 pe-3 text-end font-medium{{ negotiated ? ' max-sm:hidden' }}">{{ 'Catalogue price'|trans }}</th>
                     {% if negotiated %}
                         <th scope="col" class="py-2 pe-3 text-end font-medium">{{ 'Negotiated price'|trans }}</th>
                     {% endif %}
@@ -39,11 +39,17 @@
                             <span class="block paragraph-3"><span dir="ltr">{{ line.productRef }}</span></span>
                         </th>
                         <td class="py-3 pe-3 text-end" data-testid="quote-line-quantity"><bdi>{{ line.quantity|format_quantity(decimals) }}</bdi></td>
-                        <td class="py-3 pe-3 text-end" data-testid="quote-line-catalogue-price">
+                        <td class="py-3 pe-3 text-end{{ negotiated ? ' max-sm:hidden' }}" data-testid="quote-line-catalogue-price">
                             <span dir="ltr" class="{{ negotiated and line.price != line.catalogPrice ? 'line-through text-grey-dark' : '' }}">{{ line.catalogPrice|format_currency(currencyCode, locale: lang_code) }}</span>
                         </td>
                         {% if negotiated %}
-                            <td class="py-3 pe-3 text-end font-medium" data-testid="quote-line-price"><span dir="ltr">{{ line.price|format_currency(currencyCode, locale: lang_code) }}</span></td>
+                            <td class="py-3 pe-3 text-end font-medium" data-testid="quote-line-price">
+                                {# A phone has no room for the catalogue price in a column of its own. #}
+                                {% if line.price != line.catalogPrice %}
+                                    <s class="block font-normal text-grey-dark sm:hidden"><span class="sr-only">{{ 'Catalogue price'|trans }} </span><span dir="ltr">{{ line.catalogPrice|format_currency(currencyCode, locale: lang_code) }}</span></s>
+                                {% endif %}
+                                <span dir="ltr">{{ line.price|format_currency(currencyCode, locale: lang_code) }}</span>
+                            </td>
                         {% endif %}
                         {% if counterOffered %}
                             <td class="py-3 text-end" data-testid="quote-line-counter-offer">
@@ -68,31 +74,31 @@
         {% if negotiated and grantedSum > 0 %}
             <div class="flex justify-between gap-4" data-testid="quote-granted-discount">
                 <dt>{{ 'Discount granted on the lines'|trans }}</dt>
-                <dd class="m-0"><span dir="ltr">{{ grantedSum|format_currency(currencyCode, locale: lang_code) }} ({{ (grantedPercent / 100)|format_number({max_fraction_digit: 2}, 'percent', locale: lang_code) }})</span></dd>
+                <dd class="m-0 text-end whitespace-nowrap"><span dir="ltr">{{ grantedSum|format_currency(currencyCode, locale: lang_code) }} ({{ (grantedPercent / 100)|format_number({max_fraction_digit: 2}, 'percent', locale: lang_code) }})</span></dd>
             </div>
         {% endif %}
         {% if revision.discount != 0 %}
             <div class="flex justify-between gap-4" data-testid="quote-discount">
                 <dt>{{ 'Discount, taxes included'|trans }}</dt>
-                <dd class="m-0"><span dir="ltr">{{ revision.discount|format_currency(currencyCode, locale: lang_code) }}</span></dd>
+                <dd class="m-0 text-end whitespace-nowrap"><span dir="ltr">{{ revision.discount|format_currency(currencyCode, locale: lang_code) }}</span></dd>
             </div>
         {% endif %}
         {% if revision.postage != 0 %}
             <div class="flex justify-between gap-4" data-testid="quote-postage">
                 <dt>{{ 'Shipping, without taxes'|trans }}</dt>
-                <dd class="m-0"><span dir="ltr">{{ revision.postage|format_currency(currencyCode, locale: lang_code) }}</span></dd>
+                <dd class="m-0 text-end whitespace-nowrap"><span dir="ltr">{{ revision.postage|format_currency(currencyCode, locale: lang_code) }}</span></dd>
             </div>
         {% endif %}
         {% if revision.totalUntaxed|default(null) is not null %}
             <div class="flex justify-between gap-4" data-testid="quote-total-untaxed">
                 <dt>{{ 'Total without taxes'|trans }}</dt>
-                <dd class="m-0"><span dir="ltr">{{ revision.totalUntaxed|format_currency(currencyCode, locale: lang_code) }}</span></dd>
+                <dd class="m-0 text-end whitespace-nowrap"><span dir="ltr">{{ revision.totalUntaxed|format_currency(currencyCode, locale: lang_code) }}</span></dd>
             </div>
         {% endif %}
         {% if revision.totalTaxed|default(null) is not null %}
             <div class="flex justify-between gap-4 font-medium text-black" data-testid="quote-total-taxed">
                 <dt>{{ 'Total with taxes'|trans }}</dt>
-                <dd class="m-0"><span dir="ltr">{{ revision.totalTaxed|format_currency(currencyCode, locale: lang_code) }}</span></dd>
+                <dd class="m-0 text-end whitespace-nowrap"><span dir="ltr">{{ revision.totalTaxed|format_currency(currencyCode, locale: lang_code) }}</span></dd>
             </div>
         {% endif %}
     </dl>
