@@ -34,8 +34,20 @@
     </ul>
 
     <dl class="flex flex-col gap-2">
-        {% if approval.postage|number_format(2) != '0.00' %}
-            <div class="flex justify-between"><dt>{{ 'Delivery'|trans }}</dt><dd dir="ltr">{{ approval.postage|format_currency(currency, locale: lang_code) }}</dd></div>
+        {# A core that does not state what the buyer pays of the delivery and of the wrapping leaves the quoted postage alone. #}
+        {% set delivery = approval.deliveryAmount|default(approval.postage) %}
+        {% set gift_wrapping = approval.giftWrappingAmount|default('0') %}
+        {% if approval.discount|number_format(2) != '0.00' %}
+            <div class="flex justify-between" data-testid="approval-discount"><dt>{{ 'Discount'|trans }}</dt><dd dir="ltr">- {{ approval.discount|format_currency(currency, locale: lang_code) }}</dd></div>
+        {% endif %}
+        {% if delivery|number_format(2) != '0.00' %}
+            <div class="flex justify-between" data-testid="approval-delivery"><dt>{{ 'Delivery'|trans }}</dt><dd dir="ltr">{{ delivery|format_currency(currency, locale: lang_code) }}</dd></div>
+        {% endif %}
+        {% if gift_wrapping|number_format(2) != '0.00' %}
+            <div class="flex justify-between" data-testid="approval-gift-wrapping">
+                <dt>{{ 'Gift wrapping'|trans }}{% if approval.giftWrappingTitle|default %} (<bdi>{{ approval.giftWrappingTitle }}</bdi>){% endif %}</dt>
+                <dd dir="ltr">{{ gift_wrapping|format_currency(currency, locale: lang_code) }}</dd>
+            </div>
         {% endif %}
         <div class="flex justify-between"><dt class="font-medium">{{ 'Total'|trans }}</dt><dd dir="ltr" class="font-medium" data-testid="approval-total">{{ approval.totalAmount|format_currency(currency, locale: lang_code) }}</dd></div>
     </dl>
