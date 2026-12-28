@@ -64,11 +64,15 @@ class Order
     }
 
     /**
-     * The goods before the discount, which the core publishes untaxed only.
+     * The subtotal of the goods alone, before the discount.
+     *
+     * The order totals count a service line exactly like a product line, which is the point of
+     * invoicing it as one, so the summary reads the total the core publishes without the
+     * services, or it would state them twice: once in the subtotal and once on their own line.
      */
     public function getSubtotal(): DisplayedPrice
     {
-        return $this->priceDisplay->untaxed($this->getGoodsUntaxedTotal());
+        return $this->priceDisplay->orderGoods($this->getDisplay(), $this->order);
     }
 
     /**
@@ -112,19 +116,6 @@ class Order
         }
 
         return $services;
-    }
-
-    /**
-     * The subtotal of the goods alone.
-     *
-     * The order totals count a service line exactly like a product line — which is the
-     * point of invoicing it as one — so the summary reads the total the core publishes
-     * without the services, or it would state them twice: once in the subtotal and once on
-     * their own line.
-     */
-    public function getGoodsUntaxedTotal(): float
-    {
-        return (float) ($this->order['totalGoodsWithoutTaxes'] ?? 0);
     }
 
     /**

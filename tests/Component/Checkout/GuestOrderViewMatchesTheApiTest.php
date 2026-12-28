@@ -41,7 +41,7 @@ final class GuestOrderViewMatchesTheApiTest extends ApiTestCase
         $amounts = array_filter($view, static fn (mixed $value, string $key): bool => \is_float($value) && 'id' !== $key, \ARRAY_FILTER_USE_BOTH);
 
         // The figures that matter to a recap are all there: a view that stopped publishing one would pass otherwise.
-        foreach (['totalAmount', 'totalAmountWithoutTaxes', 'amountDiscountWithTaxes', 'amountDiscountWithoutTaxes', 'totalAmountWithTaxesAfterDiscount', 'totalAmountWithoutTaxesAfterDiscount', 'totalAmountWithoutTaxesWithShipping', 'totalShippingWithTaxes', 'totalShippingWithoutTaxes', 'totalTaxAmount', 'totalGoodsWithoutTaxes', 'postageTax'] as $key) {
+        foreach (['totalAmount', 'totalAmountWithoutTaxes', 'amountDiscountWithTaxes', 'amountDiscountWithoutTaxes', 'totalAmountWithTaxesAfterDiscount', 'totalAmountWithoutTaxesAfterDiscount', 'totalAmountWithoutTaxesWithShipping', 'totalShippingWithTaxes', 'totalShippingWithoutTaxes', 'totalTaxAmount', 'totalGoodsWithoutTaxes', 'totalGoodsWithTaxes', 'postageTax'] as $key) {
             self::assertArrayHasKey($key, $amounts, $key.' is missing from the view of the guest.');
         }
 

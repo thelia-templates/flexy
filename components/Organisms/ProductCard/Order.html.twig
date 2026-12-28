@@ -17,11 +17,9 @@
 			<a href="{{ this.productUrl|default('#') }}" class="ProductCard-title">{{ this.title }}</a>
 			<div class="ProductCard-orderInfos">
 				<span class="ProductCard-secondaryTitle basis-full">{{ this.product ? this.product.chapo|raw : "" }}</span>
-				{% if this.pse %}
-					{% for combination in this.pse.attributeCombinations|default([]) %}
-						<span class="ProductCard-secondarySize"><bdi>{{ combination.attribute.i18ns.title }}: {{ combination.attributeAv.i18ns.title }}</bdi></span>
-					{% endfor %}
-				{% endif %}
+				{% for attribute, value in this.combination %}
+					<span class="ProductCard-secondarySize"><bdi>{{ attribute }}{{ 'label_colon'|trans }} {{ value }}</bdi></span>
+				{% endfor %}
 				{% if this.orderProduct.quantity %}
 					<span><bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ this.orderProduct.quantity|format_quantity(this.orderProduct.quantityDecimals, this.orderProduct.unitCode) }}</bdi></span>
 				{% endif %}
