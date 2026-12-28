@@ -139,7 +139,9 @@
                     {% else %}
                         <p class="paragraph-3 mt-3">{{ 'You have no other saved payment method for this subscription.'|trans }}</p>
                     {% endif %}
-                    <p class="paragraph-4 mt-3"><a class="underline" href="{{ path('account_payment_methods') }}">{{ 'My payment methods'|trans }}</a></p>
+                    {% if paymentMethodsAvailable %}
+                        <p class="paragraph-4 mt-3"><a class="underline" href="{{ path('account_payment_methods') }}">{{ 'My payment methods'|trans }}</a></p>
+                    {% endif %}
                 </section>
             {% endif %}
 

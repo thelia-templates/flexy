@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Controller;
 
+use FlexyBundle\Service\StoredPaymentMethodsAvailability;
 use FlexyBundle\Service\Subscription\AccountSubscriptions;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,7 +51,7 @@ class AccountSubscriptionController extends FlexyController
     }
 
     #[Route('/{id}', name: '_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(int $id, ?AccountSubscriptions $subscriptions = null): Response
+    public function show(int $id, StoredPaymentMethodsAvailability $paymentMethods, ?AccountSubscriptions $subscriptions = null): Response
     {
         $customer = $this->signedInCustomer($subscriptions);
         $subscription = $this->owned($subscriptions, $customer, $id);
@@ -59,6 +60,7 @@ class AccountSubscriptionController extends FlexyController
             'subscription' => $subscriptions->view($subscription),
             'installments' => $subscriptions->installmentsOf($subscription),
             'methods' => $subscriptions->methodsFor($customer, $subscription),
+            'paymentMethodsAvailable' => $paymentMethods->isAvailable(),
         ]));
     }
 
