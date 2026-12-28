@@ -111,6 +111,12 @@ final class PlacedOrderPagesTest extends IntegrationTestCase
         self::assertStringContainsString('Your order has been placed', $html);
         self::assertStringContainsString('It is waiting for its payment.', $html);
         self::assertStringNotContainsString('Your payment has been confirmed', $html);
+
+        // The address reads as on an envelope, with the name of the country and not its code.
+        $address = $order->getOrderAddressRelatedByInvoiceOrderAddressId();
+        $country = $address->getCountry();
+        self::assertStringContainsString('<bdi>'.$address->getZipcode().' '.$address->getCity().'</bdi>', $html);
+        self::assertStringContainsString('<bdi>'.$country->setLocale(Lang::getDefaultLanguage()->getLocale())->getTitle().'</bdi>', $html);
     }
 
     public function testTheConfirmationOfAPaidOrderSaysThePaymentIsConfirmed(): void

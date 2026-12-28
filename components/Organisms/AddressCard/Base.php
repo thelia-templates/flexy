@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Components\Organisms\AddressCard;
 
+use FlexyBundle\Service\CountryService;
 use Propel\Runtime\Map\TableMap;
 use Symfony\Contracts\Service\Attribute\Required;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
@@ -30,6 +31,7 @@ class Base
     public int $addressId;
     public ?array $address = null;
     public ?string $countryIsoAlpha3 = null;
+    public ?string $countryName = null;
     public bool $withModal = false;
     public bool $inOrder = false;
     public bool $checked = false;
@@ -47,12 +49,20 @@ class Base
 
     private ?CustomerFacade $customerFacade = null;
 
+    private ?CountryService $countryService = null;
+
     // Setters: a card of the checkout extends this one with a constructor of its own.
     #[Required]
     public function setAddressAccess(AddressAccess $addressAccess, CustomerFacade $customerFacade): void
     {
         $this->addressAccess = $addressAccess;
         $this->customerFacade = $customerFacade;
+    }
+
+    #[Required]
+    public function setCountryService(CountryService $countryService): void
+    {
+        $this->countryService = $countryService;
     }
 
     public function mount(int $addressId, bool $inOrder = false, bool $withModal = false): void
@@ -67,6 +77,7 @@ class Base
 
         $this->address = $address?->toArray(TableMap::TYPE_CAMELNAME);
         $this->countryIsoAlpha3 = $address?->getCountry()?->getIsoalpha3();
+        $this->countryName = null === $address ? null : $this->countryService?->getCountryName((int) $address->getCountryId());
 
         if (null !== $this->address && ($address instanceof Address || $address instanceof OrderAddress)) {
             $this->address['vatVerificationValid'] = $address instanceof Address
