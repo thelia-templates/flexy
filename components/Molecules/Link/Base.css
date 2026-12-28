@@ -27,7 +27,7 @@
 
     @variant focus-visible {
       background-color: var(--color-grey-lightest);
-      outline: 2px solid var(--color-grey-lightest);
+      outline: 2px solid var(--color-focus);
     }
 
     @variant active {
