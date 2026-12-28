@@ -124,6 +124,10 @@
                                 ) }}
                             {% endif %}
                         </div>
+                    {% else %}
+                        <div class="splide__slide" {{ stimulus_target(galleryController, 'slide') }}>
+                            <img src="{{ placeholder }}" alt="">
+                        </div>
                     {% endfor %}
                 </div>
             </div>

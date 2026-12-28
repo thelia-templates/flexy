@@ -184,10 +184,31 @@
   max-height: var(--product-gallery-height);
 }
 
+/* The slider as Splide will lay it out, before it starts and before its own stylesheet, loaded with
+   it, arrives: the slides would otherwise stack under one another and push the page down. */
+.ProductGallery .splide__track {
+  overflow: hidden;
+}
+
+.ProductGallery .splide__list {
+  display: flex;
+}
+
 .ProductGallery .splide__slide {
+  flex: none;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
+
+  /* The room of the visual is held before it loads, whatever its proportions. From md the grid row does it. */
+  @variant max-md {
+    height: min(90vw, var(--product-gallery-height));
+
+    img {
+      max-height: 100%;
+    }
+  }
 }
 
 .ProductGallery .splide__pagination {
