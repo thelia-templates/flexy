@@ -54,7 +54,7 @@ final readonly class CheckoutSessionLostSubscriber implements EventSubscriberInt
 
     public function onRequest(RequestEvent $event): void
     {
-        $route = self::ROUTES[$event->getRequest()->attributes->get('_live_component')] ?? null;
+        $route = self::ROUTES[$event->getRequest()->attributes->get('_live_component', '')] ?? null;
 
         // The live component package turns the redirection into the one its script follows.
         if (null !== $route && $event->isMainRequest() && !$this->securityContext->hasCustomerUser()) {
