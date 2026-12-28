@@ -435,40 +435,45 @@ class CheckoutController extends FlexyController
                 throw new EmptyCartException();
             }
 
-            // A cart the instant payment means (gift card, wallet) pay whole names no
-            // provider, and the placement needs a payment module: the one the core makes
-            // the module of such an order is written, as the payment step does on its own. The options
-            // picked for the provider it takes the place of do not go to the pay() of that means.
-            $paymentParts->settleAndLetGoOfTheOptionsOfTheModuleLeft($cart);
+            // The order button clicked twice: the browser shows the answer to this second request only. The
+            // first one took the stock and used up the consents, so nothing below would hold any more, and
+            // pay() gives the first answer again.
+            if (!$checkoutFacade->isPlacementRepeated($cart)) {
+                // A cart the instant payment means (gift card, wallet) pay whole names no
+                // provider, and the placement needs a payment module: the one the core makes
+                // the module of such an order is written, as the payment step does on its own. The options
+                // picked for the provider it takes the place of do not go to the pay() of that means.
+                $paymentParts->settleAndLetGoOfTheOptionsOfTheModuleLeft($cart);
 
-            // Replayed here and not only on the step that leads to this one: on a
-            // one-page checkout the cart can lose its last shippable line after the
-            // sections above were settled, and the delivery step it was asked about is
-            // gone by the time the order is placed. The carrier the order is refused
-            // without is nobody else's job from here on.
-            $guestDeliveryAddress->beforeAVirtualDelivery($cart);
-            $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
+                // Replayed here and not only on the step that leads to this one: on a
+                // one-page checkout the cart can lose its last shippable line after the
+                // sections above were settled, and the delivery step it was asked about is
+                // gone by the time the order is placed. The carrier the order is refused
+                // without is nobody else's job from here on.
+                $guestDeliveryAddress->beforeAVirtualDelivery($cart);
+                $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
-            // The total can have changed with the delivery just settled: what the instant
-            // means were read to apply under the old one is read again by whoever asks next.
-            $paymentParts->forget();
+                // The total can have changed with the delivery just settled: what the instant
+                // means were read to apply under the old one is read again by whoever asks next.
+                $paymentParts->forget();
 
-            try {
-                $checkoutFacade->validateForOrder($cart);
-            } catch (StockReservationRateLimitedException $rateLimited) {
-                // validateForOrder() holds the stock once more. Over the budget of holds, back to the payment step, which
-                // says how long to wait: not a shortage, and never a server error.
-                $message = $stockRefusal->sentenceOfRateLimit($rateLimited);
-                $this->flashOnce($message, $stockRefusal->stemOfRateLimit());
+                try {
+                    $checkoutFacade->validateForOrder($cart);
+                } catch (StockReservationRateLimitedException $rateLimited) {
+                    // validateForOrder() holds the stock once more. Over the budget of holds, back to the payment step, which
+                    // says how long to wait: not a shortage, and never a server error.
+                    $message = $stockRefusal->sentenceOfRateLimit($rateLimited);
+                    $this->flashOnce($message, $stockRefusal->stemOfRateLimit());
 
-                throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND, $message);
-            }
+                    throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND, $message);
+                }
 
-            // validateForOrder() does not look at stock, and the core only re-checks it once the
-            // order row exists — failing there leaves a dangling order and shows the visitor a raw
-            // "REF : Not enough stock 2". Send them back to the cart, which spells out the shortage.
-            if ($cartStockService->hasInsufficientStock($cart)) {
-                return $this->generateRedirect($routes->pathFor(CheckoutStep::CODE_CART));
+                // validateForOrder() does not look at stock, and the core only re-checks it once the
+                // order row exists — failing there leaves a dangling order and shows the visitor a raw
+                // "REF : Not enough stock 2". Send them back to the cart, which spells out the shortage.
+                if ($cartStockService->hasInsufficientStock($cart)) {
+                    return $this->generateRedirect($routes->pathFor(CheckoutStep::CODE_CART));
+                }
             }
 
             $response = $checkoutFacade->pay(

@@ -7,12 +7,25 @@
        sends the buyer back with a flash would spend it on a page nobody opened. #}
     {% set buttonProps = buttonProps|merge({href, 'data-turbo-prefetch': 'false'}) %}
 {% endif %}
+{# The button that places the order is sent once, by the order-once controller. Outside Turbo: a payment provider lives
+   on another site, which a visit cannot follow, and the visit would then ask for the payment a second time. #}
+{% set placesOrder = this.isValid and href == path('checkout_pay') %}
+{% set rootController = stimulus_controller('live-refresh-on-focus') %}
+{% if placesOrder %}
+    {% set rootController = rootController|stimulus_controller('order-once', {message: 'Your order is being processed…'|trans}) %}
+    {% set buttonProps = buttonProps|merge({
+        'data-turbo': 'false',
+        'data-order-once-target': 'button',
+        'data-action': 'order-once#send',
+        class: 'aria-busy:opacity-50 aria-busy:cursor-progress',
+    }) %}
+{% endif %}
 {# What is left to do before the button comes alive. A disabled button that says nothing
    leaves the buyer clicking at it; the component names the refusal, the sentences live
    here so they stay translatable. #}
 {% set disabledReason = this.isValid ? null : this.disabledReason %}
 {% set expressPaymentModuleCode = this.expressPaymentModuleCode %}
-<div class="{{ ('flex flex-col items-end gap-2 ' ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class').defaults(stimulus_controller('live-refresh-on-focus')) }}>
+<div class="{{ ('flex flex-col items-end gap-2 ' ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class').defaults(rootController) }}>
     {% if expressPaymentModuleCode %}
         {# The buyer chose a wallet: its own button stands where the order button was,
            live exactly when the order button would be. It is rendered with the page and
@@ -24,6 +37,9 @@
         </div>
     {% else %}
         {{ component('Molecules:Button:Base', buttonProps) }}
+        {% if placesOrder %}
+            <p class="paragraph-4 text-grey-dark text-end empty:absolute" role="status" data-order-once-target="status"></p>
+        {% endif %}
     {% endif %}
     {% if disabledReason %}
         <p class="paragraph-4 text-grey-dark text-end" role="status">

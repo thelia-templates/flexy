@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Tests\Component\Checkout;
 
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -23,9 +24,11 @@ use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Checkout\Service\ConsentAcceptanceStore;
 use Thelia\Domain\Checkout\Service\ConsentProvider;
 use Thelia\Model\Cart;
+use Thelia\Model\CheckoutStep;
 use Thelia\Model\ModuleQuery;
 use Thelia\Model\OrderQuery;
 use Thelia\Test\IntegrationTestCase;
+use Twig\Environment;
 
 /**
  * An order paid by a module that answers without a gateway (a cheque, a bank transfer) is
@@ -81,6 +84,43 @@ final class OrderWithoutGatewayEmptiesTheCartTest extends IntegrationTestCase
             OrderQuery::create()->filterByCustomerId($customerId)->count(),
             'No second order after a reload, after '.implode(' -> ', $this->visited),
         );
+    }
+
+    public function testTheOrderButtonClickedTwiceLeadsToTheConfirmation(): void
+    {
+        $cart = $this->cartReadyToOrder('Cheque');
+
+        // The browser drops the answer to the first click, and does not follow it.
+        $first = $this->get('/checkout/pay');
+        $second = $this->get('/checkout/pay');
+
+        self::assertStringEndsWith('/checkout/confirm', (string) $first->headers->get('Location'));
+        self::assertSame($first->headers->get('Location'), $second->headers->get('Location'));
+        self::assertSame(1, OrderQuery::create()->filterByCustomerId($cart->getCustomerId())->count());
+    }
+
+    public function testOnlyTheButtonThatPlacesTheOrderIsSentOnce(): void
+    {
+        $this->cartReadyToOrder('Cheque');
+
+        $order = $this->nextButton(CheckoutStep::CODE_PAYMENT, '/checkout/pay');
+        self::assertStringContainsString('order-once', (string) $order->filter('div')->attr('data-controller'));
+        self::assertSame('order-once#send', $order->filter('a')->attr('data-action'));
+        // A provider lives on another site: a Turbo visit would ask for the payment again.
+        self::assertSame('false', $order->filter('a')->attr('data-turbo'));
+        self::assertCount(1, $order->filter('[role="status"][data-order-once-target="status"]'));
+
+        $cart = $this->nextButton(CheckoutStep::CODE_CART, '/checkout/payment');
+        self::assertStringNotContainsString('order-once', $cart->outerHtml());
+        self::assertNull($cart->filter('a')->attr('data-turbo'));
+    }
+
+    private function nextButton(string $step, string $href): Crawler
+    {
+        $twig = $this->getService('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        return (new Crawler($twig->createTemplate('{{ component("Organisms:NextButton:Base", {step: step, href: href}) }}')->render(['step' => $step, 'href' => $href])))->filter('body');
     }
 
     private function cartReadyToOrder(string $paymentModuleCode): Cart
@@ -139,10 +179,7 @@ final class OrderWithoutGatewayEmptiesTheCartTest extends IntegrationTestCase
         $start = $path;
         for ($redirection = 0; $redirection <= self::MAX_REDIRECTIONS; ++$redirection) {
             $this->visited[] = $path;
-            $request = Request::create($path);
-            $request->setSession($this->session());
-
-            $response = static::$kernel->handle($request, HttpKernelInterface::SUB_REQUEST);
+            $response = $this->get($path);
 
             if (!$response->isRedirection()) {
                 return $response;
@@ -152,6 +189,14 @@ final class OrderWithoutGatewayEmptiesTheCartTest extends IntegrationTestCase
         }
 
         self::fail(\sprintf('More than %d redirections from %s.', self::MAX_REDIRECTIONS, $start));
+    }
+
+    private function get(string $path): Response
+    {
+        $request = Request::create($path);
+        $request->setSession($this->session());
+
+        return static::$kernel->handle($request, HttpKernelInterface::SUB_REQUEST);
     }
 
     private function session(): Session
