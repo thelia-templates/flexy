@@ -21,7 +21,10 @@
         {# What the payment module has left to say about the order: where to send a cheque,
            which bank account to transfer to. Each module answers for its own orders. #}
         {% if (placed_order ?? null) is not null %}
-            {{ theme_hook('order-placed.additional-payment-info', {order: placed_order}) }}
+            {% set paymentInfo = theme_hook('order-placed.additional-payment-info', {order: placed_order}) %}
+            {% if paymentInfo|trim %}
+                <div class="mb-8">{{ paymentInfo|raw }}</div>
+            {% endif %}
         {% endif %}
         {# What was bought and where it goes, read off the order itself: the buyer leaves this
            page with the reference to quote and the amount they owe, whatever the payment. #}
@@ -50,10 +53,10 @@
                 {% if recap.deliveryModuleTitle or recap.paymentModuleTitle %}
                     <ul class="paragraph-3 mb-4">
                         {% if recap.deliveryModuleTitle %}
-                            <li data-testid="order-recap-delivery">{{ 'Delivery'|trans }}: <strong>{{ recap.deliveryModuleTitle }}</strong></li>
+                            <li data-testid="order-recap-delivery">{{ 'Delivery'|trans }}{{ 'label_colon'|trans }} <strong>{{ recap.deliveryModuleTitle }}</strong></li>
                         {% endif %}
                         {% if recap.paymentModuleTitle %}
-                            <li data-testid="order-recap-payment">{{ 'Payment'|trans }}: <strong>{{ recap.paymentModuleTitle }}</strong></li>
+                            <li data-testid="order-recap-payment">{{ 'Payment'|trans }}{{ 'label_colon'|trans }} <strong>{{ recap.paymentModuleTitle }}</strong></li>
                         {% endif %}
                     </ul>
                 {% endif %}

@@ -3,8 +3,6 @@
 <div class="{{ ('Summary ' ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class') }}>
     <div class="Summary-list">
         <div class="Summary-line">
-            {# The goods are published untaxed whatever the display, and the mention says so: a buyer
-               shown prices with their taxes reads it as the base of the taxes below. #}
             <div>{{ 'Subtotal'|trans }}</div>
             <div><span dir="ltr">{{ this.subtotal.amount|format_currency(this.currencyCode, locale: lang_code) }}</span>{% if not vatExempted %}<twig:Atoms:TaxMention:Base :display="this.subtotal.display" />{% endif %}</div>
         </div>

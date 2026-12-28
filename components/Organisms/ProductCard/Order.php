@@ -105,6 +105,31 @@ class Order extends AbstractProductCard
         return $this->product?->title ?? $this->orderProduct->title;
     }
 
+    /**
+     * The attributes of the variant that was bought and their values, as the line publishes them. A
+     * sale element handed over with its own combinations (a story) is read when the line has none.
+     *
+     * @return array<string, string>
+     */
+    public function getCombination(): array
+    {
+        $combination = [];
+
+        foreach ($this->line['attribute'] ?? [] as $attribute) {
+            $combination += $attribute;
+        }
+
+        if ([] !== $combination) {
+            return $combination;
+        }
+
+        foreach ($this->pse['attributeCombinations'] ?? [] as $attributeCombination) {
+            $combination[(string) ($attributeCombination['attribute']['i18ns']['title'] ?? '')] = (string) ($attributeCombination['attributeAv']['i18ns']['title'] ?? '');
+        }
+
+        return $combination;
+    }
+
     public function getProductUrl(): ?string
     {
         return $this->orderProductResolver->buildProductUrl(

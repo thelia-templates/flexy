@@ -16,6 +16,7 @@ namespace FlexyBundle\Service;
 
 use FlexyBundle\DTO\ProductDTO;
 use Thelia\Api\Service\DataAccess\DataAccessService;
+use Thelia\Model\OrderProductAttributeCombinationQuery;
 
 /**
  * An OrderProduct resource carries neither the product id nor its public URL: only
@@ -102,9 +103,12 @@ final readonly class OrderProductResolver
         [$products, $imageIdByProduct, $imageIdBySaleElement] = $this->fetchBatch($orderProducts);
         $saleElements = $this->fetchSaleElementsByRef(self::collect($orderProducts, 'productSaleElementsRef'));
 
+        $combinations = $this->fetchCombinations(self::collect($orderProducts, 'id'));
+
         $lines = [];
 
         foreach ($orderProducts as $line) {
+            $line['attribute'] = $combinations[(int) ($line['id'] ?? 0)] ?? $line['attribute'] ?? [];
             $product = $products[(string) ($line['productRef'] ?? '')] ?? null;
             $saleElementId = (int) ($line['productSaleElementsId'] ?? 0);
 
@@ -149,6 +153,29 @@ final readonly class OrderProductResolver
         );
 
         return [$products, $imageIdByProduct, $imageIdBySaleElement];
+    }
+
+    /**
+     * The variants as they were called when the order was placed, in the language it was placed in:
+     * the resource publishes the names of the catalogue, in the default language of the shop.
+     *
+     * @param array<int, scalar> $orderProductIds
+     *
+     * @return array<int, list<array<string, string>>>
+     */
+    private function fetchCombinations(array $orderProductIds): array
+    {
+        if ([] === $orderProductIds) {
+            return [];
+        }
+
+        $combinations = [];
+
+        foreach (OrderProductAttributeCombinationQuery::create()->filterByOrderProductId($orderProductIds)->orderById()->find() as $row) {
+            $combinations[(int) $row->getOrderProductId()][] = [(string) $row->getAttributeTitle() => (string) $row->getAttributeAvTitle()];
+        }
+
+        return $combinations;
     }
 
     /**

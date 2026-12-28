@@ -23,6 +23,7 @@ use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Model\Customer;
 use Thelia\Model\CustomerGroupQuery;
 use Thelia\Model\Order;
+use Thelia\Model\OrderProductAttributeCombination;
 use Thelia\Model\OrderProductTax;
 use Thelia\Model\OrderQuery;
 use Thelia\Model\OrderStatus;
@@ -90,6 +91,35 @@ final class PlacedOrderTaxDisplayTest extends IntegrationTestCase
         self::assertContains('Total excl. tax €'.number_format($order->getUntaxedTotalAmount(), 2, '.', ''), $lines);
         self::assertContains('VAT €'.number_format($tax, 2, '.', ''), $lines);
         self::assertSame('Total incl. tax to pay €'.number_format($toPay, 2, '.', ''), trim((string) preg_replace('/\s+/u', ' ', $recap->filter('.Summary-total')->text())));
+    }
+
+    public function testTheSubtotalOfTheConfirmationFollowsTheDisplayOfTheOrder(): void
+    {
+        foreach ([[false, '€156.00', 'taxed'], [true, '€130.00', 'untaxed']] as [$untaxed, $amount, $display]) {
+            $customer = $this->customer(untaxed: $untaxed);
+            $this->placedOrderMemory()->remember($this->orderWithADiscountAndTaxes($customer));
+
+            $subtotal = $this->confirmationPage($customer)->filter('[data-testid="order-recap"] .Summary-line')->first();
+
+            self::assertStringContainsString($amount, $subtotal->text());
+            self::assertSame($display, $subtotal->filter('.TaxMention')->attr('data-tax-display'));
+        }
+    }
+
+    public function testTheLineNamesTheVariantAsItWasCalledWhenTheOrderWasPlaced(): void
+    {
+        $customer = $this->customer(untaxed: false);
+        $order = $this->orderOfAHundredAndSixOfDelivery($customer);
+        (new OrderProductAttributeCombination())
+            ->setOrderProductId($order->getOrderProducts()->getFirst()->getId())
+            ->setAttributeTitle('Couleur')
+            ->setAttributeAvTitle('Bleu')
+            ->save();
+        $this->placedOrderMemory()->remember($order);
+
+        $card = $this->confirmationPage($customer)->filter('.ProductCard-orderInfos')->first();
+
+        self::assertStringContainsString('Couleur: Bleu', $card->text());
     }
 
     /**

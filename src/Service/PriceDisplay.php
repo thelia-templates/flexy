@@ -147,6 +147,21 @@ final readonly class PriceDisplay
     }
 
     /**
+     * The goods of a placed order before its discount, the services left out, in the display it is
+     * read in.
+     *
+     * @param array<string, mixed> $order
+     */
+    public function orderGoods(TaxDisplay $display, array $order): DisplayedPrice
+    {
+        return $this->pick(
+            $display,
+            (float) ($order['totalGoodsWithoutTaxes'] ?? 0),
+            (float) ($order['totalGoodsWithTaxes'] ?? 0),
+        );
+    }
+
+    /**
      * What a placed order took off, in the display it is read in.
      *
      * @param array<string, mixed> $order

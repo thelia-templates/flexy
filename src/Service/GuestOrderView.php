@@ -63,6 +63,7 @@ final readonly class GuestOrderView
             'totalAmount' => $order->getTotalAmountWithTaxesWithShipping(),
             'totalAmountWithoutTaxes' => $order->getTotalAmountWithoutTaxes(),
             'totalGoodsWithoutTaxes' => $order->getTotalGoodsWithoutTaxes(),
+            'totalGoodsWithTaxes' => $order->getTotalGoodsWithTaxes(),
             'amountDiscountWithTaxes' => $order->getAmountDiscountWithTaxes(),
             'amountDiscountWithoutTaxes' => $order->getAmountDiscountWithoutTaxes(),
             'totalAmountWithTaxesAfterDiscount' => $order->getTotalAmountWithTaxesAfterDiscount(),

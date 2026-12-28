@@ -37,6 +37,7 @@ use Thelia\Domain\OrderReturn\Service\OrderReturnPdfService;
 use Thelia\Domain\OrderReturn\Service\ReturnEligibilityChecker;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Customer;
+use Thelia\Model\Module;
 use Thelia\Model\Order;
 use Thelia\Model\OrderProductQuery;
 use Thelia\Model\OrderQuery;
@@ -97,7 +98,7 @@ class AccountOrderController extends FlexyController
     }
 
     #[Route('/order/{orderId}', name: 'order', requirements: ['orderId' => '\d+'])]
-    public function order(DataAccessService $dataAccessService, int $orderId): Response
+    public function order(DataAccessService $dataAccessService, Request $request, int $orderId): Response
     {
         $order = $this->findCustomerOrder($orderId);
 
@@ -111,6 +112,8 @@ class AccountOrderController extends FlexyController
             'orderId' => $orderId,
             // Read off the order itself: the API payload does not publish the code of its currency.
             'currencyCode' => $order->getCurrency()?->getCode() ?: 'EUR',
+            'deliveryModuleTitle' => $this->moduleTitle($order->getModuleRelatedByDeliveryModuleId(), $order->getDeliveryModuleTitle(), $request->getLocale()),
+            'paymentModuleTitle' => $this->moduleTitle($order->getModuleRelatedByPaymentModuleId(), $order->getPaymentModuleTitle(), $request->getLocale()),
             // The quote link is only worth showing when the route behind it has a document to render.
             'quotationAvailable' => $this->pdfDocumentExists(self::QUOTATION_DOCUMENT),
         ]);
@@ -557,5 +560,13 @@ class AccountOrderController extends FlexyController
         }
 
         return $order;
+    }
+
+    /**
+     * The name of the module in the language of the page, or the one the order kept once the module is gone.
+     */
+    private function moduleTitle(?Module $module, ?string $keptTitle, string $locale): ?string
+    {
+        return $module?->setLocale($locale)->getTitle() ?: $keptTitle;
     }
 }
