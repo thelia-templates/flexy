@@ -20,13 +20,13 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * The sentences of the quote pages are written in English in the templates and carried by the catalogs:
- * one missing from a catalog reaches the buyer untranslated. English answers itself, French and German
+ * one missing from a catalog reaches the buyer untranslated. English answers itself, the other languages
  * are what the shop of a buyer in those languages reads. Every sentence the templates and components of
  * the quotes translate is looked for in the catalogs, so that a new one cannot be forgotten.
  */
 final class QuoteTranslationsTest extends TestCase
 {
-    private const array LOCALES = ['en_US', 'fr_FR', 'de_DE'];
+    private const array LOCALES = ['en_US', 'fr_FR', 'de_DE', 'es_ES', 'it_IT'];
 
     /** Words the languages write as one another does. */
     private const array SAME_IN_OTHER_LANGUAGES = ['Revision', 'Revision %number%'];

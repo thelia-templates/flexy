@@ -20,12 +20,12 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * The sentences of the company pages are written in English in the templates and carried by the
- * catalogs: one missing from a catalog reaches the buyer untranslated. English answers itself and
- * French is what the shop of a French buyer reads.
+ * catalogs: one missing from a catalog reaches the buyer untranslated. English answers itself, the
+ * other languages are what the shop of a buyer in those languages reads.
  */
 final class CompanyTranslationsTest extends TestCase
 {
-    private const array LOCALES = ['en_US', 'fr_FR'];
+    private const array LOCALES = ['en_US', 'fr_FR', 'de_DE', 'es_ES', 'it_IT'];
 
     /** Words French writes as English does. */
     private const array SAME_IN_FRENCH = ['Invitation'];

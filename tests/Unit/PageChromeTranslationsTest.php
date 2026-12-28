@@ -46,7 +46,7 @@ final class PageChromeTranslationsTest extends TestCase
      */
     public static function sentences(): iterable
     {
-        foreach (['en_US', 'fr_FR'] as $locale) {
+        foreach (['en_US', 'fr_FR', 'de_DE', 'es_ES', 'it_IT'] as $locale) {
             foreach (self::SENTENCES as $sentence) {
                 yield $locale.' '.$sentence => [$locale, $sentence];
             }
