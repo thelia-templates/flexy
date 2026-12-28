@@ -114,7 +114,7 @@ final class PublicationPreviewPageTest extends WebIntegrationTestCase
         self::assertInstanceOf(TranslatorInterface::class, $translator);
 
         self::assertSame(
-            'Prévisualisation : cette page n\'est pas en ligne telle quelle.',
+            "Prévisualisation\u{00A0}: cette page n'est pas en ligne telle quelle.",
             $translator->trans('Preview: this page is not online as shown.', [], 'messages', 'fr_FR'),
         );
     }

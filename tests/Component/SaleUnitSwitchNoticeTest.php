@@ -110,7 +110,7 @@ final class SaleUnitSwitchNoticeTest extends WebIntegrationTestCase
 
         foreach ([
             'Your cart was updated for the sale unit you switched to.' => 'Votre panier a été mis à jour pour l\'unité de vente que vous avez choisie.',
-            'These discount codes do not apply there and were removed:' => 'Ces codes de réduction ne s\'y appliquent pas et ont été retirés :',
+            'These discount codes do not apply there and were removed:' => "Ces codes de réduction ne s'y appliquent pas et ont été retirés\u{00A0}:",
         ] as $sentence => $french) {
             self::assertSame($french, $translator->trans($sentence, [], 'messages', 'fr_FR'));
             self::assertSame($sentence, $translator->trans($sentence, [], 'messages', 'en_US'));
