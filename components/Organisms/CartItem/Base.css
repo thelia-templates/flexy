@@ -83,20 +83,6 @@
 .CartItem-orderInfos {
   display: flex;
   flex-direction: column;
-
-  @variant lg {
-    flex-direction: row;
-    max-width: 80%;
-  }
-
-  & span:not(:last-child) {
-    @variant lg {
-      &::after {
-        content: '|';
-        padding: 0 0.3125rem;
-      }
-    }
-  }
 }
 
 .CartItem-footer {
