@@ -48,6 +48,10 @@ class Store
     #[LiveProp(updateFromParent: true)]
     public string $price = '';
 
+    /** Icon shown on the right of the card, none when empty. */
+    #[LiveProp(updateFromParent: true)]
+    public string $icon = '';
+
     /** The first day the parcel may arrive, Y-m-d, empty when the option gives no estimate. */
     #[LiveProp(updateFromParent: true)]
     public string $earliestDelivery = '';

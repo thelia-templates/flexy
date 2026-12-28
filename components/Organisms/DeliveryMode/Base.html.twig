@@ -1,4 +1,3 @@
-{# @prop icon string|null Icon shown on the right of the card #}
 {% set cardId = 'delivery-mode-' ~ this.moduleId ~ '-' ~ this.optionCode|url_encode %}
 {% set detailIds = (this.description ? [cardId ~ '-description'] : [])|merge(this.earliestDelivery and this.latestDelivery ? [cardId ~ '-estimate'] : []) %}
 <div
@@ -25,9 +24,9 @@
                         <span id="{{ cardId }}-description" class="DeliveryMode-description">{{ this.description }}</span>
                     {% endif %}
                 </span>
-                {% if icon ?? null %}
+                {% if this.icon %}
                     <span class="DeliveryMode-icon">
-                        {{ ux_icon(icon) }}
+                        {{ ux_icon(this.icon) }}
                     </span>
                 {% endif %}
             </span>

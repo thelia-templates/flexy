@@ -57,7 +57,7 @@
                     <li class="PaymentCard">
                         <span class="PaymentCard-title">{{ part.title }}</span>
                         {% if part.amount|number_format(2) != '0.00' %}
-                            <span dir="ltr">&minus;{{ part.amount|format_currency('EUR', locale: lang_code) }}</span>
+                            <span dir="ltr">&minus;{{ part.amount|format_currency(current_currency_code(), locale: lang_code) }}</span>
                         {% endif %}
                         {{ theme_hook('checkout.payment.parts', {
                             module: part.moduleId,
@@ -76,7 +76,7 @@
             {% elseif parts.balance is not null %}
                 <p class="paragraph-3 text-black">
                     {{ 'Left to pay'|trans }}
-                    <strong dir="ltr">{{ parts.balance|format_currency('EUR', locale: lang_code) }}</strong>
+                    <strong dir="ltr">{{ parts.balance|format_currency(current_currency_code(), locale: lang_code) }}</strong>
                 </p>
             {% elseif this.noProviderCanChargeTheBalance %}
                 <twig:Molecules:SnackBar:Base

@@ -38,6 +38,11 @@
     display: block;
   }
 
+  /* The tax mention follows the amount on its line. */
+  .DeliveryMode-price span {
+    display: inline;
+  }
+
   & > span:last-child {
     flex-grow: 1;
   }
@@ -56,7 +61,7 @@
 
 .DeliveryMode-description {
   font-weight: var(--font-weight-normal);
-  color: var(--color-grey);
+  color: var(--color-grey-dark);
 }
 
 .DeliveryMode-estimate {
