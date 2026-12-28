@@ -1,11 +1,18 @@
 .Subheader--contentPage {
   flex-direction: column;
-  min-height: 41.5rem;
+  min-height: 15.625rem;
 
   @variant md {
     flex-direction: row-reverse;
     min-height: 21.875rem;
     align-items: stretch;
+  }
+}
+
+/* The room of the image, stacked over the title below md. */
+.Subheader--withImage {
+  @variant max-md {
+    min-height: 41.5rem;
   }
 }
 

@@ -38,7 +38,7 @@
     }) %}
 {% endif %}
 
-<div class="{{ ('Subheader Subheader--contentPage ' ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class') }}>
+<div class="{{ ('Subheader Subheader--contentPage ' ~ (image ? 'Subheader--withImage ' : '') ~ attributes.render('class'))|tailwind_merge }}" {{ attributes.without('class') }}>
     <twig:Molecules:Breadcrumb:Base :items="breadcrumb" class="{{ image ? 'hidden md:block' : '' }}" />
 
     {% if image %}{{ image|raw }}{% endif %}
