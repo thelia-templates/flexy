@@ -110,7 +110,6 @@ relay point(s) found: relay point(s) found
 Content page: Content page
 Section title: Section title
 On the same topic: On the same topic
-See all news: See all news
 Error: Error
 Page not found: Page not found
 Oops, this page does not exist...: Oops, this page does not exist...
@@ -124,7 +123,7 @@ Your email: Your email
 Password: Password
 Your password: Your password
 Forgot password?: Forgot password?
-Remember me ?: Remember me ?
+Remember me ?: Remember me?
 Don’t have an account yet?: Don’t have an account yet?
 Sign up: Sign up
 Search results: Search results
@@ -216,17 +215,17 @@ My addresses: My addresses
 My address: My address
 Your address has been deleted: Your address has been deleted
 Your address has been created: Your address has been created
-Are you sure you want to delete this address ?: Are you sure you want to delete this address ?
-Are you sure you want to choose this address by default ?: Are you sure you want to choose this address by default ?
+Are you sure you want to delete this address ?: Are you sure you want to delete this address?
+Are you sure you want to choose this address by default ?: Are you sure you want to choose this address by default?
 An error has occurred, please try again later: An error has occurred, please try again later
 Your address has been updated: Your address has been updated
 Your default address has been updated: Your default address has been updated
 Create account: Create account
 With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...: With your account, you can track your orders, manage your profile, receive the newsletter, manage your wish lists...
 With your account, you can track your orders, manage your profile, manage your wish lists...: With your account, you can track your orders, manage your profile, manage your wish lists...
-You already have an account ?: You already have an account ?
+You already have an account ?: Already have an account?
 Next step: Next step
-Your Message must contain: Your Message must contain
+Your Message must contain: Your password must contain
 'at least %length% characters': 'at least %length% characters'
 at least 1 capital letter: at least 1 capital letter
 at least 1 low-case letter: at least 1 low-case letter
@@ -235,7 +234,7 @@ at least 1 special character: at least 1 special character
 your login: Your login
 your informations: Your information
 Confirm my registration: Confirm my registration
-Forgot your password ?: Forgot your password ?
+Forgot your password ?: Forgot your password?
 Enter your e-mail address to receive a reset link.: Enter your e-mail address to receive a reset link.
 Send link: Send link
 If your account exists, a link has just been sent to your e-mail address. Please check your inbox.: If your account exists, a link has just been sent to your e-mail address. Please check your inbox.
@@ -255,7 +254,7 @@ Your password has been reset!: Your password has been reset!
 You can now log in to your account.: You can now log in to your account.
 An email has been sent to you with instructions to reset your password.: An email has been sent to you with instructions to reset your password.
 Back to login: Back to login
-hy_customer: Hy %firstname%
+hy_customer: Hi %firstname%
 Logout: Logout
 Home: Home
 My order: My order
@@ -679,8 +678,8 @@ Too many payments with a saved payment method in a short time. Please try again 
 'Your payment provider refused to delete this payment method, it has been kept. Please try again later.': 'Your payment provider refused to delete this payment method, it has been kept. Please try again later.'
 'You have no saved payment method yet': 'You have no saved payment method yet'
 'A payment method you choose to keep while paying an order will be listed here.': 'A payment method you choose to keep while paying an order will be listed here.'
-'Are you sure you want to delete this payment method ?': 'Are you sure you want to delete this payment method ?'
-'Are you sure you want to choose this payment method by default ?': 'Are you sure you want to choose this payment method by default ?'
+'Are you sure you want to delete this payment method ?': 'Are you sure you want to delete this payment method?'
+'Are you sure you want to choose this payment method by default ?': 'Are you sure you want to choose this payment method by default?'
 'Expired (valid until %date%)': 'Expired (valid until %date%)'
 'You seem to be in %country%.': 'You seem to be in %country%.'
 'See prices for %country%': 'See prices for %country%'
@@ -791,7 +790,7 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "Role": "Role"
 "Send the invitation": "Send the invitation"
 "The invited buyer starts with your own limits, and cannot be given higher ones.": "The invited buyer starts with your own limits, and cannot be given higher ones."
-"Are you sure you want to remove this buyer from the company ?": "Are you sure you want to remove this buyer from the company ?"
+"Are you sure you want to remove this buyer from the company ?": "Are you sure you want to remove this buyer from the company?"
 "Invitation": "Invitation"
 "Join %company%": "Join %company%"
 "This invitation is invalid or has expired": "This invitation is invalid or has expired"
@@ -1027,3 +1026,12 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "You have another cart in progress. Paying your order %ref% replaces its products with those of the order.": "You have another cart in progress. Paying your order %ref% replaces its products with those of the order."
 "Keep my current cart": "Keep my current cart"
 "Gift wrapping": "Gift wrapping"
+"Order and pay": "Order and pay"
+"Continue to delivery": "Continue to delivery"
+"Continue to payment": "Continue to payment"
+"Calculated at the delivery step": "Calculated at the delivery step"
+"see_n_products": "{0}No products|{1}See %count% product|]1,Inf[See %count% products"
+"approval_accepted": "Approved"
+"approval_rejected": "Rejected"
+"approval_expired": "Expired"
+"approval_cancelled": "Cancelled"

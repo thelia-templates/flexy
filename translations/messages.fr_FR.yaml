@@ -112,7 +112,6 @@ relay point(s) found: point(s) relais trouvé(s)
 Content page: Page de contenu
 Section title: Titre de la section
 On the same topic: Sur le même sujet
-See all news: Voir toutes les actualités
 Error: Erreur
 Page not found: Page non trouvée
 Oops, this page does not exist...: Oups, cette page n'existe pas...
@@ -279,7 +278,7 @@ Thanks for your order !: Merci pour votre commande !
 for your order: pour votre commande
 Your payment has been confirmed: Votre paiement a été validé.
 Your order has been placed: Votre commande a bien été enregistrée.
-We'll do everything we can to send your order as quickly as possible!: Nous mettons tout en oeuvre pour envoyer votre commande au plus vite !
+We'll do everything we can to send your order as quickly as possible!: Nous mettons tout en œuvre pour envoyer votre commande au plus vite !
 Enter the code received by e-mail: Entrez le code reçu par mail
 resend_code: Pensez à vérifier vos spams, puis essayez de <a href='%h'>renvoyer le code</a>
 Don't have receive code ?: Vous n’avez pas reçu le code ?
@@ -736,7 +735,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Paused": "En pause"
 "Cancelled": "Résilié"
 "Ended": "Terminé"
-"How do you want to buy it?": "Comment souhaitez-vous l'acheter ?"
+"How do you want to buy it?": "Comment souhaitez-vous l'acheter ?"
 "One-time purchase": "Achat unique"
 "Subscription": "Abonnement"
 "Can be paused": "Peut être mis en pause"
@@ -778,7 +777,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Failed": "Échouée"
 "Pending": "En attente"
 "No installment yet.": "Aucune échéance pour le moment."
-"Are you sure you want to cancel this subscription?": "Voulez-vous vraiment résilier cet abonnement ?"
+"Are you sure you want to cancel this subscription?": "Voulez-vous vraiment résilier cet abonnement ?"
 "Your subscription stays active until %date%. You will not be charged after that date.": "Votre abonnement reste actif jusqu'au %date%. Vous ne serez plus prélevé après cette date."
 "This date takes your commitment into account: the installments it covers are still charged.": "Cette date tient compte de votre engagement : les échéances qu'il couvre restent prélevées."
 "Keep my subscription": "Conserver mon abonnement"
@@ -791,7 +790,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Role": "Rôle"
 "Send the invitation": "Envoyer l'invitation"
 "The invited buyer starts with your own limits, and cannot be given higher ones.": "L'acheteur invité démarre avec vos plafonds et ne peut pas en recevoir de plus élevés."
-"Are you sure you want to remove this buyer from the company ?": "Voulez-vous vraiment retirer cet acheteur de la société ?"
+"Are you sure you want to remove this buyer from the company ?": "Voulez-vous vraiment retirer cet acheteur de la société ?"
 "Invitation": "Invitation"
 "Join %company%": "Rejoindre %company%"
 "This invitation is invalid or has expired": "Cette invitation n'est pas valide ou a expiré"
@@ -1027,3 +1026,12 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "You have another cart in progress. Paying your order %ref% replaces its products with those of the order.": "Vous avez un autre panier en cours. Payer votre commande %ref% remplace ses produits par ceux de la commande."
 "Keep my current cart": "Garder mon panier actuel"
 "Gift wrapping": "Emballage cadeau"
+"Order and pay": "Commander et payer"
+"Continue to delivery": "Continuer vers la livraison"
+"Continue to payment": "Continuer vers le paiement"
+"Calculated at the delivery step": "Calculée à l'étape de livraison"
+"see_n_products": "{0}Aucun produit|{1}Voir %count% produit|]1,Inf[Voir les %count% produits"
+"approval_accepted": "Acceptée"
+"approval_rejected": "Refusée"
+"approval_expired": "Expirée"
+"approval_cancelled": "Annulée"
