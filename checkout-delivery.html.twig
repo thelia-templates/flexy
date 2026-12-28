@@ -24,8 +24,10 @@
 {% endblock %}
 
 {% block checkoutNextButton %}
+    {% import '@theme_flexy/checkout-next-label.html.twig' as next_label %}
     <twig:Organisms:NextButton:Base
         :step="current"
         href="{{ next_step_url }}"
+        label="{{ next_label.label(steps|default([]), current) }}"
     />
 {% endblock %}

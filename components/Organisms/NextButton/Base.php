@@ -83,6 +83,10 @@ class Base
     #[LiveProp(updateFromParent: true)]
     public string $href;
 
+    /** The wording of the button, a key of the theme catalogue: it says where the click leads. */
+    #[LiveProp(updateFromParent: true)]
+    public string $label = 'Order';
+
     /** @var array{valid: bool, reason: ?string}|null */
     private ?array $verdict = null;
 

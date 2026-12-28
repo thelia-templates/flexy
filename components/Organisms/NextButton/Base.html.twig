@@ -1,6 +1,4 @@
-{# @prop label string Text of the call-to-action button #}
-{% props label = 'Order' %}
-{% set buttonProps = {text: label|trans, disabled: not this.isValid} %}
+{% set buttonProps = {text: this.label|trans, disabled: not this.isValid, class: 'w-full'} %}
 {# A null href would crash ComponentAttributes: only pass it when clickable. #}
 {% if this.isValid %}
     {# Turbo 8 prefetches a link on hover: the GET of the next step then runs before any click, and a step that
@@ -42,7 +40,7 @@
         {% endif %}
     {% endif %}
     {% if disabledReason %}
-        <p class="paragraph-4 text-grey-dark text-end" role="status">
+        <p class="paragraph-4 text-grey-dark w-full text-center" role="status">
             {% if disabledReason == 'cart_empty' %}
                 {{ 'Your cart is empty.'|trans }}
             {% elseif disabledReason == 'delivery_address' %}

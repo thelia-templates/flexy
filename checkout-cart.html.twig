@@ -17,17 +17,19 @@
 
 {% block checkoutSummary %}
     {%- if not emptyCart -%}
-        <twig:Organisms:Summary:Checkout />
+        <twig:Organisms:Summary:Checkout :announceDelivery="steps|default([])|filter(step => step.code == 'delivery')|length > 0" />
     {%- endif -%}
 {% endblock %}
 
 {% block checkoutNextButton %}
+    {% import '@theme_flexy/checkout-next-label.html.twig' as next_label %}
     {%- if not emptyCart -%}
         {# In the mode that requires a quote the direct way to the checkout is not drawn (the core refuses it anyway). #}
         {%- if quote_offer().checkoutAllowed -%}
             <twig:Organisms:NextButton:Base
                 :step="current"
                 href="{{ next_step_url }}"
+                label="{{ next_label.label(steps|default([]), current) }}"
             />
         {%- endif -%}
         <twig:Organisms:QuoteRequestButton:Base class="mt-3" />

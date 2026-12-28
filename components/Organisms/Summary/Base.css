@@ -37,6 +37,11 @@
     color: var(--color-grey-dark);
   }
 
+  /* A sentence in place of the amount takes the room of the line. */
+  & > .Summary-notice:last-child {
+    max-width: none;
+  }
+
   & > ul:last-child {
     max-width: none;
   }
