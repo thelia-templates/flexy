@@ -44,10 +44,10 @@
                     <span class="AddressCard-company">
                         <span class="block"><bdi>{{ address.company }}</bdi></span>
                         {% if address.siret %}
-                            <span class="block">{{ 'Company registration number'|trans }} : <span dir="ltr">{{ address.siret }}</span></span>
+                            <span class="block">{{ 'Company registration number'|trans }}{{ 'label_colon'|trans }} <span dir="ltr">{{ address.siret }}</span></span>
                         {% endif %}
                         {% if address.vatNumber %}
-                            <span class="block">{{ 'VAT number'|trans }} : <span dir="ltr">{{ address.vatNumber }}</span></span>
+                            <span class="block">{{ 'VAT number'|trans }}{{ 'label_colon'|trans }} <span dir="ltr">{{ address.vatNumber }}</span></span>
                         {% endif %}
                         {% if address.vatVerificationValid %}
                             <twig:Molecules:Tag:Base
@@ -63,8 +63,11 @@
                         <bdi>{{ [address.address1, address.address2 ?? '', address.address3 ?? '']|filter(i => i)|join(', ') }}</bdi>
                     </span>
                     <span class="block">
-                        <bdi>{{ [address.zipcode, address.city ?? '', this.countryIsoAlpha3 ?? '']|filter(i => i)|join(', ') }}</bdi>
+                        <bdi>{{ [address.zipcode, address.city ?? '']|filter(i => i)|join(' ') }}</bdi>
                     </span>
+                    {% if this.countryName %}
+                        <span class="block"><bdi>{{ this.countryName }}</bdi></span>
+                    {% endif %}
                     <span class="AddressCard-phone" dir="ltr">{{ address.phone }}</span>
                 </span>
             </span>
