@@ -18,6 +18,7 @@ use FlexyBundle\Tests\Support\PaysOnBehalfOfACompany;
 use Thelia\Domain\Checkout\Service\ConsentProvider;
 use Thelia\Domain\Company\CompanyRoleCode;
 use Thelia\Domain\Company\Service\CompanyMembershipReader;
+use Thelia\Domain\OrderApproval\DTO\OrderApprovalView;
 use Thelia\Domain\OrderApproval\OrderApprovalActor;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalDecider;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalLinks;
@@ -169,6 +170,24 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
         $this->signInAs($approver);
         self::assertCount(10, $this->get('/account/approvals')->filter('[data-testid="approval-list-item"]'));
         self::assertCount(1, $this->get('/account/approvals?page=2')->filter('[data-testid="approval-list-item"]'));
+    }
+
+    public function testTheRequestStatesTheDiscountAndTheDeliveryBesideItsLines(): void
+    {
+        if (!property_exists(OrderApprovalView::class, 'deliveryAmount')) {
+            self::markTestSkipped('The core does not state what is added to the lines of a request.');
+        }
+
+        [$buyer, $approver] = $this->buyerAndApprover();
+        $request = $this->submitOverTheLimit($buyer);
+        $request->setPostage('12')->setPostageTax('2')->setDiscount('20')->setTotalAmount('592')->save($this->getPropelConnection());
+
+        $this->signInAs($approver);
+        $page = $this->get('/account/approvals/'.$request->getId());
+
+        self::assertStringContainsString('20', $page->filter('[data-testid="approval-discount"]')->text());
+        self::assertStringContainsString('12', $page->filter('[data-testid="approval-delivery"]')->text());
+        self::assertCount(0, $page->filter('[data-testid="approval-gift-wrapping"]'), 'No wrapping, no line.');
     }
 
     public function testTheApproverSeesTheFrozenLinesAndRejectsWithAReasonTheBuyerReads(): void
