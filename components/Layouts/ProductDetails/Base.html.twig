@@ -114,12 +114,16 @@
             {% endif %}
         {% endif %}
 
-        <twig:Molecules:Reinsurance:Base
-            class="mt-7.5"
-            :items="[
-                {icon: 'reinsurance-delivery', strongText: 'Free delivery'|trans, text: 'On eligible orders'|trans},
-                {icon: 'reinsurance-shipping', strongText: 'Shipping'|trans, text: 'within 24 hours'|trans},
-            ]"
-        />
+        {# Nothing ships while the variant is out of stock. #}
+        {% set sellable = currentPse.availableQuantity|default(null) %}
+        {% if not this.isStockManaged() or sellable is null or sellable > 0 %}
+            <twig:Molecules:Reinsurance:Base
+                class="mt-7.5"
+                :items="[
+                    {icon: 'reinsurance-delivery', strongText: 'Free delivery'|trans, text: 'On eligible orders'|trans},
+                    {icon: 'reinsurance-shipping', strongText: 'Shipping'|trans, text: 'within 24 hours'|trans},
+                ]"
+            />
+        {% endif %}
     </section>
 </div>
