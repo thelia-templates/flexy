@@ -2,6 +2,7 @@
     <label class="PaymentCard-content">
         <twig:Molecules:RadioButton:Base
             :checked="this.checked"
+            aria-label="{{ this.module.i18ns.title }}"
             data-action="live#emit"
             data-live-event-param="{{ constant('FlexyBundle\\Event\\CheckoutEvents::SET_PAYMENT_MODULE_ID') }}"
             data-live-module-id-param="{{ this.module.id }}"

@@ -3,7 +3,7 @@
         {# SnackBar prints its text raw: the sentence carries the reference of a product, which is the merchant's. #}
         <twig:Molecules:SnackBar:Base variant="error" withIcon role="alert" class="mb-5" text="{{ this.stockRefusal|escape('html') }}" data-testid="checkout-stock-refusal" />
     {% endif %}
-    <{{ this.headingLevel }} class="text-black h4">
+    <{{ this.headingLevel }} id="payment-method-title" class="text-black h4">
         {{ 'Choose a payment method'|trans }}
     </{{ this.headingLevel }}>
     {% set parts = this.parts %}
@@ -114,13 +114,15 @@
                 data-testid="checkout-on-account-refusal"
             />
         {% endif %}
-        <ul class="flex flex-col gap-3.5 my-5">
-            {% for module in this.providers %}
-                <li>
-                    <twig:Organisms:PaymentCard:Base :module="module" :optionChoices="this.paymentOptionChoices" :storedMethodId="this.storedMethodId" />
-                </li>
-            {% endfor %}
-        </ul>
+        <div role="radiogroup" aria-labelledby="payment-method-title" {{ stimulus_controller('radio-group') }}>
+            <ul class="flex flex-col gap-3.5 my-5">
+                {% for module in this.providers %}
+                    <li>
+                        <twig:Organisms:PaymentCard:Base :module="module" :optionChoices="this.paymentOptionChoices" :storedMethodId="this.storedMethodId" />
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
     {% endif %}
     <twig:Organisms:Invoice:Base />
 

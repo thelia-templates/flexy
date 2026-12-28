@@ -12,7 +12,7 @@
         data-live-action-param="updateOption"
         data-live-id-param="{{ pickup.id }}"
     >
-        <twig:Molecules:RadioButton:Base :checked="selected" />
+        <twig:Molecules:RadioButton:Base :checked="selected" aria-label="{{ [pickup.title, pickup.address.address1, pickup.address.zipCode, pickup.address.city]|filter(part => part)|join(', ') }}" />
         <span>
             <span class="PickupPoint-title">{{ pickup.title }}</span>
             <span class="PickupPoint-address">

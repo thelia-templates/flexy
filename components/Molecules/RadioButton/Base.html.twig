@@ -1,10 +1,11 @@
-{# Presentational radio indicator (NOT a form input): shows the checked state
-   of the card it belongs to and carries the click behaviour of its caller. #}
+{# The radio of a card (NOT a form input): shows the checked state of the card
+   it belongs to and carries the click behaviour of its caller, which names it
+   (aria-label or aria-labelledby) and puts it in a role="radiogroup". #}
 {# @prop checked bool #}
 {% props checked = false %}
 <button
     class="{{ ('RadioButton ' ~ (checked ? 'checked ' : '') ~ attributes.render('class'))|tailwind_merge }}"
-    {{ attributes.defaults({type: 'button'}).without('class') }}
+    {{ attributes.defaults({type: 'button', role: 'radio', 'aria-checked': checked ? 'true' : 'false'}).without('class') }}
 >
     <span class="RadioButton-checkmark"></span>
 </button>

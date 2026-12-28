@@ -43,13 +43,13 @@
         />
     </div>
 
-    <div class="mt-5 paragraph-6">
+    <div id="pickup-count" class="mt-5 paragraph-6">
         {{ this.pickups|length }}
         {{ 'relay point(s) found'|trans }}
     </div>
 
     <div data-Forms--PickupSearch--base-target="listView">
-        <div class="flex flex-col gap-2 mt-6">
+        <div class="flex flex-col gap-2 mt-6" role="radiogroup" aria-labelledby="pickup-count" {{ stimulus_controller('radio-group') }}>
             {% for pickup in this.pickups %}
                 <twig:Organisms:PickupPointCard:Base
                     :pickup="pickup"
@@ -65,7 +65,7 @@
            without it the morph cannot match the ignored node and scrambles
            the surrounding subtrees. #}
         <div id="pickup-map" data-Forms--PickupSearch--base-target="map" class="PickupSearch-map" data-live-ignore></div>
-        <div class="mt-2.5">
+        <div class="mt-2.5" role="radiogroup" aria-labelledby="pickup-count">
             {% if this.selectedPickup %}
                 <twig:Organisms:PickupPointCard:Base :pickup="this.selectedPickup" selected />
             {% endif %}
