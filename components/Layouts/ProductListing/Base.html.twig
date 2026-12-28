@@ -73,7 +73,7 @@
                     />
                 {% endif %}
                 <twig:Molecules:Button:Base
-                    text="{{ 'Apply'|trans }}"
+                    text="{{ 'see_n_products'|trans({'%count%': pagination.totalItems}) }}"
                     class="lg:hidden"
                     {{ ...stimulus_action('Molecules--MobileDrawer--base', 'close', 'click') }}
                 />
