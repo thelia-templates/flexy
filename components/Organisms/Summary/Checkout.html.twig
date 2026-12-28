@@ -37,6 +37,11 @@
                         {% endif %}
                     </div>
                 </div>
+            {% elseif this.announceDelivery ?? false %}
+                <div class="Summary-line" data-testid="summary-delivery-to-come">
+                    <div>{{ 'Delivery'|trans }}</div>
+                    <div class="Summary-notice paragraph-4">{{ 'Calculated at the delivery step'|trans }}</div>
+                </div>
             {% endif %}
             {% if summary.delivery_date %}
                 <div class="Summary-line" data-testid="summary-delivery-date">

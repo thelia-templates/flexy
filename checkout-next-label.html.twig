@@ -1,0 +1,15 @@
+{# The wording of the button that leaves a step of the checkout: where the click leads, as the bar of the steps
+   names it. A step a module declares, or the identification that stands in front of one, has no wording of its own here. #}
+{% macro label(steps, current) %}
+    {%- set next = null -%}
+    {%- for step in steps -%}
+        {%- if not loop.first and steps[loop.index0 - 1].code == current -%}
+            {%- set next = step.translate|default(false) ? 'identification' : step.code -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {{- {
+        delivery: 'Continue to delivery',
+        payment: 'Continue to payment',
+        confirmation: 'Order and pay',
+    }[next] ?? 'Continue' -}}
+{% endmacro %}

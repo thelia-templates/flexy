@@ -50,6 +50,10 @@ class Checkout
     #[LiveProp]
     public bool $showPromoCodeForm = true;
 
+    /** Whether the summary says that the delivery is still to come, until a carrier is chosen. */
+    #[LiveProp]
+    public bool $announceDelivery = false;
+
     public function __construct(
         private readonly AttributeAccessService $attributeAccessService,
         private readonly Coupon $coupon,
