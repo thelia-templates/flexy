@@ -8,8 +8,8 @@
         {% for revision in revisions|reverse %}
             <li data-testid="quote-revision" data-number="{{ revision.number }}">
                 <h3 class="h5 text-black">
-                    {{ 'Revision %number%'|trans({'%number%': revision.number}) }}
-                    <span class="paragraph-3">: {{ (revision.author == 'admin' ? 'Answer of the shop' : 'Your request')|trans }}</span>
+                    {{ 'Revision %number%'|trans({'%number%': revision.number}) }}{{ 'label_colon'|trans }}
+                    <span class="paragraph-3">{{ (revision.author == 'admin' ? 'Answer of the shop' : 'Your request')|trans }}</span>
                 </h3>
                 {% if revision.sentAt|default(null) %}
                     <p class="paragraph-3 mb-4"><bdi>{{ revision.sentAt|format_date() }}</bdi></p>

@@ -10,7 +10,7 @@
                     <span dir="ltr" class="paragraph-2">{{ line.frozenTaxedTotal|format_currency(currency, locale: lang_code) }}</span>
                 </div>
                 <div class="paragraph-3">
-                    {{ 'Quantity'|trans }} : {{ line.quantity|round(2) }} &times; <span dir="ltr">{{ line.frozenTaxedUnitPrice|format_currency(currency, locale: lang_code) }}</span>
+                    {{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ line.quantity|round(2) }} &times; <span dir="ltr">{{ line.frozenTaxedUnitPrice|format_currency(currency, locale: lang_code) }}</span>
                 </div>
                 {% if forApprover %}
                     {% if line.hasPriceGap %}

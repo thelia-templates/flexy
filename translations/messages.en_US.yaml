@@ -13,7 +13,7 @@ e.g. City, Postcode: e.g. City, Postcode
 In progress: In progress
 History: History
 100% secure: 100% secure
-Order N°: Order N°
+Order N°: Order No.
 order placed on: of
 item: item
 items: items
@@ -206,7 +206,7 @@ Please enter your current password so we can change it.: Please enter your curre
 I forgot my password: I forgot my password
 Contact Us: Contact Us
 Send: Send
-Thanks !: Thanks !
+Thanks !: Thanks!
 Thanks for your message, we will contact you as soon as possible.: Thanks for your message, we will contact you as soon as possible.
 Newsletter: Newsletter
 Update my password: Update my password
@@ -267,7 +267,7 @@ Add a promo code: Add a promo code
 Get our last news and promo: Get our last news and promo
 Register to our newsletter: Register to our newsletter
 
-Quote N°: Quote N°
+Quote N°: Quote No.
 Your login: Your login
 Your informations: Your information
 Quantity: Quantity
@@ -287,10 +287,10 @@ Choose a payment method: Choose a payment method
 Your cart is curently empty: Your cart is curently empty
 Back to the store: Back to the store
 Payment processing...: Payment processing...
-Thanks for your order !: Thanks for your order !
+Thanks for your order !: Thanks for your order!
 for your order: for your order
 Your payment has been confirmed: Your payment has been confirmed
-Your order has been placed: Your order has been placed
+Your order has been placed: Your order has been placed.
 We'll do everything we can to send your order as quickly as possible!: We'll do everything we can to send your order as quickly as possible!
 Enter the code received by e-mail: Enter the code received by e-mail
 resend_code: Please check your spam then try to <a href='%h'>resend code</a>

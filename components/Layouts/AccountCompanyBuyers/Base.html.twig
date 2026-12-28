@@ -18,11 +18,11 @@
                         {% set periods = {week: 'Week'|trans, month: 'Month'|trans, year: 'Year'|trans} %}
                         <p class="paragraph-3" data-testid="company-buyer-limits">
                             {% if buyer.orderLimit is not null %}
-                                {{ 'Limit per order'|trans }} : <span dir="ltr">{{ this.shown(buyer.orderLimit) }}</span>
+                                {{ 'Limit per order'|trans }}{{ 'label_colon'|trans }} <span dir="ltr">{{ this.shown(buyer.orderLimit) }}</span>
                             {% endif %}
                             {% if buyer.orderLimit is not null and buyer.periodLimit is not null %}<br>{% endif %}
                             {% if buyer.periodLimit is not null %}
-                                {{ 'Limit per period'|trans }} : <span dir="ltr">{{ this.shown(buyer.periodLimit) }}</span>{% if buyer.period %} ({{ periods[buyer.period]|default(buyer.period) }}){% endif %}
+                                {{ 'Limit per period'|trans }}{{ 'label_colon'|trans }} <span dir="ltr">{{ this.shown(buyer.periodLimit) }}</span>{% if buyer.period %} ({{ periods[buyer.period]|default(buyer.period) }}){% endif %}
                             {% endif %}
                         </p>
                     {% endif %}
@@ -79,7 +79,7 @@
                         </form>
                     {% else %}
                         <p class="paragraph-3">
-                            {{ 'Role'|trans }} : <span data-testid="company-buyer-role">{{ this.roleTitles[buyer.roleCode]|default(buyer.roleCode) }}</span>
+                            {{ 'Role'|trans }}{{ 'label_colon'|trans }} <span data-testid="company-buyer-role">{{ this.roleTitles[buyer.roleCode]|default(buyer.roleCode) }}</span>
                             <br>
                             {{ 'This buyer holds rights beyond yours: only a buyer with the same rights can change them.'|trans }}
                         </p>

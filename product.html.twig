@@ -75,7 +75,7 @@
                                 <twig:Molecules:Accordion:Content>
                                     <dl class="ProductPage-features">
                                         {% for feature in features %}
-                                            <dt>{{ feature.label }} :</dt>
+                                            <dt>{{ feature.label }}{{ 'label_colon'|trans }}</dt>
                                             <dd>{{ feature.value }}</dd>
                                         {% endfor %}
                                     </dl>
