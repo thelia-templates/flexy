@@ -7,7 +7,7 @@
     <twig:Molecules:Breadcrumb:Base :items="breadcrumb" />
 
     <div class="container-l flex flex-col items-center gap-10">
-        <h1 class="Subheader-title">{{ title }}</h1>
+        <h1 class="Subheader-title text-center">{{ title }}</h1>
 
         {# A suspended company keeps its buyers signed in and its history readable: the account says why nothing can be ordered. #}
         {% if company_account().suspended %}

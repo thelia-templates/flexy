@@ -9,40 +9,25 @@
 .Subheader-links {
   display: flex;
   width: 100%;
-  /* Up to seven entries: the payment methods and the returns join the account when the shop offers them.
-     No fixed cap: the row is bounded by its container and each tab sizes to its label. */
+  /* Nine entries and more once the shop sells to companies, quotes, takes returns and subscriptions:
+     the row wraps, and each line of tabs fills the width. The gap over the black background draws the
+     separators, whatever line a tab lands on. */
   max-width: 100%;
   flex-direction: column;
   align-items: stretch;
+  gap: 1px;
+  background-color: var(--color-black);
   border: 1px solid var(--color-black);
 
   & .button {
     border: none;
-    border-bottom: 1px solid var(--color-black);
-  }
-
-  & > :last-child .button {
-    border-bottom: none;
   }
 
   @variant sm {
     flex-direction: row;
+    flex-wrap: wrap;
 
-    & .button {
-      border-bottom: none;
-      /* Separator between two tabs butted against each other: it belongs to the side the next
-         tab comes from, which the row flow already mirrors. */
-      border-inline-end: 1px solid var(--color-black);
-    }
-
-    & > :last-child .button {
-      border-inline-end: none;
-    }
-  }
-
-  /* Wide enough for the whole row: a label stays on one line, and each tab takes the width
-     of its label instead of an equal share that a long one overflows. */
-  @variant lg {
+    /* A label stays on one line, and each tab takes the width of its label. */
     & > li {
       flex: 1 1 auto;
     }
