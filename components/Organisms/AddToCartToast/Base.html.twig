@@ -46,7 +46,7 @@
                     <span class="AddToCartToast-secondaryTitle">{{ secondaryTitle }}</span>
                 {% endif %}
                 {% for attribute, value in attributesAv %}
-                    <span><bdi>{{ attribute }} : {{ value }}</bdi></span>
+                    <span><bdi>{{ attribute }}{{ 'label_colon'|trans }} {{ value }}</bdi></span>
                 {% endfor %}
                 {% if quantity %}
                     <span><bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ quantity|format_quantity(quantityDecimals, unitCode) }}</bdi></span>

@@ -8,7 +8,7 @@
 {% set choices = candidates|map(candidate => {
     value: candidate.productSaleElementsId,
     label: ([candidate.ref]
-        |merge(candidate.attributes|map(attribute => attribute.attribute ~ ' : ' ~ attribute.value))
+        |merge(candidate.attributes|map(attribute => attribute.attribute ~ 'label_colon'|trans ~ ' ' ~ attribute.value))
         |join(' · '))
         ~ (candidate.isDefault ? ' (' ~ 'default'|trans ~ ')' : ''),
 }) %}

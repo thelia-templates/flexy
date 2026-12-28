@@ -32,7 +32,7 @@
                     {% for entry in entries %}
                         <li>
                             {%- if entry.label and entry.target -%}
-                                <a href="#{{ entry.target }}">{{ entry.label }}</a>{{ ' : ' }}{{ entry.messages|join(' ') }}
+                                <a href="#{{ entry.target }}">{{ entry.label }}{{ 'label_colon'|trans }}</a> {{ entry.messages|join(' ') }}
                             {%- else -%}
                                 {{ entry.messages|join(' ') }}
                             {%- endif -%}

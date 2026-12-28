@@ -92,7 +92,7 @@
                         <span>
                             {%- set attrs = [] -%}
                             {%- for attribute, value in this.attributesAv -%}
-                                {%- set attrs = attrs|merge([attribute ~ ' : ' ~ value]) -%}
+                                {%- set attrs = attrs|merge([attribute ~ 'label_colon'|trans ~ ' ' ~ value]) -%}
                             {%- endfor -%}
                             <bdi>{{ attrs|join(', ') }}</bdi>
                         </span>

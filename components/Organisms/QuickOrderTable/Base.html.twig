@@ -103,7 +103,7 @@
                     <p class="QuickOrderTable-rejectedTitle">{{ '%count% line(s) could not be read:'|trans({'%count%': rejectedLines|length}) }}</p>
                     <ul>
                         {% for rejected in rejectedLines %}
-                            <li>{{ 'Line %line%'|trans({'%line%': rejected.line}) }} « {{ rejected.content }} » : {{ rejectReasons[rejected.reason]|default('') }}</li>
+                            <li>{{ 'Line %line%'|trans({'%line%': rejected.line}) ~ ' « ' ~ rejected.content ~ ' »' }}{{ 'label_colon'|trans }} {{ rejectReasons[rejected.reason]|default('') }}</li>
                         {% endfor %}
                     </ul>
                 </div>
