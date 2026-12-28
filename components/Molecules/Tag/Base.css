@@ -1,6 +1,7 @@
 @layer components {
   .Tag {
-    --tag-color: var(--color-dark);
+    /* The brand and the validated colours are under 3:1 on their own tint: the border carries them. */
+    --tag-color: var(--color-black);
     --tag-background: var(--color-light);
     --tag-border-color: var(--color-dark);
 
@@ -48,7 +49,7 @@
   }
   .Tag--validated {
     --tag-background: var(--color-validated-lightest);
-    --tag-color: var(--color-validated);
+    --tag-color: var(--color-black);
     --tag-border-color: var(--color-validated);
   }
   .Tag--error {
@@ -66,7 +67,7 @@
     /* The brand color, not --color-error like the generic promo tag: a reserved-sale
        operation is its own kind of discount and reads as a distinct badge next to one. */
     --tag-background: var(--color-lightest);
-    --tag-color: var(--color-dark);
+    --tag-color: var(--color-black);
     --tag-border-color: var(--color-dark);
   }
 }

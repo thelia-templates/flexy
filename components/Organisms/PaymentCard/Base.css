@@ -17,7 +17,7 @@
 }
 
 .PaymentCard-desc {
-  color: var(--color-grey);
+  color: var(--color-grey-dark);
 }
 
 .PaymentCard-content {

@@ -106,7 +106,7 @@
   flex-direction: row;
   flex-wrap: wrap;
   row-gap: 0.5rem;
-  color: var(--color-grey);
+  color: var(--color-grey-dark);
 }
 
 /* Attributes and quantity read as one line separated by pipes. */

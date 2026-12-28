@@ -12,7 +12,7 @@
 
 .OrderCard-date {
   @apply paragraph-3;
-  color: var(--color-grey);
+  color: var(--color-grey-dark);
 }
 
 .OrderCard-delivery {
