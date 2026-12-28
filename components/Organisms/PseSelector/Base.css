@@ -178,6 +178,11 @@
   /* Two stacked controls below md, a single merged pill from md — see the unlayered block below.
      A quantity sold by measure keeps the stacked layout at every width: its field holds a value
      and a unit ("1,25 kg"), which the merged pill squeezes the add-to-cart label against. */
+  .PseSelector-originalPrice {
+    color: var(--color-grey-dark);
+    text-decoration: line-through;
+  }
+
   .PseSelector-addToCart {
     display: flex;
     flex-direction: column;
@@ -228,6 +233,8 @@
     border-start-start-radius: 0;
     border-end-start-radius: 0;
     border-inline-start: 1px solid var(--color-white);
+    padding-inline: 1rem;
+    white-space: nowrap;
   }
 }
 

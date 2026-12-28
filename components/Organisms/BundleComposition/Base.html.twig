@@ -46,7 +46,7 @@
                     <div class="BundleComposition-control">
                         {% if component.control == 'none' %}
                             {# A required component the merchant fixed: listed, nothing to change. #}
-                            <span class="BundleComposition-quantity" dir="ltr">{{ component.quantity }} &times;</span>
+                            <span class="BundleComposition-quantity" dir="ltr">&times; {{ component.quantity }}</span>
                         {% elseif component.control == 'switch' %}
                             <twig:Fields:Checkbox:Base
                                 label="{{ 'Include %title% in the bundle'|trans({'%title%': component.title}) }}"
