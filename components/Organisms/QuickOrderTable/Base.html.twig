@@ -24,6 +24,7 @@
     nothing_to_save: 'There is no line to save: type a reference and a quantity above zero.'|trans,
     list_refused: 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.'|trans,
     cart_refused: 'None of these lines could be added to your cart.'|trans,
+    out_of_stock: 'Nothing was added to your cart: the stock no longer covers one of the lines. Lower its quantity or remove it to add the others.'|trans,
     destination_refused: 'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.'|trans,
 } %}
 {# Written in the language of the page, not in the default locale of PHP (en_US_POSIX on a server, with no grouping). #}
@@ -54,6 +55,13 @@
                 variant="success"
                 withIcon
                 text="{{ '%count% line(s) added to your cart.'|trans({'%count%': addedCount}) }} <a href='{{ path('checkout_cart') }}' class='underline'>{{ 'See my cart'|trans }}</a>"
+            />
+        {% endif %}
+        {% if refusedCount > 0 %}
+            <twig:Molecules:SnackBar:Base
+                variant="warning"
+                withIcon
+                text="{{ '%count% line(s) could not be added: they stay in the table, with the reason.'|trans({'%count%': refusedCount}) }}"
             />
         {% endif %}
     </div>

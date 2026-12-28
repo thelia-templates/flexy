@@ -34,6 +34,7 @@ use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Core\Security\SecurityContext;
 use Thelia\Domain\Cart\Exception\InvalidCartException;
+use Thelia\Domain\Cart\Exception\NotEnoughStockException;
 use Thelia\Domain\Catalog\DTO\ReferenceQuantity;
 use Thelia\Domain\Catalog\DTO\ReferenceQuantityLines;
 use Thelia\Domain\Catalog\Exception\InvalidReferenceQuantityException;
@@ -124,6 +125,9 @@ class Base
     public string $cartRefusalReason = '';
 
     public int $addedCount = 0;
+
+    /** The lines the last addition left out: their rows stay in the table, with what the shop answered. */
+    public int $refusedCount = 0;
 
     public bool $saved = false;
 
@@ -305,6 +309,11 @@ class Base
             $this->cartRefusalReason = trim($exception->getMessage());
 
             return;
+        } catch (NotEnoughStockException) {
+            // A core that does not tell the line apart refuses the whole table: it rolled everything back.
+            $this->error = 'out_of_stock';
+
+            return;
         } catch (QuoteCartLockedException) {
             // The cart in hand is the cart of an accepted quote: the core rolled the table back, the rows stay, and
             // the buyer is offered their own cart to add them to.
@@ -325,10 +334,22 @@ class Base
         $lines = [];
 
         foreach ($this->rows as $index => $row) {
-            if (!$this->isReady($index)) {
-                $rows[] = $row;
-                $lines[] = $this->lines[$index] ?? null;
+            $line = $this->lines[$index] ?? null;
+
+            if (\in_array($index, $readyIndexes, true)) {
+                $line = $this->answerFor($index, $table);
+
+                // Only a row the cart took leaves the table: nothing of a refused one went in, so checking it
+                // and sending it again adds it once, and never the others a second time.
+                if (null === $line || $line['added']) {
+                    continue;
+                }
+
+                ++$this->refusedCount;
             }
+
+            $rows[] = $row;
+            $lines[] = $line;
         }
 
         $this->rows = [] === $rows ? self::emptyRows(self::EMPTY_ROWS) : $rows;
@@ -345,24 +366,12 @@ class Base
      */
     private function keepRowsADestinationRefuses(QuickOrderTable $table, array $readyIndexes): bool
     {
-        $answered = $table->toArray()['lines'];
-
-        if ([] === array_filter($answered, static fn (array $line): bool => self::DESTINATION_REFUSED === $line['status'])) {
+        if ([] === array_filter($table->toArray()['lines'], static fn (array $line): bool => self::DESTINATION_REFUSED === $line['status'])) {
             return false;
         }
 
-        $byReference = [];
-
-        foreach ($answered as $line) {
-            $byReference[self::referenceKey((string) $line['reference'])] = $line;
-        }
-
         foreach ($readyIndexes as $index) {
-            $line = $byReference[self::referenceKey((string) $this->rows[$index]['reference'])] ?? null;
-
-            if (null !== $line) {
-                $this->lines[$index] = $line;
-            }
+            $this->lines[$index] = $this->answerFor($index, $table) ?? $this->lines[$index];
         }
 
         $this->error = 'destination_refused';
@@ -371,8 +380,38 @@ class Base
     }
 
     /**
+     * What the core answered for a row sent to the cart: the line of its reference and of the sale element the
+     * check settled it on, two rows being able to share a reference. A line that no longer names a sale element
+     * (the product left the catalogue since) is matched on its reference alone.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function answerFor(int $index, QuickOrderTable $table): ?array
+    {
+        $reference = self::referenceKey((string) $this->rows[$index]['reference']);
+        $saleElementsId = (int) ($this->lines[$index]['productSaleElementsId'] ?? 0);
+        $unnamed = null;
+
+        foreach ($table->lines as $line) {
+            if (self::referenceKey($line->reference) !== $reference) {
+                continue;
+            }
+
+            if ($saleElementsId === $line->productSaleElementsId) {
+                return $line->toArray();
+            }
+
+            if (null === $line->productSaleElementsId) {
+                $unnamed ??= $line->toArray();
+            }
+        }
+
+        return $unnamed;
+    }
+
+    /**
      * Tells the page, through a DOM event per line (CheckoutEvents::BROWSER_ADD_PSE), what the cart took. A line the cart took
-     * whole is told; one it took only in part (the stock) or turned down is not: the table does not say how much of it went in.
+     * is told; one it turned down is not, nothing of it went in.
      */
     protected function tellThePageWhatWasAdded(QuickOrderTable $table): void
     {
