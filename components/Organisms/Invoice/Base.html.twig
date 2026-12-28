@@ -4,7 +4,7 @@
         <twig:Molecules:SnackBar:Base variant="error" withIcon role="alert" class="mb-5" text="{{ this.stockRefusal|escape('html') }}" data-testid="checkout-stock-refusal" />
     {% endif %}
     <div class="flex gap-2 justify-between mb-4">
-        <p class="paragraph-1 font-bold text-black items-center">{{ 'Billing address'|trans }}</p>
+        <p id="billing-address-title" class="paragraph-1 font-bold text-black items-center">{{ 'Billing address'|trans }}</p>
         {% if this.invoiceAddressId and not this.showAddressList and not this.editingAddressId %}
             <button
                 type="button"
@@ -24,23 +24,25 @@
     {% elseif this.invoiceAddressId and not this.showAddressList %}
         <twig:Organisms:InvoiceCard:Base :addressId="this.invoiceAddressId" />
     {% else %}
-        <ul class="flex flex-col gap-2 py-6 px-10 bg-lightest">
-            {% for address in this.addressList %}
-                <li>
-                    <twig:Organisms:AddressCard:Checkout :addressId="address.id" type="invoice" />
-                </li>
-            {% endfor %}
-            {% if this.showAddressList %}
-                <div class="flex justify-end">
-                    <twig:Molecules:Button:Base
-                        type="button"
-                        color="secondary"
-                        text="{{ 'Cancel'|trans }}"
-                        data-action="live#emit"
-                        data-live-event-param="cancelAddressForm"
-                    />
-                </div>
-            {% endif %}
-        </ul>
+        <div role="radiogroup" aria-labelledby="billing-address-title" {{ stimulus_controller('radio-group') }}>
+            <ul class="flex flex-col gap-2 py-6 px-10 bg-lightest">
+                {% for address in this.addressList %}
+                    <li>
+                        <twig:Organisms:AddressCard:Checkout :addressId="address.id" type="invoice" />
+                    </li>
+                {% endfor %}
+                {% if this.showAddressList %}
+                    <div class="flex justify-end">
+                        <twig:Molecules:Button:Base
+                            type="button"
+                            color="secondary"
+                            text="{{ 'Cancel'|trans }}"
+                            data-action="live#emit"
+                            data-live-event-param="cancelAddressForm"
+                        />
+                    </div>
+                {% endif %}
+            </ul>
+        </div>
     {% endif %}
 </div>

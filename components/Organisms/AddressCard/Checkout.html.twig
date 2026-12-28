@@ -15,6 +15,7 @@
         : constant('FlexyBundle\\Event\\CheckoutEvents::SET_INVOICE_ORDER_ADDRESS_ID') %}
     <twig:Molecules:RadioButton:Base
         :checked="this.checked"
+        aria-label="{{ [this.address.label ?? '', this.address.firstname ~ ' ' ~ this.address.lastname, this.address.address1, this.address.zipcode, this.address.city ?? '']|filter(part => part)|join(', ') }}"
         data-action="live#emit"
         data-live-event-param="{{ eventName }}"
         data-live-address-id-param="{{ this.address.id }}"

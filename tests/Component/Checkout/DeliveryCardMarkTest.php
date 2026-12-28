@@ -91,6 +91,30 @@ final class DeliveryCardMarkTest extends IntegrationTestCase
         self::assertSame((string) $this->carrierId, $radio->attr('data-live-module-id-param'));
     }
 
+    public function testTheAddressesAndTheCarriersAreGroupsOfNamedRadios(): void
+    {
+        $this->cartOfferedACarrier();
+        $twig = $this->getService('twig');
+        self::assertInstanceOf(Environment::class, $twig);
+
+        $crawler = new Crawler($twig->createTemplate('{{ component("Organisms:Delivery:Base") }}')->render());
+        $groups = $crawler->filter('[role="radiogroup"]');
+
+        self::assertCount(2, $groups, 'The addresses and the carriers.');
+        self::assertSame([2, 1], $groups->each(static fn (Crawler $group): int => $group->filter('button[role="radio"]')->count()));
+        self::assertCount(3, $crawler->filter('.RadioButton'), 'No round button is left out.');
+        foreach ($groups as $group) {
+            $this->assertNamed($crawler, $group);
+            self::assertStringContainsString('radio-group', $group->getAttribute('data-controller'), 'The arrow keys.');
+        }
+        foreach ($crawler->filter('[role="radio"]') as $radio) {
+            $this->assertNamed($crawler, $radio);
+            $checked = str_contains(' '.$radio->getAttribute('class').' ', ' checked ');
+            self::assertSame($checked ? 'true' : 'false', $radio->getAttribute('aria-checked'));
+        }
+        self::assertCount(1, $groups->first()->filter('[aria-checked="true"]'), 'The default address is the one chosen.');
+    }
+
     public function testTheStepHandsTheNumberOfTheChoiceBackOnceTheCarrierIsWritten(): void
     {
         $this->cartOfferedACarrier();
@@ -323,6 +347,17 @@ final class DeliveryCardMarkTest extends IntegrationTestCase
             static fn (array $emitted): array => $emitted['data'],
             array_filter($responder->getEventsToEmit(), static fn (array $emitted): bool => $emitted['event'] === $event),
         ));
+    }
+
+    private function assertNamed(Crawler $page, \DOMElement $element): void
+    {
+        $name = $element->getAttribute('aria-label');
+        foreach (array_filter(explode(' ', $element->getAttribute('aria-labelledby').' '.$element->getAttribute('aria-describedby'))) as $id) {
+            self::assertCount(1, $page->filter(\sprintf('[id="%s"]', $id)), $id);
+            $name .= $page->filter(\sprintf('[id="%s"]', $id))->text();
+        }
+
+        self::assertNotSame('', trim($name));
     }
 
     private function cartOfferedACarrier(?string $mode = null, string $optionCode = self::OPTION, bool $virtual = true): void

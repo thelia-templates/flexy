@@ -73,6 +73,12 @@ export default class extends Controller {
 
   mark() {
     this.element.classList.toggle('selected', this.element === choice.card);
+    this.announce();
+  }
+
+  /** A screen reader is told what the mark shows: set by a script, the attribute outlives a render of the card. */
+  announce() {
+    this.element.querySelector('.RadioButton')?.setAttribute('aria-checked', String(this.element.classList.contains('selected')));
   }
 
   /** The choice the request of the card answers, read from the events it carries. */
@@ -88,5 +94,7 @@ export default class extends Controller {
     if (this.answered !== choice.number) {
       this.mark();
     }
+
+    this.announce();
   }
 }
