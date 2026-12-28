@@ -51,6 +51,7 @@ Messages from the shop: Mensajes de la tienda
 'the quantity is not a number above zero, up to %max%, with three decimals at most': 'la cantidad no es un número mayor que cero, de hasta %max% y con tres decimales como máximo'
 'with commas between the columns, write the decimals with a point: 1.25': 'con comas entre las columnas, escribe los decimales con un punto: 1.25'
 '%count% line(s) added to your cart.': '%count% línea(s) añadida(s) a tu carrito.'
+'%count% line(s) could not be added: they stay in the table, with the reason.': "No se han podido añadir %count% línea(s): siguen en la tabla, con el motivo."
 'See my cart': 'Ver mi carrito'
 'Paste from a spreadsheet or import a CSV file': 'Pega desde una hoja de cálculo o importa un archivo CSV'
 'The file is too large: a table takes at most 500 lines.': 'El archivo es demasiado grande: una tabla admite como máximo 500 líneas.'
@@ -128,6 +129,7 @@ Currency: Moneda
 '%products% cannot be shipped to this address. Remove them from your cart or choose another address.': "%products% no se pueden enviar a esta dirección. Quítelos de su carrito o elija otra dirección."
 'Not available for your address': "No disponible para su dirección"
 'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.': "No se ha añadido nada a su carrito: un producto no se puede entregar en su dirección. Elimine su línea para añadir las demás."
+'Nothing was added to your cart: the stock no longer covers one of the lines. Lower its quantity or remove it to add the others.': "No se ha añadido nada a su carrito: las existencias ya no cubren una de las líneas. Reduzca su cantidad o elimínela para añadir las demás."
 
 # Payment methods saved by the customer (account)
 'My payment methods': 'Mis métodos de pago'

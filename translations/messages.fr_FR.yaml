@@ -556,6 +556,7 @@ Ready: Prête
 'the quantity is not a number above zero, up to %max%, with three decimals at most': 'la quantité n''est pas un nombre supérieur à zéro, d''au plus %max% et trois décimales'
 'with commas between the columns, write the decimals with a point: 1.25': 'avec des virgules entre les colonnes, écrivez les décimales avec un point : 1.25'
 '%count% line(s) added to your cart.': '%count% ligne(s) ajoutée(s) à votre panier.'
+'%count% line(s) could not be added: they stay in the table, with the reason.': "%count% ligne(s) n'ont pas pu être ajoutées : elles restent dans le tableau, avec le motif."
 'See my cart': 'Voir mon panier'
 'Paste from a spreadsheet or import a CSV file': 'Coller depuis un tableur ou importer un fichier CSV'
 'The file is too large: a table takes at most 500 lines.': 'Le fichier est trop volumineux : un tableau prend au plus 500 lignes.'
@@ -658,6 +659,7 @@ On eligible orders: Sur les commandes éligibles
 '%products% cannot be shipped to this address. Remove them from your cart or choose another address.': "%products% ne peuvent pas être expédiés à cette adresse. Retirez-les de votre panier ou choisissez une autre adresse."
 'Not available for your address': "Non disponible pour votre adresse"
 'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.': "Rien n'a été ajouté à votre panier : un produit ne peut pas être livré à votre adresse. Retirez sa ligne pour ajouter les autres."
+'Nothing was added to your cart: the stock no longer covers one of the lines. Lower its quantity or remove it to add the others.': "Rien n'a été ajouté à votre panier : le stock ne couvre plus l'une des lignes. Baissez sa quantité ou retirez-la pour ajouter les autres."
 'This saved payment method can no longer be used: choose another or pay with a new one.': 'Ce moyen de paiement enregistré ne peut plus être utilisé : choisissez-en un autre ou payez avec un nouveau moyen.'
 Pay part of your order with: Régler une partie de votre commande avec
 'Nothing is left to pay: your order is paid in full with the means above.': 'Il ne reste rien à payer : votre commande est réglée en totalité avec les moyens ci-dessus.'

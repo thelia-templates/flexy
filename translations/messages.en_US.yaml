@@ -556,6 +556,7 @@ Ready: Ready
 'the quantity is not a number above zero, up to %max%, with three decimals at most': 'the quantity is not a number above zero, up to %max%, with three decimals at most'
 'with commas between the columns, write the decimals with a point: 1.25': 'with commas between the columns, write the decimals with a point: 1.25'
 '%count% line(s) added to your cart.': '%count% line(s) added to your cart.'
+'%count% line(s) could not be added: they stay in the table, with the reason.': "%count% line(s) could not be added: they stay in the table, with the reason."
 'See my cart': 'See my cart'
 'Paste from a spreadsheet or import a CSV file': 'Paste from a spreadsheet or import a CSV file'
 'The file is too large: a table takes at most 500 lines.': 'The file is too large: a table takes at most 500 lines.'
@@ -658,6 +659,7 @@ On eligible orders: On eligible orders
 '%products% cannot be shipped to this address. Remove them from your cart or choose another address.': "%products% cannot be shipped to this address. Remove them from your cart or choose another address."
 'Not available for your address': "Not available for your address"
 'Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others.': "Nothing was added to your cart: a product cannot be delivered to your address. Remove its line to add the others."
+'Nothing was added to your cart: the stock no longer covers one of the lines. Lower its quantity or remove it to add the others.': "Nothing was added to your cart: the stock no longer covers one of the lines. Lower its quantity or remove it to add the others."
 'This saved payment method can no longer be used: choose another or pay with a new one.': 'This saved payment method can no longer be used: choose another or pay with a new one.'
 Pay part of your order with: Pay part of your order with
 'Nothing is left to pay: your order is paid in full with the means above.': 'Nothing is left to pay: your order is paid in full with the means above.'
