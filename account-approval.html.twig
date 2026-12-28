@@ -52,10 +52,10 @@
                 <p class="paragraph-2" data-testid="approval-status">
                     {% set statusLabels = {
                         pending: 'Waiting for a decision'|trans,
-                        accepted: 'Approved'|trans,
-                        rejected: 'Rejected'|trans,
-                        expired: 'Expired'|trans,
-                        cancelled: 'Cancelled'|trans,
+                        accepted: 'approval_accepted'|trans,
+                        rejected: 'approval_rejected'|trans,
+                        expired: 'approval_expired'|trans,
+                        cancelled: 'approval_cancelled'|trans,
                     } %}
                     {{ statusLabels[approval.status.value] }}
                 </p>

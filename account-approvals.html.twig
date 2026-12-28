@@ -18,10 +18,10 @@
         <div class="max-w-4xl mx-auto">
             {% set statusLabels = {
                 pending: 'Waiting for a decision'|trans,
-                accepted: 'Approved'|trans,
-                rejected: 'Rejected'|trans,
-                expired: 'Expired'|trans,
-                cancelled: 'Cancelled'|trans,
+                accepted: 'approval_accepted'|trans,
+                rejected: 'approval_rejected'|trans,
+                expired: 'approval_expired'|trans,
+                cancelled: 'approval_cancelled'|trans,
             } %}
             <nav aria-label="{{ 'Approvals'|trans }}" class="mb-8">
                 <ul class="flex flex-wrap gap-3">
