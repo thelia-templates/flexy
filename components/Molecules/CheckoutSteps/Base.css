@@ -20,7 +20,7 @@
 @variant xs {
   .CheckoutSteps {
     justify-content: center;
-    padding: 0;
+    padding: 0 0.75rem;
     height: 6.125rem;
   }
 
@@ -29,7 +29,13 @@
   }
 
   .CheckoutSteps-steps {
-    gap: 3.75rem;
+    --checkout-steps-line: 1.5rem;
+
+    gap: calc(var(--checkout-steps-line) + 0.625rem);
+
+    @variant md {
+      --checkout-steps-line: 3.125rem;
+    }
   }
 }
 
@@ -136,10 +142,10 @@
 
   .Step:not(:first-child):before {
     content: "";
-    width: 3.125rem;
+    width: var(--checkout-steps-line);
     height: 1px;
     position: absolute;
-    inset-inline-start: -3.125rem;
+    inset-inline-start: calc(-1 * var(--checkout-steps-line));
     background-color: var(--color-medium);
   }
 }
