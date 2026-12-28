@@ -90,7 +90,7 @@ final class CartMeasureLineTest extends IntegrationTestCase
         $translator->setLocale('fr_FR');
 
         try {
-            self::assertStringContainsString('Lexie : il n&#039;en reste que 0,75 kg en stock.', $this->renderLine(), 'three quarters of a kilogram, not "0,75 exemplaires" nor "only one"');
+            self::assertStringContainsString("Lexie\u{00A0}: il n&#039;en reste que 0,75 kg en stock.", $this->renderLine(), 'three quarters of a kilogram, not "0,75 exemplaires" nor "only one"');
         } finally {
             $translator->setLocale($previous);
         }
@@ -107,7 +107,7 @@ final class CartMeasureLineTest extends IntegrationTestCase
 
         try {
             $line = $this->renderLine();
-            self::assertStringContainsString('Lexie : il ne reste que 6 exemplaires en stock.', $line, 'six bags of a kilogram, sold by the piece');
+            self::assertStringContainsString("Lexie\u{00A0}: il ne reste que 6 exemplaires en stock.", $line, 'six bags of a kilogram, sold by the piece');
             self::assertStringNotContainsString('6 kg', $line, 'neither "6 kg exemplaires" nor "6 kg en stock"');
         } finally {
             $translator->setLocale($previous);

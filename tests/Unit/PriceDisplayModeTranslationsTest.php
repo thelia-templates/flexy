@@ -94,7 +94,7 @@ final class PriceDisplayModeTranslationsTest extends TestCase
         self::assertSame('Connectez-vous pour voir les prix', $catalog['Log in to see the prices']);
         self::assertSame('Demander un tarif', $catalog['Request a price']);
         self::assertSame("Non disponible à l'achat", $catalog['Not available for purchase']);
-        self::assertSame('À partir de %quantity% :', $catalog['From %quantity%:']);
+        self::assertSame("À partir de %quantity%\u{00A0}:", $catalog['From %quantity%:']);
         self::assertSame('Demande de tarif pour %reference%', $catalog['Price request for %reference%']);
     }
 }
