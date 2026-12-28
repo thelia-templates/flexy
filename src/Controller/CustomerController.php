@@ -370,8 +370,12 @@ class CustomerController extends FlexyController
     }
 
     #[Route('/logout', name: 'logout', methods: ['GET'])]
-    public function logout(EventDispatcherInterface $eventDispatcher): RedirectResponse
+    public function logout(EventDispatcherInterface $eventDispatcher, SessionInterface $session): RedirectResponse
     {
+        // The registration steps read it when nobody is signed in: the next person on this
+        // browser would be handed the account of the one who has just left.
+        $session->remove('registration_customer_id');
+
         if ($this->getSecurityContext()->hasCustomerUser()) {
             $eventDispatcher->dispatch(new DefaultActionEvent(), TheliaEvents::CUSTOMER_LOGOUT);
         }
