@@ -120,7 +120,7 @@
                             >{{ attr.label }}</button>
                             <p class="PseSelector-choiceHeading">{{ attr.label }}</p>
 
-                            <twig:Molecules:MobileDrawer:Base>
+                            <twig:Molecules:MobileDrawer:Base label="{{ attr.label }}">
                                 <p class="PseSelector-choiceTitle h4">{{ attr.label }}</p>
                                 <ul class="PseSelector-choiceList">
                                     {% for value in attr.values|default([]) %}

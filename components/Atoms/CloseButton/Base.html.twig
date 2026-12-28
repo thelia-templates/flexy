@@ -1,0 +1,11 @@
+{# @prop label string|null Accessible name of the button. Defaults to "Close" #}
+{# @prop bar bool Holds the button in a bar stuck to the top end corner of a panel that scrolls, the content passing under it. The host gives its own padding as --close-bar-block and --close-bar-inline (Base.css) #}
+{# @prop barClass string|null Class added to that bar, for the host to style it from its own context #}
+{# The cross that closes a panel: modal, drawer, add-to-cart confirmation. The host places it and wires its own action through the attributes, which are all passed on (autofocus, data-action...); type and aria-label are defaults the host may replace. #}
+{% props label = null, bar = false, barClass = null %}
+{% if bar %}<div class="{{ ('CloseBar ' ~ barClass)|trim }}">{% endif %}
+<button
+    class="{{ ('CloseButton ' ~ attributes.render('class'))|tailwind_merge }}"
+    {{ attributes.defaults({type: 'button', 'aria-label': label ?? 'Close'|trans}).without('class') }}
+>{{ ux_icon('close') }}</button>
+{% if bar %}</div>{% endif %}

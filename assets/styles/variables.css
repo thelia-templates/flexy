@@ -140,6 +140,17 @@
   /* "Drop Shadow" in the mockups. */
   --shadow-raised: 0 3px 5px #5454541f;
 
+  /* The veil behind a panel that covers the page (Atoms/Backdrop, and the ::backdrop of the
+     modal dialogs, which repeats these values as fallbacks). */
+  --color-backdrop: rgb(0 0 0 / 0.65);
+  --backdrop-duration: 200ms;
+
+  /* A panel that slides up from the bottom of a small screen: Molecules/MobileDrawer, and
+     Molecules/Modal below its drawerUntil breakpoint. */
+  --sheet-radius: 1.25rem;
+  --sheet-duration: 300ms;
+  --sheet-easing: ease;
+
   /* container-double-3's column widths — shared with anything that must align to its slots without duplicating the layout (e.g. Subheader-image) */
   --container-double-3-col-a-md: 25.375rem; /* 406px */
   --container-double-3-col-b-md: 12.875rem; /* 206px */

@@ -53,6 +53,19 @@ final class ModalRenderTest extends KernelTestCase
         );
     }
 
+    public function testTheDialogSlidesUpAsASheetOnSmallScreensByDefault(): void
+    {
+        self::assertStringContainsString('class="Modal Modal--drawer"', $this->dialog(['id' => 'confirmDelete']));
+    }
+
+    public function testTheDialogStaysACentredCardWithoutABreakpoint(): void
+    {
+        $dialog = $this->dialog(['id' => 'confirmDelete', 'drawerUntil' => false]);
+
+        self::assertStringContainsString('class="Modal"', $dialog);
+        self::assertStringNotContainsString('Modal--drawer', $dialog);
+    }
+
     public function testTheDialogDoesNotOptIntoClosingOnTheBackdropByDefault(): void
     {
         self::assertStringNotContainsStringIgnoringCase('close-on-backdrop', $this->dialog(['id' => 'confirmDelete']));

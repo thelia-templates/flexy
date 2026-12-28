@@ -1,0 +1,7 @@
+{# @prop open bool Shows the veil. A host may also open it from its own state in CSS (see Molecules/MobileDrawer) #}
+{# The veil behind a panel that covers the page. A <dialog> opened with showModal() has its own ::backdrop, styled alike in Base.css: this one is for the panels that are not dialogs. It only fades in and out, and never sets display, so a host stays free to hide it above a breakpoint. It sets no z-index either: the host places it under its panel. #}
+<div
+    aria-hidden="true"
+    class="{{ ('Backdrop ' ~ (this.open ? 'is-open ' : '') ~ attributes.render('class'))|tailwind_merge }}"
+    {{ attributes.without('class') }}
+></div>

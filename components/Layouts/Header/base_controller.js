@@ -30,16 +30,17 @@ export default class extends Controller {
     window.removeEventListener("resize", this.onResize);
   }
 
-  // Both decisions read the computed position of the open panel, so crossing a breakpoint with a
-  // panel still open has to revisit them — the menu becomes a dropdown bar past md and must stop
-  // locking the page. The removed CSS overrides used to get this for free from media queries.
+  // The inertness reads the computed position of the open panel, so crossing a breakpoint with a
+  // panel still open has to revisit it — the menu becomes a dropdown bar past md. The page lock
+  // follows the resize on its own (assets/scripts/page_lock.js).
   onResize() {
-    syncBodyLock();
     this.syncInertness();
   }
 
+  // An Escape already handled closed something above the panel (a drawer, see
+  // Molecules/MobileDrawer/base_controller.js): one key press closes one layer.
   onDocumentKeydown(event) {
-    if (event.key === "Escape" && this.openPanel()) this.close();
+    if (event.key === "Escape" && !event.defaultPrevented && this.openPanel()) this.close();
   }
 
   // The trigger lives inside this element, so the click that opens a panel never closes it here.

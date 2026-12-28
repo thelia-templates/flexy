@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus";
 import Panzoom from "@panzoom/panzoom";
+import { bindModalDialog } from "modal_dialog";
 
 const PAN_KEYS = {
   ArrowLeft: [1, 0],
@@ -22,12 +23,15 @@ export default class extends Controller {
     restScale: { type: Number, default: 0.9 },
   };
 
-  // Only Escape and the close button close it: a drag may end outside the picture.
+  // Only Escape and the close button close it, never a click on the backdrop: a drag may end
+  // outside the picture. Page lock and closing before the Turbo cache: assets/scripts/modal_dialog.js.
   connect() {
+    this.unbind = bindModalDialog(this.dialogTarget);
     this.dialogTarget.addEventListener("close", this.teardown);
   }
 
   disconnect() {
+    this.unbind();
     this.dialogTarget.removeEventListener("close", this.teardown);
     this.teardown();
   }

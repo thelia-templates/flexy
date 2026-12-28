@@ -6,10 +6,15 @@
   padding: 0;
   border: none;
   background-color: transparent;
+  /* Its veil is the one of every modal dialog: Atoms/Backdrop/Base.css. The dialog stays in the
+     top layer while the veil fades out, or the veil would leave with it at once. */
+  transition:
+    display var(--backdrop-duration),
+    overlay var(--backdrop-duration);
+  transition-behavior: allow-discrete;
 
-  /* Same veil as Molecules/Modal. */
-  &::backdrop {
-    background-color: rgb(0 0 0 / 0.53);
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
   }
 }
 

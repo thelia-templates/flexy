@@ -24,7 +24,7 @@
             </div>
         </div>
 
-        <nav id="Menu" class="Header-menu" {{ stimulus_target(headerController, 'panel') }} data-header-panel-id="menu">
+        <nav id="Menu" class="Header-menu" data-page-lock {{ stimulus_target(headerController, 'panel') }} data-header-panel-id="menu">
             <twig:Molecules:Button:Base
                 icon_left="chevron-left"
                 size="small"
@@ -70,13 +70,15 @@
         <twig:Organisms:HeaderNav:Base />
     </div>
 
-    {# Search takes the header over rather than squeezing into it. `MobilePanel` is what the
-       controller's body-lock looks for; the panel id is what the magnifier in HeaderNav toggles.
+    {# Search takes the header over rather than squeezing into it. `data-page-lock` is what the
+       page lock looks for (it covers the page below md, see `.MobilePanel`); the panel id is what
+       the magnifier in HeaderNav toggles.
        The design system's unfolded-header variant (field in the bar, nav on a second row) is not
        built — nothing here forbids adding it later. #}
     <div
         id="HeaderSearch"
         class="Header-searchPanel MobilePanel"
+        data-page-lock
         {{ stimulus_target(headerController, 'panel') }}
         data-header-panel-id="search"
     >

@@ -19,6 +19,9 @@ return [
     'page_lock' => [
         'path' => './assets/scripts/page_lock.js',
     ],
+    'modal_dialog' => [
+        'path' => './assets/scripts/modal_dialog.js',
+    ],
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],

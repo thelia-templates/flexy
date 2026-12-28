@@ -1,57 +1,111 @@
 @layer components {
+  /*
+   * Below its breakpoint, a bottom sheet. Closed, it is hidden for good once it has slid out
+   * (visibility switches at the end of the transition), so nothing in it can take the focus.
+   * It scrolls inside past 90% of the screen, with its close button kept in view.
+   */
   .MobileDrawer {
     position: fixed;
     inset-inline: 0;
     bottom: 0;
     z-index: 20;
+    max-height: 100vh;
+    max-height: 90dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    --close-bar-block: 3.125rem;
+    --close-bar-inline: 2.5rem;
+
     padding: 3.125rem 2.5rem 2.625rem;
     background-color: var(--color-white);
-    border-radius: 1.25rem 1.25rem 0 0;
+    border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
+    visibility: hidden;
     transform: translateY(100%);
-    transition: transform 0.3s ease;
-  }
-
-  .MobileDrawer::before {
-    content: "";
-    position: absolute;
-    top: 1rem;
-    left: calc(50% - 1.3125rem);
-    width: 2.625rem;
-    height: 0.3125rem;
-    border-radius: 3.125rem;
-    background-color: var(--color-grey);
+    transition:
+      transform var(--sheet-duration) var(--sheet-easing),
+      visibility 0s linear var(--sheet-duration);
   }
 
   .MobileDrawer.is-open {
-    transform: translateY(0);
+    visibility: visible;
+    transform: none;
+    transition: transform var(--sheet-duration) var(--sheet-easing);
   }
 
-  /* Keyboard navigation: focusing an option inside the drawer keeps it open */
-  .MobileDrawer:has(label:focus) {
-    transform: translateY(0);
+  /* Set by the controller while the window is resized: crossing the static breakpoint turns the
+     inline panel into a closed sheet, which would otherwise slide out of sight in view. */
+  .MobileDrawer.is-resizing {
+    transition: none;
   }
 
-  .MobileDrawer-close {
-    position: absolute;
+  /*
+   * The cross stays in view while the sheet scrolls: Atoms/CloseButton `bar`, whose bar carries
+   * MobileDrawer-header. A child theme that still renders its own header div gets the same bar.
+   */
+  .MobileDrawer-header:not(.CloseBar) {
+    position: sticky;
     top: 0;
-    inset-inline-end: 0;
-    width: 2.375rem;
-    height: 2.375rem;
-    padding: 0.625rem;
-    box-sizing: content-box;
-    cursor: pointer;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-end;
+    height: 3.125rem;
+    margin-block-start: -3.125rem;
+    margin-inline: -2.5rem;
+    background-color: inherit;
   }
 
+  .MobileDrawer-header:not(.CloseBar) > .MobileDrawer-close {
+    margin-block-start: 0.625rem;
+    margin-inline-end: 0.625rem;
+  }
+
+  .MobileDrawer:focus {
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .MobileDrawer,
+    .MobileDrawer.is-open {
+      transition-duration: 0s;
+      transition-delay: 0s;
+    }
+  }
+
+  /* Covers the page while open: assets/scripts/page_lock.js locks it. Only at the widths where it
+     is a sheet: `all: revert` below would not reset a custom property. */
+  @variant max-md {
+    .MobileDrawer:not(.MobileDrawer--staticLg) {
+      --page-lock: 1;
+    }
+  }
+
+  @variant max-lg {
+    .MobileDrawer--staticLg {
+      --page-lock: 1;
+    }
+  }
+
+  /* The veil is Atoms/Backdrop: the drawer opens it from its own state and places it under itself. */
   .MobileDrawer-overlay {
+    z-index: 10;
+  }
+
+  .MobileDrawer.is-open + .MobileDrawer-overlay.Backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* A child theme that still renders the former plain <div> overlay keeps its former look. */
+  .MobileDrawer-overlay:not(.Backdrop) {
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 10;
     opacity: 0.8;
     background-color: var(--color-black);
   }
 
-  .MobileDrawer.is-open + .MobileDrawer-overlay {
+  .MobileDrawer.is-open + .MobileDrawer-overlay:not(.Backdrop) {
     display: block;
   }
 
@@ -63,10 +117,6 @@
   @variant md {
     .MobileDrawer:not(.MobileDrawer--staticLg) {
       all: revert;
-    }
-
-    .MobileDrawer:not(.MobileDrawer--staticLg)::before {
-      content: none;
     }
 
     .MobileDrawer:not(.MobileDrawer--staticLg) .MobileDrawer-header {
@@ -81,10 +131,6 @@
   @variant lg {
     .MobileDrawer--staticLg {
       all: revert;
-    }
-
-    .MobileDrawer--staticLg::before {
-      content: none;
     }
 
     .MobileDrawer--staticLg .MobileDrawer-header {
