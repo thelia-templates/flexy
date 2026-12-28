@@ -97,7 +97,8 @@
                             <bdi>{{ attrs|join(', ') }}</bdi>
                         </span>
                     {% endif %}
-                    {% if this.cartItem.quantity %}
+                    {# Written only on a line without the stepper, which already says it. #}
+                    {% if this.cartItem.quantity and (readOnly or this.outOfStock or this.unorderableMessage != '') %}
                         <span>
                             <bdi>{{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ this.cartItem.quantity|format_quantity(this.rule.decimals, this.rule.unitCode) }}</bdi>
                         </span>
