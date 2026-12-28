@@ -46,6 +46,7 @@ use Thelia\Domain\OrderApproval\Service\OrderApprovalDecider;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalLinks;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalReader;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalResumer;
+use Thelia\Domain\Quote\Cart\QuoteCartSwitcher;
 use Thelia\Model\Customer;
 use Thelia\Model\OrderApprovalRequest;
 
@@ -119,7 +120,7 @@ class OrderApprovalController extends FlexyController
      * very same link: the signature names the request, the core checks it belongs to the buyer.
      */
     #[Route('/checkout/approval/resume', name: 'checkout.approval.resume', methods: ['GET'])]
-    public function resume(Request $request, OrderApprovalResumer $resumer, Session $session): Response
+    public function resume(Request $request, OrderApprovalResumer $resumer, QuoteCartSwitcher $switcher, Session $session): Response
     {
         $customer = $this->signedInCustomer();
 
@@ -143,7 +144,10 @@ class OrderApprovalController extends FlexyController
             return $this->generateRedirect($this->generateUrl('checkout_cart'));
         }
 
-        $session->setSessionCart($cart);
+        // An order born of a quote gives the buyer's own cart back once it is paid or given up.
+        if (!$switcher->putInSession($cart, $session)) {
+            $session->setSessionCart($cart);
+        }
 
         return $this->generateRedirect($this->generateUrl('checkout_payment'));
     }
