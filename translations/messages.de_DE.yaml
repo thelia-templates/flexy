@@ -109,7 +109,6 @@ relay point(s) found: Abholstelle(n) gefunden
 Content page: Inhaltsseite
 Section title: Abschnittstitel
 On the same topic: Zum selben Thema
-See all news: Alle Neuigkeiten anzeigen
 Error: Fehler
 Page not found: Seite nicht gefunden
 Oops, this page does not exist...: Hoppla, diese Seite existiert nicht ...
@@ -936,3 +935,12 @@ Year: Jahr
 "You have another cart in progress. Paying your order %ref% replaces its products with those of the order.": "Sie haben noch einen anderen Warenkorb. Wenn Sie Ihre Bestellung %ref% bezahlen, werden seine Produkte durch die der Bestellung ersetzt."
 "Keep my current cart": "Aktuellen Warenkorb behalten"
 "Gift wrapping": "Geschenkverpackung"
+"Order and pay": "Zahlungspflichtig bestellen"
+"Continue to delivery": "Weiter zur Lieferung"
+"Continue to payment": "Weiter zur Zahlung"
+"Calculated at the delivery step": "Wird im Schritt Lieferung berechnet"
+"see_n_products": "{0}Keine Produkte|{1}%count% Produkt anzeigen|]1,Inf[%count% Produkte anzeigen"
+"approval_accepted": "Genehmigt"
+"approval_rejected": "Abgelehnt"
+"approval_expired": "Abgelaufen"
+"approval_cancelled": "Storniert"
