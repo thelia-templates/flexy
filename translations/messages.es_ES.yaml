@@ -1,7 +1,4 @@
-# The theme ships full catalogs for en_US and fr_FR only. This file carries the
-# strings of the commercial operation page and its countdown, and the heading a
-# shop's message to its customer is filed under, so those features read correctly
-# in every language the demo shop activates.
+# Full catalogue of the theme: every key of messages.en_US.yaml is translated here.
 Products in this operation: Los productos de esta operación
 Sale: Venta
 Time left before this offer ends: Tiempo restante antes del fin de esta oferta
@@ -10,22 +7,22 @@ d: d
 h: h
 m: min
 s: s
-Tell us who you are to carry on with your order.: Indícanos quién eres para continuar con tu pedido.
+Tell us who you are to carry on with your order.: Díganos quién es para continuar con su pedido.
 Continue: Continuar
-Finish the step above to open this one.: Completa el paso anterior para abrir este.
-One of the products in your cart requires an account. Please sign in or create one to place this order.: Uno de los productos de tu carrito requiere una cuenta. Inicia sesión o crea una para realizar este pedido.
+Finish the step above to open this one.: Complete el paso anterior para abrir este.
+One of the products in your cart requires an account. Please sign in or create one to place this order.: Uno de los productos de su carrito requiere una cuenta. Inicie sesión o cree una para realizar este pedido.
 Log in: Iniciar sesión
-Your cart is empty.: Tu carrito está vacío.
-Choose a delivery address to continue.: Elige una dirección de envío para continuar.
-Choose another invoice address to continue.: Elige otra dirección de facturación para continuar.
-Choose a delivery method to continue.: Elige un método de envío para continuar.
-Remove the products that no carrier can ship to continue.: Elimina los productos que ningún transportista puede enviar para continuar.
-Choose a payment method to continue.: Elige un método de pago para continuar.
-Choose a billing address to continue.: Elige una dirección de facturación para continuar.
-Complete your billing address with your company identifiers to continue.: Completa tu dirección de facturación con los identificadores de tu empresa para continuar.
-Accept the required terms to continue.: Acepta las condiciones obligatorias para continuar.
-"Your order is being processed…": "Estamos procesando tu pedido…"
-Accept the privacy policy to continue.: Acepta la política de privacidad para continuar.
+Your cart is empty.: Su carrito está vacío.
+Choose a delivery address to continue.: Elija una dirección de envío para continuar.
+Choose another invoice address to continue.: Elija otra dirección de facturación para continuar.
+Choose a delivery method to continue.: Elija un método de envío para continuar.
+Remove the products that no carrier can ship to continue.: Elimine los productos que ningún transportista puede enviar para continuar.
+Choose a payment method to continue.: Elija un método de pago para continuar.
+Choose a billing address to continue.: Elija una dirección de facturación para continuar.
+Complete your billing address with your company identifiers to continue.: Complete su dirección de facturación con los identificadores de su empresa para continuar.
+Accept the required terms to continue.: Acepte las condiciones obligatorias para continuar.
+"Your order is being processed…": "Estamos procesando su pedido…"
+Accept the privacy policy to continue.: Acepte la política de privacidad para continuar.
 This form contains %count% errors.: Este formulario contiene %count% errores.
 This form contains one error.: Este formulario contiene un error.
 This product could not be added to your cart.: No se ha podido añadir este producto a su carrito.
@@ -41,29 +38,29 @@ Messages from the shop: Mensajes de la tienda
 
 # Quick order and purchase lists (customer account)
 'Ready': 'Listo'
-'Choose the variant': 'Elige la variante'
+'Choose the variant': 'Elija la variante'
 'Unknown reference': 'Referencia desconocida'
 'Quantity not available': 'Cantidad no disponible'
-'Too many checks in a short time. Please wait a minute and try again.': 'Demasiadas comprobaciones en poco tiempo. Espera un minuto e inténtalo de nuevo.'
+'Too many checks in a short time. Please wait a minute and try again.': 'Demasiadas comprobaciones en poco tiempo. Espere un minuto e inténtelo de nuevo.'
 'None of these lines could be added to your cart.': 'No se ha podido añadir ninguna de estas líneas a su carrito.'
 'The table could not be checked: a reference is too long, or the table holds more than 500 lines.': 'No se ha podido comprobar la tabla: una referencia es demasiado larga o la tabla contiene más de 500 líneas.'
 'The text is too long: a table takes at most 500 lines.': 'El texto es demasiado largo: una tabla admite como máximo 500 líneas.'
 'expected a reference and a quantity': 'se esperaba una referencia y una cantidad'
 'the quantity is not a number above zero, up to %max%, with three decimals at most': 'la cantidad no es un número mayor que cero, de hasta %max% y con tres decimales como máximo'
-'with commas between the columns, write the decimals with a point: 1.25': 'con comas entre las columnas, escribe los decimales con un punto: 1.25'
-'%count% line(s) added to your cart.': '%count% línea(s) añadida(s) a tu carrito.'
+'with commas between the columns, write the decimals with a point: 1.25': 'con comas entre las columnas, escriba los decimales con un punto: 1.25'
+'%count% line(s) added to your cart.': '%count% línea(s) añadida(s) a su carrito.'
 '%count% line(s) could not be added: they stay in the table, with the reason.': "No se han podido añadir %count% línea(s): siguen en la tabla, con el motivo."
 'See my cart': 'Ver mi carrito'
-'Paste from a spreadsheet or import a CSV file': 'Pega desde una hoja de cálculo o importa un archivo CSV'
+'Paste from a spreadsheet or import a CSV file': 'Pegue desde una hoja de cálculo o importe un archivo CSV'
 'The file is too large: a table takes at most 500 lines.': 'El archivo es demasiado grande: una tabla admite como máximo 500 líneas.'
 'Only a CSV file can be imported.': 'Solo se puede importar un archivo CSV.'
 'One line per product: the reference, then the quantity, separated by a tab, a semicolon or a comma. A quantity sold by measure takes its decimals: 1,25 or 1.25, with a point when the columns are separated by commas.': 'Una línea por producto: la referencia y, a continuación, la cantidad, separadas por una tabulación, un punto y coma o una coma. Una cantidad vendida a medida admite decimales: 1,25 o 1.25, con un punto cuando las columnas están separadas por comas.'
 'Lines to import': 'Líneas que importar'
 'Import these lines': 'Importar estas líneas'
-'Or choose a CSV file': 'O elige un archivo CSV'
+'Or choose a CSV file': 'O elija un archivo CSV'
 '%count% line(s) could not be read:': 'No se ha(n) podido leer %count% línea(s):'
 'Line %line%': 'Línea %line%'
-'%count% reference(s) match several variants. The default variant is selected when there is one: check the choices, then keep them.': '%count% referencia(s) corresponde(n) a varias variantes. Se selecciona la variante por defecto cuando existe: revisa las opciones y confírmalas.'
+'%count% reference(s) match several variants. The default variant is selected when there is one: check the choices, then keep them.': '%count% referencia(s) corresponde(n) a varias variantes. Se selecciona la variante por defecto cuando existe: revise las opciones y confírmelas.'
 'Lines of the quick order': 'Líneas del pedido rápido'
 'Reference': 'Referencia'
 'Product': 'Producto'
@@ -72,7 +69,7 @@ Messages from the shop: Mensajes de la tienda
 'Actions': 'Acciones'
 'Reference, line %line%': 'Referencia, línea %line%'
 'Quantity, line %line%': 'Cantidad, línea %line%'
-'Enter a quantity above zero, up to %max%, with three decimals at most.': 'Introduce una cantidad mayor que cero, de hasta %max% y con tres decimales como máximo.'
+'Enter a quantity above zero, up to %max%, with three decimals at most.': 'Introduzca una cantidad mayor que cero, de hasta %max% y con tres decimales como máximo.'
 'Variant, line %line%': 'Variante, línea %line%'
 '%quantity% in stock': '%quantity% en stock'
 'To check': 'Por comprobar'
@@ -82,7 +79,7 @@ Messages from the shop: Mensajes de la tienda
 'Check the table': 'Comprobar la tabla'
 'Add %count% line(s) to cart': 'Añadir %count% línea(s) al carrito'
 'Quick order': 'Pedido rápido'
-'Type the references you want and their quantities, or paste them from a spreadsheet, then check the table before adding it to your cart.': 'Escribe las referencias que quieras con sus cantidades, o pégalas desde una hoja de cálculo, y comprueba la tabla antes de añadirla a tu carrito.'
+'Type the references you want and their quantities, or paste them from a spreadsheet, then check the table before adding it to your cart.': 'Escriba las referencias que quiera con sus cantidades, o péguelas desde una hoja de cálculo, y compruebe la tabla antes de añadirla a su carrito.'
 'default': 'por defecto'
 'the reference is longer than 255 characters': 'la referencia tiene más de 255 caracteres'
 'The list has been saved.': 'La lista se ha guardado.'
@@ -94,12 +91,12 @@ Messages from the shop: Mensajes de la tienda
 'changed on %date%': 'modificada el %date%'
 'Duplicate': 'Duplicar'
 'Delete the list « %title% »?': '¿Eliminar la lista « %title% »?'
-'You have no purchase lists yet': 'Aún no tienes listas de compra'
-'Create one above to keep the references you order often.': 'Crea una arriba para guardar las referencias que pides con frecuencia.'
+'You have no purchase lists yet': 'Aún no tiene listas de compra'
+'Create one above to keep the references you order often.': 'Cree una arriba para guardar las referencias que pide con frecuencia.'
 'My purchase lists': 'Mis listas de compra'
 'The list has been deleted.': 'La lista se ha eliminado.'
 'The list could not be created: its name is empty or longer than 255 characters, or the account already keeps 100 lists.': 'No se ha podido crear la lista: su nombre está vacío o supera los 255 caracteres, o la cuenta ya tiene 100 listas.'
-'The list has been created. Add its lines below, then save it.': 'La lista se ha creado. Añade sus líneas más abajo y guárdala.'
+'The list has been created. Add its lines below, then save it.': 'La lista se ha creado. Añada sus líneas más abajo y guárdela.'
 'The list has been renamed.': 'La lista se ha renombrado.'
 'This is a copy of the list.': 'Esta es una copia de la lista.'
 'The list could not be renamed: its name is empty or longer than 255 characters.': 'No se ha podido renombrar la lista: su nombre está vacío o supera los 255 caracteres.'
@@ -114,7 +111,7 @@ Messages from the shop: Mensajes de la tienda
 'Save': 'Guardar'
 'The list could not be saved: its name is empty or longer than 255 characters, or the account already keeps 100 lists.': 'No se ha podido guardar la lista: su nombre está vacío o supera los 255 caracteres, o la cuenta ya tiene 100 listas.'
 'The list could not be saved: a list holds at most 500 lines.': 'No se ha podido guardar la lista: una lista admite como máximo 500 líneas.'
-'There is no line to save: type a reference and a quantity above zero.': 'No hay ninguna línea que guardar: escribe una referencia y una cantidad mayor que cero.'
+'There is no line to save: type a reference and a quantity above zero.': 'No hay ninguna línea que guardar: escriba una referencia y una cantidad mayor que cero.'
 'The lines have been added to the list.': 'Las líneas se han añadido a la lista.'
 'Cart of %date%': 'Carrito del %date%'
 'Order %ref%': 'Pedido %ref%'
@@ -150,7 +147,7 @@ Currency: Moneda
 'Yes': 'Sí'
 'Delete': 'Eliminar'
 Close: Cerrar
-'You seem to be in %country%.': 'Parece que estás en %country%.'
+'You seem to be in %country%.': 'Parece que está en %country%.'
 'See prices for %country%': 'Ver precios para %country%'
 delivery_estimation: Entrega prevista entre el %min% y el %max%
 delivery_estimation_day: Entrega prevista el %date%
@@ -211,7 +208,7 @@ Skip to content: Ir al contenido
 
 # Product bundles
 'Included in the bundle': 'Incluido en el pack'
-'You save %amount%': 'Ahorras %amount%'
+'You save %amount%': 'Ahorra %amount%'
 'Optional': 'Opcional'
 'Bundle composition': 'Composición del pack'
 'Include %title% in the bundle': 'Añadir %title% al pack'
@@ -968,7 +965,7 @@ price_tier_announcement: "Su precio: %price%"
 "Your delivery address": "Su dirección de entrega"
 "Your delivery method": "Su método de envío"
 "Show the lines of this revision": "Mostrar las líneas de esta revisión"
-"Payment on account is not available for this order: choose another payment method.": "El pago a cuenta no está disponible para este pedido: elija otro método de pago."
+"Payment on account is not available for this order: choose another payment method.": "El pago a crédito no está disponible para este pedido: elija otro método de pago."
 "Payment due %days% days from the invoice date": "Pago a %days% días desde la fecha de la factura"
 "Payment due %days% days end of month": "Pago a %days% días fin de mes"
 "Payment due at the end of the month": "Pago a fin de mes"

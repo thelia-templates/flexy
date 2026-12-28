@@ -28,24 +28,24 @@ final class NewsletterFreeSentenceTranslationTest extends TestCase
     private const string WITHOUT = 'With your account, you can track your orders, manage your profile, manage your wish lists...';
 
     /**
-     * @return iterable<string, array{string}>
+     * @return iterable<string, array{string, string}>
      */
     public static function locales(): iterable
     {
-        foreach (['en_US', 'fr_FR', 'de_DE'] as $locale) {
-            yield $locale => [$locale];
+        foreach (['en_US', 'fr_FR', 'de_DE', 'es_ES', 'it_IT'] as $locale) {
+            yield $locale => [$locale, 'es_ES' === $locale ? 'boletín' : 'newsletter'];
         }
     }
 
     #[DataProvider('locales')]
-    public function testTheSentenceWithoutTheNewsletterIsTranslatedAndDoesNotCiteIt(string $locale): void
+    public function testTheSentenceWithoutTheNewsletterIsTranslatedAndDoesNotCiteIt(string $locale, string $newsletter): void
     {
         $catalog = Yaml::parseFile(\dirname(__DIR__, 2).'/translations/messages.'.$locale.'.yaml');
 
         self::assertArrayHasKey(self::WITH, $catalog);
         self::assertArrayHasKey(self::WITHOUT, $catalog);
         self::assertNotSame('', trim((string) $catalog[self::WITHOUT]));
-        self::assertStringNotContainsStringIgnoringCase('newsletter', (string) $catalog[self::WITHOUT]);
-        self::assertStringContainsStringIgnoringCase('newsletter', (string) $catalog[self::WITH]);
+        self::assertStringNotContainsStringIgnoringCase($newsletter, (string) $catalog[self::WITHOUT]);
+        self::assertStringContainsStringIgnoringCase($newsletter, (string) $catalog[self::WITH]);
     }
 }
