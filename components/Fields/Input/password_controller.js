@@ -32,7 +32,6 @@ class PasswordController extends Controller {
 
     this.indicators = null;
     this.onToggleClick = this.onToggleClick.bind(this);
-    this.onInputFocus = this.onInputFocus.bind(this);
   }
 
   connect() {
@@ -44,22 +43,13 @@ class PasswordController extends Controller {
         number: this.hasNumberTarget ? this.numberTarget : null,
         special: this.hasSpecialTarget ? this.specialTarget : null
       };
-      this.inputTarget.addEventListener('focus', this.onInputFocus);
     }
 
     this.togglerTarget.addEventListener('click', this.onToggleClick);
   }
 
   disconnect() {
-    if (this.hasControlTarget) {
-      this.inputTarget.removeEventListener('focus', this.onInputFocus);
-    }
-
     this.togglerTarget.removeEventListener('click', this.onToggleClick);
-  }
-
-  onInputFocus() {
-    this.controlTarget.style.display = 'block';
   }
 
   onToggleClick() {
