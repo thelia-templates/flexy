@@ -28,6 +28,7 @@
                     {% endif %}
 
                     {% if editable %}
+                        {% set row = (typed.id|default(0)) == buyer.id ? typed : {} %}
                         <form method="post" action="{{ path('account_company_buyer_update', {buyerId: buyer.id}) }}" class="grid grid-cols-1 gap-4 md:grid-cols-4">
                             <input type="hidden" name="_token" value="{{ csrf_token('company_action') }}">
                             <twig:Fields:Select:Base
@@ -35,13 +36,13 @@
                                 select:name="role"
                                 id="role-{{ buyer.id }}"
                                 :choices="this.roleChoices"
-                                value="{{ buyer.roleCode }}"
+                                value="{{ row.role|default(buyer.roleCode) }}"
                             />
                             <twig:Fields:Input:Base
                                 label="{{ 'Limit per order'|trans }}"
                                 name="order_limit"
                                 id="order-limit-{{ buyer.id }}"
-                                value="{{ this.plain(buyer.orderLimit) }}"
+                                value="{{ row.order_limit ?? this.plain(buyer.orderLimit) }}"
                                 unit="{{ this.currencySymbol }}"
                                 autocomplete="off"
                                 dir="ltr"
@@ -51,7 +52,7 @@
                                 label="{{ 'Limit per period'|trans }}"
                                 name="period_limit"
                                 id="period-limit-{{ buyer.id }}"
-                                value="{{ this.plain(buyer.periodLimit) }}"
+                                value="{{ row.period_limit ?? this.plain(buyer.periodLimit) }}"
                                 unit="{{ this.currencySymbol }}"
                                 autocomplete="off"
                                 dir="ltr"
@@ -62,7 +63,7 @@
                                 select:name="period"
                                 id="period-{{ buyer.id }}"
                                 :choices="[{value: '', label: 'No period'|trans}, {value: 'week', label: 'Week'|trans}, {value: 'month', label: 'Month'|trans}, {value: 'year', label: 'Year'|trans}]"
-                                value="{{ buyer.period|default('') }}"
+                                value="{{ row.period ?? buyer.period|default('') }}"
                             />
                             <div class="flex gap-4 md:col-span-4">
                                 <twig:Molecules:Button:Base text="{{ 'Save'|trans }}" type="submit" size="small" />

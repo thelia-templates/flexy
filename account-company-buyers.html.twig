@@ -23,12 +23,13 @@
             <p class="paragraph-3 mb-6">{{ 'The person receives a link, valid for seven days, to create the password of their account or to sign in.'|trans }}</p>
             <form method="post" action="{{ path('account_company_invite') }}" class="grid grid-cols-1 gap-4 md:grid-cols-3 mb-12" data-testid="company-invitation-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('company_action') }}">
-                <twig:Fields:Input:Base label="{{ 'E-mail address'|trans }}" name="email" id="invitation-email" type="email" dir="ltr" :required="true" autocomplete="off" />
+                <twig:Fields:Input:Base label="{{ 'E-mail address'|trans }}" name="email" id="invitation-email" type="email" dir="ltr" value="{{ typed.email ?? '' }}" :required="true" autocomplete="off" />
                 <twig:Fields:Select:Base
                     label="{{ 'Role'|trans }}"
                     select:name="role"
                     id="invitation-role"
                     :choices="roles|map((title, code) => {value: code, label: title})"
+                    value="{{ typed.role ?? '' }}"
                     :required="true"
                 />
                 <twig:Fields:Input:Base
@@ -36,7 +37,7 @@
                     name="order_limit"
                     id="invitation-order-limit"
                     unit="{{ currencySymbol }}"
-                    value="{{ ownLimits.orderLimit|default('') }}"
+                    value="{{ typed.order_limit ?? ownLimits.orderLimit|default('') }}"
                     autocomplete="off"
                     dir="ltr"
                     :optional="true"
@@ -47,7 +48,7 @@
                     name="period_limit"
                     id="invitation-period-limit"
                     unit="{{ currencySymbol }}"
-                    value="{{ ownLimits.periodLimit|default('') }}"
+                    value="{{ typed.period_limit ?? ownLimits.periodLimit|default('') }}"
                     autocomplete="off"
                     dir="ltr"
                     :optional="true"
@@ -57,7 +58,7 @@
                     select:name="period"
                     id="invitation-period"
                     :choices="[{value: '', label: 'No period'|trans}, {value: 'week', label: 'Week'|trans}, {value: 'month', label: 'Month'|trans}, {value: 'year', label: 'Year'|trans}]"
-                    value="{{ ownLimits.period|default('') }}"
+                    value="{{ typed.period ?? ownLimits.period|default('') }}"
                 />
                 <div class="flex items-end md:col-span-3">
                     <twig:Molecules:Button:Base text="{{ 'Send the invitation'|trans }}" type="submit" />
@@ -71,6 +72,7 @@
                 :roleTitles="roleTitles"
                 :pagination="pagination"
                 :currentCustomerId="currentCustomerId"
+                :typed="typedBuyer|default([])"
             />
         </div>
     </div>
