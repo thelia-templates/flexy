@@ -16,6 +16,7 @@ namespace FlexyBundle\Controller;
 
 use FlexyBundle\Service\CheckoutStepRouteResolver;
 use FlexyBundle\Service\CollectionPaginator;
+use FlexyBundle\Service\QuoteApproval;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -35,6 +36,8 @@ use Thelia\Api\Service\Quote\QuoteWriteLimiter;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\HttpKernel\Exception\RedirectException;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\OrderApproval\OrderApprovalStatus;
+use Thelia\Domain\OrderApproval\Service\OrderApprovalLinks;
 use Thelia\Domain\Quote\Cart\QuoteCartInspector;
 use Thelia\Domain\Quote\Cart\QuoteCartSwitcher;
 use Thelia\Domain\Quote\DTO\QuoteRequestInput;
@@ -190,6 +193,8 @@ class AccountQuoteController extends FlexyController
         QuoteFacade $quotes,
         QuoteCartSwitcher $switcher,
         CheckoutStepRouteResolver $routes,
+        QuoteApproval $approval,
+        OrderApprovalLinks $approvalLinks,
         CsrfTokenManagerInterface $csrfTokenManager,
         ClockInterface $clock,
         Request $request,
@@ -200,6 +205,17 @@ class AccountQuoteController extends FlexyController
         $quote = $this->readableQuote($access, $quoteId);
         $customer = $this->signedInCustomer() ?? throw new NotFoundHttpException();
         $revision = $this->revisionOf($request);
+
+        // The order of this quote is already in the hands of an approver, or approved: paying the quote again
+        // would only ask for the same approval a second time.
+        if (QuoteState::Accepted->value === $quote->getState()
+            && $revision === (int) $quote->getCurrentRevision()
+            && null !== $approvalRequest = $approval->requestFor($quote, $customer)
+        ) {
+            return $this->generateRedirect(OrderApprovalStatus::Accepted->value === $approvalRequest->getStatus()
+                ? $approvalLinks->resumeUrl($approvalRequest)
+                : $this->generateUrl('checkout_approval_waiting', ['approvalRequestId' => $approvalRequest->getId()]));
+        }
 
         try {
             $cart = $quotes->accept($quote, $customer, $revision);

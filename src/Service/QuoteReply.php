@@ -18,6 +18,7 @@ use FlexyBundle\DTO\QuoteReplyView;
 use Psr\Clock\ClockInterface;
 use Thelia\Domain\Company\CompanyPermission;
 use Thelia\Domain\Company\Service\CompanyPermissionChecker;
+use Thelia\Domain\OrderApproval\OrderApprovalStatus;
 use Thelia\Domain\Quote\Enum\QuoteState;
 use Thelia\Domain\Quote\QuoteFacade;
 use Thelia\Domain\Quote\Service\QuoteAccess;
@@ -48,6 +49,7 @@ final readonly class QuoteReply
         private QuoteFacade $quotes,
         private CompanyPermissionChecker $permissionChecker,
         private ClockInterface $clock,
+        private ?QuoteApproval $approval = null,
     ) {
     }
 
@@ -67,7 +69,18 @@ final readonly class QuoteReply
         $state = $this->quotes->effectiveState($quote, $this->clock->now()->setTime(0, 0));
 
         if (QuoteState::Accepted === $state) {
-            return new QuoteReplyView(canResumePayment: $this->waitsForItsPayment($quote) && $this->mayPay($customer, $quote));
+            if (!$this->waitsForItsPayment($quote) || !$this->mayPay($customer, $quote)) {
+                return new QuoteReplyView();
+            }
+
+            $request = $this->approval?->requestFor($quote, $customer);
+            $isApproved = OrderApprovalStatus::Accepted->value === $request?->getStatus();
+
+            return new QuoteReplyView(
+                canResumePayment: null === $request || $isApproved,
+                approvalRequestId: null === $request ? null : (int) $request->getId(),
+                approvalAccepted: $isApproved,
+            );
         }
 
         if (QuoteState::Quoted !== $state || !$this->access->canAnswer($customer, $quote)) {
