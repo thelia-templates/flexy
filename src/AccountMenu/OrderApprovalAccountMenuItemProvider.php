@@ -14,19 +14,19 @@ declare(strict_types=1);
 
 namespace FlexyBundle\AccountMenu;
 
-use FlexyBundle\Service\CompanyAccount;
+use FlexyBundle\Service\OrderApprovalsEntry;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * "Approvals", for a buyer whose role lets them decide on the orders of their company: the
- * permission is read from the core (CompanyAccount), never from a role.
+ * "Approvals", for a buyer whose role lets them decide on the orders of their company, and for one
+ * whose own order was sent to an approver.
  */
 final readonly class OrderApprovalAccountMenuItemProvider implements ShippedAccountMenuItemProviderInterface
 {
     public function __construct(
-        private CompanyAccount $companyAccount,
+        private OrderApprovalsEntry $approvals,
         private UrlGeneratorInterface $urlGenerator,
         #[Autowire(service: 'translator')]
         private TranslatorInterface $translator,
@@ -35,7 +35,7 @@ final readonly class OrderApprovalAccountMenuItemProvider implements ShippedAcco
 
     public function getItems(): iterable
     {
-        if (!$this->companyAccount->view()->canApproveOrders) {
+        if (!$this->approvals->isOffered()) {
             return [];
         }
 

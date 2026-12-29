@@ -16,6 +16,7 @@ namespace FlexyBundle\Controller;
 
 use FlexyBundle\Service\CollectionPaginator;
 use FlexyBundle\Service\CompanyAccount;
+use FlexyBundle\Service\OrderApprovalsEntry;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -148,16 +149,21 @@ class OrderApprovalController extends FlexyController
     }
 
     #[Route('/account/approvals', name: 'account_approvals', methods: ['GET'])]
-    public function list(CompanyAccount $companyAccount, OrderApprovalReader $reader): Response
+    public function list(CompanyAccount $companyAccount, OrderApprovalsEntry $approvals, OrderApprovalReader $reader): Response
     {
-        $this->requireApprover($companyAccount);
+        $customer = $this->signedInCustomer();
+
+        if (!$companyAccount->isMember() && !$approvals->isOffered()) {
+            throw new NotFoundHttpException();
+        }
 
         $request = $this->getRequest();
-        $statusCode = $request->query->all()['status'] ?? 'pending';
+        // An approver opens what waits for them; a buyer looks for what became of their orders.
+        $statusCode = $request->query->all()['status'] ?? ($companyAccount->can(CompanyPermission::ORDER_APPROVE) ? 'pending' : null);
         $statusCode = \is_string($statusCode) && \in_array($statusCode, self::LIST_STATUSES, true) ? $statusCode : null;
         $perPage = self::REQUESTS_PER_PAGE;
         $page = $reader->listFor(
-            $this->signedInCustomer(),
+            $customer,
             new OrderApprovalListFilter(
                 status: null === $statusCode ? null : OrderApprovalStatus::from($statusCode),
                 page: CollectionPaginator::boundedPage(CollectionPaginator::requestedPage($request), $perPage),
@@ -338,19 +344,6 @@ class OrderApprovalController extends FlexyController
         }
 
         return null;
-    }
-
-    private function requireApprover(CompanyAccount $companyAccount): void
-    {
-        $this->checkAuth();
-
-        if (!$companyAccount->isMember()) {
-            throw new NotFoundHttpException();
-        }
-
-        if (!$companyAccount->can(CompanyPermission::ORDER_APPROVE)) {
-            throw new AccessDeniedHttpException();
-        }
     }
 
     /**
