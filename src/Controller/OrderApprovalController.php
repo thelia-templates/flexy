@@ -142,6 +142,13 @@ class OrderApprovalController extends FlexyController
             return $this->generateRedirect($this->generateUrl('checkout_cart'));
         }
 
+        // A sale unit without a domain is known by the session alone: the link was maybe opened in another one.
+        $saleUnit = $cart->getSaleUnit();
+
+        if (true === $saleUnit?->getActive() && '' === (string) $saleUnit->getUrl()) {
+            $session->setSaleUnitId((int) $saleUnit->getId());
+        }
+
         // In the currency it was approved in; the buyer's own cart comes back once it is paid.
         $switcher->putInSession($cart, $session);
 
