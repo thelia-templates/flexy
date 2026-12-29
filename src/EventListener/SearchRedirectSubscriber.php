@@ -16,11 +16,13 @@ namespace FlexyBundle\EventListener;
 
 use FlexyBundle\Service\CollectionPaginator;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\Event\ViewCheckEvent;
 use Thelia\Core\HttpKernel\Exception\RedirectException;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Domain\Search\Log\SearchLogListener;
 use Thelia\Domain\Search\SearchService;
 
 final readonly class SearchRedirectSubscriber implements EventSubscriberInterface
@@ -57,7 +59,23 @@ final readonly class SearchRedirectSubscriber implements EventSubscriberInterfac
         $path = $this->coreSearch->redirectFor($term, (string) $this->langService->getLocale());
 
         if ($path !== null) {
+            $this->forgetLastSearch($request);
+
             throw new RedirectException($path);
+        }
+    }
+
+    // A redirected search is not logged: what goes into the cart next does not come from the one before it.
+    private function forgetLastSearch(Request $request): void
+    {
+        if (!class_exists(SearchLogListener::class) || !$request->hasSession()) {
+            return;
+        }
+
+        $session = $request->getSession();
+
+        if ($session->isStarted() || $request->hasPreviousSession()) {
+            $session->remove(SearchLogListener::LAST_SEARCH_SESSION_KEY);
         }
     }
 
