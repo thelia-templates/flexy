@@ -16,15 +16,18 @@
 
     <twig:Molecules:Accordion:Base id="checkout-step" :multiple="true">
         {% for section in sections %}
+            {# An item marked disabled announces all it holds as disabled: where the reason carries a link, only the
+               trigger is disabled. #}
+            {% set offersAWayOut = section.needsIdentification or section.needsAnAccount %}
             <twig:Molecules:Accordion:Item
                 :value="section.code"
                 :open="section.unlocked"
-                :disabled="not section.unlocked"
+                :disabled="not section.unlocked and not offersAWayOut"
                 id="checkout-step-{{ section.code }}"
             >
                 {# The "custom styling" variant of the toolkit's Accordion story: an h4
                    title and its larger paddings, nothing of our own on top. #}
-                <twig:Molecules:Accordion:Trigger class="h4 py-3.5 md:py-4.5">
+                <twig:Molecules:Accordion:Trigger class="h4 py-3.5 md:py-4.5" :disabled="not section.unlocked">
                     <span class="flex items-center gap-2">
                         {% if not section.unlocked %}
                             <span class="inline-flex size-5 shrink-0 text-grey-dark">{{ ux_icon('lock') }}</span>
