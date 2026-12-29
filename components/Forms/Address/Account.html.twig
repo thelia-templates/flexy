@@ -58,7 +58,11 @@
 
     {{ form_row(form.is_default) }}
     {% if form.share_with_company is defined %}
-        {{ form_row(form.share_with_company) }}
+        {% if this.memberOfACompany %}
+            {{ form_row(form.share_with_company) }}
+        {% else %}
+            {% do form.share_with_company.setRendered() %}
+        {% endif %}
     {% endif %}
     {{ form_rest(form) }}
 
