@@ -41,6 +41,7 @@ use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Checkout\DTO\CheckoutDTO;
 use Thelia\Domain\Checkout\Exception\DestinationRestrictedException;
 use Thelia\Domain\Checkout\Exception\QuoteDeliveryImposedException;
+use Thelia\Domain\Company\Exception\CompanyException;
 use Thelia\Domain\Customer\Exception\CustomerException;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Shipping\ShippingFacade;
@@ -263,7 +264,7 @@ class Base
 
         try {
             $this->addressService->deleteAddress($addressId);
-        } catch (PropelException|AddressNotFoundException|CustomerException $e) {
+        } catch (PropelException|AddressNotFoundException|CustomerException|CompanyException $e) {
             $this->logger->error(\sprintf('Error during address deletion: %s', $e->getMessage()));
         }
     }
