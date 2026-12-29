@@ -181,7 +181,7 @@
             </p>
         {% endif %}
 
-        {% if quote.orderId|default(null) %}
+        {% if quote.orderId|default(null) and (mayReadOrder ?? true) %}
             <p class="mt-6" data-testid="quote-order">
                 <a class="underline" href="{{ path('account_order', {orderId: quote.orderId}) }}">{{ 'See your order %ref%'|trans({'%ref%': quote.orderRef}) }}</a>
             </p>
