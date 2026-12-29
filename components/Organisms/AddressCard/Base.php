@@ -22,6 +22,7 @@ use Thelia\Domain\Addressing\Service\AddressAccess;
 use Thelia\Domain\Customer\CustomerFacade;
 use Thelia\Model\Address;
 use Thelia\Model\AddressQuery;
+use Thelia\Model\CompanyQuery;
 use Thelia\Model\OrderAddress;
 use Thelia\Model\OrderAddressQuery;
 
@@ -44,6 +45,9 @@ class Base
 
     /** Whether the address is shared with a company. */
     public bool $shared = false;
+
+    /** Whether a company is invoiced at the address, which the core then refuses to delete. */
+    public bool $billsCompany = false;
 
     private ?AddressAccess $addressAccess = null;
 
@@ -107,6 +111,7 @@ class Base
             $this->canEdit = $this->addressAccess->canEdit($customer, $address);
             $this->ownedByCustomer = (int) $address->getCustomerId() === (int) $customer->getId();
             $this->shared = null !== $address->getCompanyId();
+            $this->billsCompany = $this->shared && CompanyQuery::create()->filterByBillingAddressId($address->getId())->exists();
         }
 
         return $address;

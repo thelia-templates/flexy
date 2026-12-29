@@ -129,7 +129,7 @@ class AccountController extends FlexyController
 
         try {
             $addressService->deleteAddress($addressId);
-        } catch (AddressNotFoundException|CustomerException $e) {
+        } catch (AddressNotFoundException|CustomerException|CompanyException $e) {
             $this->logger->error(\sprintf('Error during address deletion process: %s.', $e->getMessage()));
 
             return $this->generateRedirect($this->generateUrl('account_addresses', ['error' => true]));
