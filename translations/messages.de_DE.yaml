@@ -858,6 +858,7 @@ Year: Jahr
 "You may not use this address on a quote.": "Sie dürfen diese Adresse nicht für ein Angebot verwenden."
 "The day the goods are needed by cannot be in the past.": "Der Tag, bis zu dem die Ware benötigt wird, darf nicht in der Vergangenheit liegen."
 "A promo code cannot be used on a quote.": "Ein Gutscheincode kann bei einem Angebot nicht verwendet werden."
+"A promo code cannot be used on an approved order.": "Ein Gutscheincode kann bei einer genehmigten Bestellung nicht verwendet werden."
 "The lines of a quote cannot be changed: ask the shop for another quote.": "Die Positionen eines Angebots können nicht geändert werden: fordern Sie beim Shop ein anderes Angebot an."
 "Your counter-proposal has been sent. The shop will answer with a new quote.": "Ihr Gegenvorschlag wurde gesendet. Der Shop antwortet mit einem neuen Angebot."
 "You have declined this quote.": "Sie haben dieses Angebot abgelehnt."

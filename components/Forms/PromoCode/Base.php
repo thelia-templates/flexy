@@ -34,6 +34,7 @@ use Thelia\Condition\Exception\InvalidConditionException;
 use Thelia\Condition\Exception\UnmatchableConditionException;
 use Thelia\Core\Form\FormServiceInterface;
 use Thelia\Domain\Cart\CartFacade;
+use Thelia\Domain\OrderApproval\Exception\OrderApprovalCouponRefusedException;
 use Thelia\Domain\Promotion\Coupon\Exception\CouponExpiredException;
 use Thelia\Domain\Promotion\Coupon\Exception\CouponNotReleaseException;
 use Thelia\Domain\Promotion\Coupon\Exception\CouponNoUsageLeftException;
@@ -96,9 +97,9 @@ class Base
             $this->error = $this->translator->trans('This promo code cannot be used.');
 
             return;
-        } catch (QuoteCartLockedException $exception) {
-            // The cart of an accepted quote holds the discount of the quote: a code has no place on it, and saying so
-            // reveals nothing about the code.
+        } catch (QuoteCartLockedException|OrderApprovalCouponRefusedException $exception) {
+            // The cart of an accepted quote holds the discount of the quote, an approved order the one the approver
+            // saw: a code has no place on them, and saying so reveals nothing about the code.
             $this->error = $this->translator->trans($exception->getMessage());
 
             return;

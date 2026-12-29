@@ -6,8 +6,8 @@
     {% set discounts = summary.discounts %}
 
     <div class="Summary">
-        {# The prices of a quote are the ones the shop wrote: a code has no place on its cart. #}
-        {% if this.showPromoCodeForm and not this.isQuoteCart %}
+        {# The prices of a quote are the ones the shop wrote, and an approved order keeps the discount the approver saw: a code has no place on their carts. #}
+        {% if this.showPromoCodeForm and not this.isQuoteCart and not this.isApprovedCart %}
             <div class="mb-4">
                 <twig:Forms:PromoCode:Base />
             </div>

@@ -894,6 +894,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "You may not use this address on a quote.": "Vous ne pouvez pas utiliser cette adresse sur un devis."
 "The day the goods are needed by cannot be in the past.": "La date à laquelle les produits sont nécessaires ne peut pas être dans le passé."
 "A promo code cannot be used on a quote.": "Un code promo ne peut pas être utilisé sur un devis."
+"A promo code cannot be used on an approved order.": "Un code promo ne peut pas être utilisé sur une commande validée."
 "The lines of a quote cannot be changed: ask the shop for another quote.": "Les lignes d'un devis ne peuvent pas être modifiées : demandez un autre devis à la boutique."
 "Your counter-proposal has been sent. The shop will answer with a new quote.": "Votre contre-proposition a été envoyée. La boutique vous répondra par un nouveau devis."
 "You have declined this quote.": "Vous avez refusé ce devis."
