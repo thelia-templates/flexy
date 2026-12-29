@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace FlexyBundle\Components\Organisms\CheckoutOnePage;
 
 use FlexyBundle\Event\CheckoutEvents;
+use FlexyBundle\Service\BundleLines;
 use FlexyBundle\Service\GuestCheckoutGate;
 use FlexyBundle\Service\OnAccountPaymentRelease;
 use Propel\Runtime\Exception\PropelException;
@@ -66,7 +67,7 @@ class Base
         CheckoutStep::CODE_PAYMENT => 'Organisms:Payment:Base',
     ];
 
-    /** @var list<array{code: string, title: string, componentName: string|null, unlocked: bool, needsIdentification: bool, needsAnAccount: bool}>|null */
+    /** @var list<array{code: string, title: string, componentName: string|null, unlocked: bool, needsIdentification: bool, needsAnAccount: bool, refusal: string|null}>|null */
     private ?array $sections = null;
 
     public function __construct(
@@ -110,7 +111,7 @@ class Base
      * The sections to lay out: every step of the tunnel except the confirmation, which
      * is read once the order exists and has a page of its own.
      *
-     * @return list<array{code: string, title: string, componentName: string|null, unlocked: bool, needsIdentification: bool, needsAnAccount: bool}>
+     * @return list<array{code: string, title: string, componentName: string|null, unlocked: bool, needsIdentification: bool, needsAnAccount: bool, refusal: string|null}>
      *
      * @throws PropelException
      */
@@ -128,6 +129,7 @@ class Base
         // checkout asks it on every step: a guest already in the tunnel may add a
         // product the shop only sells to account holders, and the cart is what decides.
         $refusedAsAGuest = $this->guestCheckoutGate->isCheckingOutAsAGuest() && $this->guestCheckoutGate->isRefusedByTheCart();
+        $violation = BundleLines::firstViolationOf($this->progression, $cart);
         $sections = [];
 
         foreach ($this->progression->activeSteps($cart, $this->langService->getLocale()) as $step) {
@@ -151,13 +153,21 @@ class Base
                 && CheckoutStep::CODE_CART !== $step->code
                 && $refusedAsAGuest;
 
+            $componentName = self::COMPONENTS[$step->code] ?? $step->componentName;
+            // A step with no component has no screen to say what is missing: the reason of its refusal is all
+            // the buyer can read of it.
+            $refusal = null === $componentName && !$needsIdentification && !$needsAnAccount && $step->code === $violation?->stepCode
+                ? $violation->message
+                : null;
+
             $sections[] = [
                 'code' => $step->code,
                 'title' => $step->title,
-                'componentName' => self::COMPONENTS[$step->code] ?? $step->componentName,
+                'componentName' => $componentName,
                 'unlocked' => $reachable && !$needsIdentification && !$needsAnAccount,
                 'needsIdentification' => $needsIdentification,
                 'needsAnAccount' => $needsAnAccount,
+                'refusal' => $refusal,
             ];
         }
 

@@ -35,7 +35,9 @@
 
                 {# Outside the panel on purpose: a disabled trigger cannot be opened, so a
                    reason written inside it would never be read. #}
-                {% if not section.unlocked %}
+                {% if section.refusal %}
+                    <p class="paragraph-4 text-error px-4 pb-2.5" role="alert" data-testid="checkout-step-refusal">{{ section.refusal }}</p>
+                {% elseif not section.unlocked %}
                     <p class="paragraph-4 text-grey-dark px-4 pb-2.5">
                         {% if section.needsIdentification %}
                             {{ 'Tell us who you are to carry on with your order.'|trans }}
