@@ -48,6 +48,14 @@ final readonly class CheckoutTrail
     }
 
     /**
+     * Whether the step refuses an order without being a stop of the buyer's way: it has nothing to draw.
+     */
+    public static function isACheckWithoutAScreen(string $stepCode): bool
+    {
+        return self::COMPANY_SPENDING_STEP === $stepCode || self::CREDIT_ON_ACCOUNT_STEP === $stepCode;
+    }
+
+    /**
      * @param bool $identifiesAfterTheCart whether leaving the cart takes this visitor to
      *                                     the identification page rather than to the
      *                                     next step of the tunnel
@@ -135,8 +143,7 @@ final readonly class CheckoutTrail
         $previousWasTheCart = false;
 
         foreach ($steps as $step) {
-            // A check with no screen: it refuses an order, it is not a stop of the buyer's way.
-            if (self::COMPANY_SPENDING_STEP === $step->code || self::CREDIT_ON_ACCOUNT_STEP === $step->code) {
+            if (self::isACheckWithoutAScreen($step->code)) {
                 continue;
             }
 

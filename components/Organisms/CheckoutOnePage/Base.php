@@ -16,6 +16,7 @@ namespace FlexyBundle\Components\Organisms\CheckoutOnePage;
 
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Service\BundleLines;
+use FlexyBundle\Service\CheckoutTrail;
 use FlexyBundle\Service\GuestCheckoutGate;
 use FlexyBundle\Service\OnAccountPaymentRelease;
 use Propel\Runtime\Exception\PropelException;
@@ -134,6 +135,11 @@ class Base
 
         foreach ($this->progression->activeSteps($cart, $this->langService->getLocale()) as $step) {
             if (CheckoutStep::CODE_CONFIRMATION === $step->code) {
+                continue;
+            }
+
+            // Laid out only while it is what stops the buyer, for its reason to be read.
+            if (CheckoutTrail::isACheckWithoutAScreen($step->code) && $step->code !== $violation?->stepCode) {
                 continue;
             }
 

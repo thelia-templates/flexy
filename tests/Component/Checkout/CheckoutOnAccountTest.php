@@ -211,6 +211,17 @@ final class CheckoutOnAccountTest extends WebIntegrationTestCase
         self::assertStringContainsString(CheckoutEvents::PAYMENT_PARTS_CHANGED, (string) $this->client->getResponse()->getContent(), 'The payment section already on the page is told to read the cart again.');
     }
 
+    public function testTheOnePageCheckoutDrawsNoSectionForTheStepThatJudgesTheCredit(): void
+    {
+        $this->layTheCheckoutOutOnOnePage();
+        $this->readyCart('4321.00', '100.00', paymentOnAccount: true);
+
+        $crawler = $this->client->request('GET', '/checkout/cart');
+
+        self::assertCount(1, $crawler->filter('#checkout-step-payment'), 'Control: the payment is a section.');
+        self::assertStringNotContainsString('credit.on_account', $crawler->html());
+    }
+
     private function layTheCheckoutOutOnOnePage(): void
     {
         ConfigQuery::write('checkout_display_mode', CheckoutDisplayMode::OnePage->value);
