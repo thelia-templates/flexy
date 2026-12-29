@@ -16,6 +16,7 @@ namespace FlexyBundle\Components\Organisms\CheckoutOnePage;
 
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Service\GuestCheckoutGate;
+use FlexyBundle\Service\OnAccountPaymentRelease;
 use Propel\Runtime\Exception\PropelException;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveListener;
@@ -73,6 +74,7 @@ class Base
         private readonly CheckoutProgressionService $progression,
         private readonly GuestCheckoutGate $guestCheckoutGate,
         private readonly LangService $langService,
+        private readonly ?OnAccountPaymentRelease $onAccountPayment = null,
     ) {
     }
 
@@ -97,6 +99,11 @@ class Base
         // from what they were before the buyer's last click.
         $this->progression->forget();
         $this->sections = null;
+
+        // The payment section already on the page still shows the payment that was just dropped.
+        if ($this->onAccountPayment?->releaseIfRefused($this->cartFacade->getOrCreateFromSession())) {
+            $this->emit(CheckoutEvents::PAYMENT_PARTS_CHANGED);
+        }
     }
 
     /**
@@ -114,6 +121,8 @@ class Base
         }
 
         $cart = $this->cartFacade->getOrCreateFromSession();
+        // Here too: a page that is only refreshed (the buyer comes back to the tab) goes through no listener.
+        $this->onAccountPayment?->releaseIfRefused($cart);
         $mayEnterTheCheckout = $this->guestCheckoutGate->mayEnterCheckout();
         // Asked on every render and not only on the way in, as the several-screen
         // checkout asks it on every step: a guest already in the tunnel may add a

@@ -14,8 +14,10 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Tests\Component\Checkout;
 
+use FlexyBundle\Event\CheckoutEvents;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
+use Thelia\Domain\Checkout\Enum\CheckoutDisplayMode;
 use Thelia\Domain\Checkout\Service\ConsentProvider;
 use Thelia\Domain\Credit\Service\OnAccountModules;
 use Thelia\Domain\Credit\Service\OutstandingCalculator;
@@ -26,6 +28,7 @@ use Thelia\Model\Cart;
 use Thelia\Model\CartQuery;
 use Thelia\Model\Map\CartTableMap;
 use Thelia\Model\OrderQuery;
+use Thelia\Model\ConfigQuery;
 use Thelia\Model\ConsentQuery;
 use Thelia\Model\Customer;
 use Thelia\Model\Map\ConsentTableMap;
@@ -75,6 +78,8 @@ final class CheckoutOnAccountTest extends WebIntegrationTestCase
         $this->getService(EventDispatcherInterface::class)->removeSubscriber($this->injector);
         $this->uninstallThePaymentModules(static::getContainer());
         parent::tearDown();
+        // The display mode a test wrote went with its transaction, not out of the cache.
+        ConfigQuery::resetCache();
     }
 
     public function testAnOrderOverWhatIsLeftIsTurnedDownWithoutAnyFigure(): void
@@ -170,6 +175,46 @@ final class CheckoutOnAccountTest extends WebIntegrationTestCase
 
         self::assertSame(1, substr_count($this->squash($crawler->text()), 'Payment on account is not available for this order'), 'The reason is said once.');
         self::assertNull($this->reread($cart)->getPaymentModuleId(), 'The module that is refused is not left on the cart.');
+    }
+
+    public function testTheOnePageCheckoutLetsTheBuyerPayAnotherWayOnceTheAccountIsRefused(): void
+    {
+        $this->layTheCheckoutOutOnOnePage();
+        $cart = $this->readyCart('4321.00', '5000.00', paymentOnAccount: true);
+
+        $crawler = $this->client->request('GET', '/checkout/cart');
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->reread($cart)->getPaymentModuleId(), 'The module that is refused is not left on the cart.');
+        self::assertStringContainsString('Payment on account is not available for this order', $this->refusalNoticeOf($crawler), 'The payment section is open and says why.');
+    }
+
+    public function testTheOnePageCheckoutLetsTheBuyerPayAnotherWayWhenTheOrderOutgrowsTheCreditOnThePage(): void
+    {
+        $this->layTheCheckoutOutOnOnePage();
+        $cart = $this->readyCart('4321.00', '100.00', paymentOnAccount: true);
+        $page = $this->client->request('GET', '/checkout/cart');
+        self::assertNotNull($this->reread($cart)->getPaymentModuleId(), 'Within the limit, the choice is kept.');
+        $this->reread($cart)->getCartItems()->getFirst()->setPrice('5000')->setPromoPrice('5000')->save($this->getPropelConnection());
+
+        $tunnel = $page->filter('[data-live-name-value="Organisms:CheckoutOnePage:Base"]');
+        $this->client->request(
+            'POST',
+            $tunnel->attr('data-live-url-value').'/reconsiderTheTunnel',
+            ['data' => json_encode(['props' => json_decode((string) $tunnel->attr('data-live-props-value'), true, 512, \JSON_THROW_ON_ERROR), 'updated' => new \stdClass(), 'args' => []], \JSON_THROW_ON_ERROR)],
+            [],
+            ['HTTP_ACCEPT' => 'application/vnd.live-component+html', 'HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest'],
+        );
+
+        self::assertResponseIsSuccessful();
+        self::assertNull($this->reread($cart)->getPaymentModuleId());
+        self::assertStringContainsString(CheckoutEvents::PAYMENT_PARTS_CHANGED, (string) $this->client->getResponse()->getContent(), 'The payment section already on the page is told to read the cart again.');
+    }
+
+    private function layTheCheckoutOutOnOnePage(): void
+    {
+        ConfigQuery::write('checkout_display_mode', CheckoutDisplayMode::OnePage->value);
+        ConfigQuery::resetCache();
     }
 
     public function testAnOrderTheCreditRefusesAtTheValidationSendsTheBuyerBackWithOneReason(): void

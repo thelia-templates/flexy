@@ -26,6 +26,7 @@ use FlexyBundle\Service\GuestDeliveryAddress;
 use FlexyBundle\Service\GuestOrderTracking;
 use FlexyBundle\Service\GuestOrderView;
 use FlexyBundle\Service\InstantPaymentParts;
+use FlexyBundle\Service\OnAccountPaymentRelease;
 use FlexyBundle\Service\PlacedOrderMemory;
 use FlexyBundle\Service\PrefetchRequest;
 use FlexyBundle\Service\RestoredCartLines;
@@ -111,6 +112,7 @@ class CheckoutController extends FlexyController
         QuoteCartInspector $quoteCartInspector,
         CartPageCheckoutReset $cartPageReset,
         GuestDeliveryAddress $guestDeliveryAddress,
+        ?OnAccountPaymentRelease $onAccountPayment = null,
     ): Response {
         $cart = $cartFacade->getOrCreateFromSession();
 
@@ -127,7 +129,7 @@ class CheckoutController extends FlexyController
         $identifiesNext = !$guestCheckoutGate->mayEnterCheckout() && $guestCheckoutGate->isOfferedForCurrentCart();
 
         if ($routes->isOnePage()) {
-            return $this->renderTheWholeTunnel($cart, $cartGuard, $checkoutFacade, $stockRefusal, $routes, $guestDeliveryAddress);
+            return $this->renderTheWholeTunnel($cart, $cartGuard, $checkoutFacade, $stockRefusal, $routes, $guestDeliveryAddress, $onAccountPayment);
         }
 
         // A page fetched ahead of a click (hovering "Previous step" on the payment step) is not a visit to the
@@ -218,6 +220,7 @@ class CheckoutController extends FlexyController
         QuoteCartGuard $quoteCartGuard,
         GuestDeliveryAddress $guestDeliveryAddress,
         ?UnpaidOrderCoupons $unpaidOrderCoupons = null,
+        ?OnAccountPaymentRelease $onAccountPayment = null,
     ): Response {
         $this->checkCheckoutAccess($guestCheckoutGate);
 
@@ -239,14 +242,7 @@ class CheckoutController extends FlexyController
         $guestDeliveryAddress->beforeAVirtualDelivery($cart);
         $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
 
-        // A payment on account the core no longer lets this buyer use (their account was blocked, the order
-        // outgrew their limit) is dropped from the cart: left on it, the step that judges the credit would
-        // turn the buyer back before this screen, which is where the other ways to pay are. The reason is
-        // told here, once, by the list of payment methods.
-        if (CheckoutTrail::CREDIT_ON_ACCOUNT_STEP === BundleLines::firstViolationOf($progression, $cart)?->stepCode) {
-            $this->releaseThePaymentModule($cart);
-            $progression->forget();
-        }
+        $onAccountPayment?->releaseIfRefused($cart);
 
         // Deliberately not guarded on the legal identifiers here: the billing address form
         // lives on this very page, so refusing to render it would leave the buyer with no
@@ -320,19 +316,6 @@ class CheckoutController extends FlexyController
         }
 
         return $this->generateRedirect($routes->pathOfTheFirstIncompleteStep($cart));
-    }
-
-    /**
-     * Lets the buyer choose again: the payment module the cart names is dropped, so that the step that judges
-     * the credit (it only judges a cart paid on account) no longer turns the buyer back before the payment
-     * screen, which is where the other ways to pay are.
-     *
-     * @throws PropelException
-     */
-    private function releaseThePaymentModule(Cart $cart): void
-    {
-        // The core's entry casts a missing module to 0: the model is where null is written.
-        $cart->setPaymentModuleId(null)->setCustomerPaymentMethodId(null)->save();
     }
 
     private function isEmptyCartViolation(CheckoutViolation $violation): bool
@@ -557,7 +540,7 @@ class CheckoutController extends FlexyController
             // of payment methods, and neither the core's wording nor a flash repeats it. Before the generic
             // refusal below, which it is a case of. (A core without the credit account never raises it.)
             if (null !== $cart) {
-                $this->releaseThePaymentModule($cart);
+                OnAccountPaymentRelease::release($cart);
             }
 
             throw new RedirectException($routes->pathFor(CheckoutStep::CODE_PAYMENT), Response::HTTP_FOUND);
@@ -749,9 +732,11 @@ class CheckoutController extends FlexyController
         CheckoutStockRefusal $stockRefusal,
         CheckoutStepRouteResolver $routes,
         GuestDeliveryAddress $guestDeliveryAddress,
+        ?OnAccountPaymentRelease $onAccountPayment,
     ): Response {
         $guestDeliveryAddress->beforeAVirtualDelivery($cart);
         $checkoutFacade->settleVirtualDeliveryIfNeeded($cart);
+        $onAccountPayment?->releaseIfRefused($cart);
 
         $emptyCart = false;
 
