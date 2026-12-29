@@ -76,6 +76,15 @@ class Order
     }
 
     /**
+     * The goods without their taxes, whatever the display the order is read in. Kept for the child
+     * themes whose summary template calls it: the shipped one reads getSubtotal().
+     */
+    public function getGoodsUntaxedTotal(): float
+    {
+        return (float) ($this->order['totalGoodsWithoutTaxes'] ?? 0);
+    }
+
+    /**
      * The sum of the quantities, until a line was sold by measure: the lines are then counted
      * (the decimals frozen on the line say so; an order placed before has none).
      */
