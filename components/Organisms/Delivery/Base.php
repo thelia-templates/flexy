@@ -148,15 +148,10 @@ class Base
             $this->followTheDeliveryAddress($this->deliveryAddressId);
         } elseif (!$isQuoteCart) {
             // A quote that names no address asks the buyer for it once: no default one is chosen for them.
-            $defaultAddresses = array_filter(
-                $this->getAddressList(),
-                static fn (array $address): bool => (bool) $address['isDefault'],
-            );
+            $default = $this->defaultAddressId();
 
-            $defaultAddress = reset($defaultAddresses);
-
-            if (false !== $defaultAddress) {
-                $this->applyDeliveryAddress($defaultAddress['id']);
+            if (null !== $default) {
+                $this->applyDeliveryAddress($default);
             }
         }
 
@@ -262,11 +257,78 @@ class Base
         // address this checkout was never given.
         $this->guestCheckoutGate->assertVisible($addressId);
 
+        // Read ahead: the deletion unties the copy the cart holds from the address book.
+        $wasDeliveryAddress = $addressId === $this->cartFacade->getDeliveryAddressId();
+        $wasInvoiceAddress = $addressId === $this->cartFacade->getInvoiceAddressId();
+
         try {
             $this->addressService->deleteAddress($addressId);
         } catch (PropelException|AddressNotFoundException|CustomerException|CompanyException $e) {
             $this->logger->error(\sprintf('Error during address deletion: %s', $e->getMessage()));
+
+            return;
         }
+
+        if ($wasInvoiceAddress) {
+            // Written on the cart: a null handed to the facade keeps the address the cart already bills.
+            $this->cartFacade->getOrCreateFromSession()->setAddressInvoiceId(null)->save();
+            $this->invoiceAddressId = null;
+        }
+
+        if ($wasDeliveryAddress) {
+            $this->leaveTheDeletedDeliveryAddress();
+        } elseif ($wasInvoiceAddress) {
+            $this->emit('syncSummary');
+            $this->emit('updateNextButton');
+        }
+    }
+
+    /**
+     * The cart would keep shipping to its copy of an address the buyer just deleted: it is taken off with the
+     * carrier priced for it, and the default address takes its place, as on a first visit of the step.
+     */
+    private function leaveTheDeletedDeliveryAddress(): void
+    {
+        $cart = $this->cartFacade->getOrCreateFromSession();
+        $isQuoteCart = $this->quoteTerms->isQuoteCart($cart);
+        $cart->setAddressDeliveryId(null);
+
+        // The carrier of a quote and its postage are the quote's, whatever the address.
+        if (!$isQuoteCart) {
+            $cart
+                ->setDeliveryModuleId(null)
+                ->setPostage(null)
+                ->setPostageTax('0')
+                ->setPostageTaxRuleTitle(null);
+        }
+
+        $cart->save();
+        $this->deliveryAddressId = null;
+        $this->deliveryModuleId = $cart->getDeliveryModuleId();
+
+        // A quote cart is never given an address the buyer did not choose.
+        $default = $isQuoteCart ? null : $this->defaultAddressId();
+
+        if (null !== $default) {
+            $this->selectDeliveryAddress($default);
+
+            return;
+        }
+
+        $this->emit('syncSummary');
+        $this->emit('updateNextButton');
+    }
+
+    private function defaultAddressId(): ?int
+    {
+        $defaultAddresses = array_filter(
+            $this->getAddressList(),
+            static fn (array $address): bool => (bool) $address['isDefault'],
+        );
+
+        $defaultAddress = reset($defaultAddresses);
+
+        return false === $defaultAddress ? null : (int) $defaultAddress['id'];
     }
 
     #[LiveAction]
