@@ -144,10 +144,8 @@ class OrderApprovalController extends FlexyController
             return $this->generateRedirect($this->generateUrl('checkout_cart'));
         }
 
-        // An order born of a quote gives the buyer's own cart back once it is paid or given up.
-        if (!$switcher->putInSession($cart, $session)) {
-            $session->setSessionCart($cart);
-        }
+        // In the currency it was approved in; the buyer's own cart comes back once it is paid.
+        $switcher->putInSession($cart, $session);
 
         return $this->generateRedirect($this->generateUrl('checkout_payment'));
     }

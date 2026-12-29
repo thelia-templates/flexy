@@ -23,6 +23,7 @@ use Thelia\Domain\OrderApproval\OrderApprovalActor;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalDecider;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalLinks;
 use Thelia\Model\Company;
+use Thelia\Model\CurrencyQuery;
 use Thelia\Model\Customer;
 use Thelia\Model\OrderApprovalRequest;
 use Thelia\Model\OrderApprovalRequestQuery;
@@ -296,6 +297,23 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
         self::assertSame(200, $this->statusCode(), 'The payment step of the tunnel, no screen in between.');
         self::assertStringContainsString('Payment', $page->filter('title')->text(), 'The payment step.');
         self::assertSame(1, \Thelia\Model\CartQuery::create()->filterByOrderApprovalRequestId($request->getId())->count());
+    }
+
+    public function testThePaymentStepShowsTheOrderInTheCurrencyItWasApprovedIn(): void
+    {
+        [$buyer, $approver] = $this->buyerAndApprover();
+        $request = $this->submitOverTheLimit($buyer);
+        $dollar = CurrencyQuery::create()->findOneByCode('USD') ?? self::fail('No dollar installed.');
+        $request->setCurrencyId($dollar->getId())->save($this->getPropelConnection());
+        $this->getService(OrderApprovalDecider::class)->accept((int) $request->getId(), OrderApprovalActor::customer($approver));
+
+        $this->signInAsWithoutACart($buyer);
+        $this->client->request('GET', $this->resumeUrl($request));
+        self::assertResponseRedirects('/checkout/payment');
+        $summary = $this->client->followRedirect()->filter('.Summary')->first()->text();
+
+        self::assertStringContainsString('$', $summary);
+        self::assertStringNotContainsString('€', $summary);
     }
 
     public function testAnAlteredOrForeignOrUnusableLinkIsRefusedAlike(): void
