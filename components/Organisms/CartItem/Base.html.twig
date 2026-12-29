@@ -214,7 +214,11 @@
                                 value="{{ this.fieldQuantity }}"
                                 {% if byMeasure %}data-field-value="{{ this.fieldQuantity }}"{% endif %}
                                 {% if this.cartItem.stockManaged and not byMeasure %}max="{{ this.cartItem.stock }}"{% endif %}
+                                {% if rule.unitSymbol %}aria-describedby="cart-quantity-unit-{{ index }}"{% endif %}
                             >
+                            {% if rule.unitSymbol %}
+                                <span class="CartItem-quantityUnit" id="cart-quantity-unit-{{ index }}">{{ rule.unitSymbol }}</span>
+                            {% endif %}
 
                             <button
                                 type="button"

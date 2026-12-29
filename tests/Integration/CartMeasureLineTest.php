@@ -80,6 +80,16 @@ final class CartMeasureLineTest extends IntegrationTestCase
         self::assertStringContainsString('change->Organisms--CartItem--quantity#normalize change->Organisms--CartItem--quantity#settle change->live#action ', $input, 'the comma becomes a point before the component reads it');
     }
 
+    public function testTheFieldOfTheLineIsFollowedByItsUnit(): void
+    {
+        $this->putInSession($this->cartWithAWeight(1.25));
+
+        $line = $this->renderLine();
+
+        self::assertSame(1, preg_match('#<span class="CartItem-quantityUnit" id="([^"]+)">kg</span>#', $line, $unit), 'the quantity of the line is written with its unit');
+        self::assertStringContainsString('aria-describedby="'.$unit[1].'"', $line, 'and the field is read out with it');
+    }
+
     public function testAShortStockIsToldAsAQuantityWithItsUnit(): void
     {
         $this->putInSession($this->cartWithAWeight(1.25, 0.75));
@@ -108,6 +118,7 @@ final class CartMeasureLineTest extends IntegrationTestCase
         try {
             $line = $this->renderLine();
             self::assertStringContainsString("Lexie\u{00A0}: il ne reste que 6 exemplaires en stock.", $line, 'six bags of a kilogram, sold by the piece');
+            self::assertStringNotContainsString('CartItem-quantityUnit', $line, 'a number of bags has no unit');
             self::assertStringNotContainsString('6 kg', $line, 'neither "6 kg exemplaires" nor "6 kg en stock"');
         } finally {
             $translator->setLocale($previous);
