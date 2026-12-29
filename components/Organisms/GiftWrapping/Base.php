@@ -134,20 +134,21 @@ class Base
         $locale = (string) $this->langService->getLocale();
         $country = $this->taxEngine->getDeliveryCountry();
         $state = $this->taxEngine->getDeliveryState();
+        $currency = $this->cartFacade->getOrCreateFromSession()->getCurrency();
 
         $wrappings = [];
         $display = $this->priceDisplay->forVisitor();
 
         foreach ($this->giftWrappingProvider->activeGiftWrappings() as $giftWrapping) {
             $id = (int) $giftWrapping->getId();
-            $taxedPrice = $this->giftWrappingProvider->taxedPrice($giftWrapping, $country, $state);
+            $taxedPrice = $this->giftWrappingProvider->taxedPrice($giftWrapping, $country, $state, $currency);
 
             $wrappings[] = [
                 'id' => $id,
                 'title' => $this->giftWrappingProvider->title($giftWrapping, $locale),
                 'description' => $this->giftWrappingProvider->description($giftWrapping, $locale),
-                // What the buyer reads: the price of the service as the merchant set it, or with its taxes.
-                'price' => $this->priceDisplay->pick($display, $this->giftWrappingProvider->untaxedPrice($giftWrapping), $taxedPrice),
+                // What the buyer reads: the price of the service at the rate of the cart, without its taxes or with them.
+                'price' => $this->priceDisplay->pick($display, $this->giftWrappingProvider->untaxedPrice($giftWrapping, $currency), $taxedPrice),
                 'free' => $giftWrapping->isFree(),
                 'chosen' => $id === $this->giftWrappingId,
             ];
