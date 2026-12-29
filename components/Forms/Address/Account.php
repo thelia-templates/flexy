@@ -68,6 +68,11 @@ class Account
     {
         $form = $this->formService->getFormByName(AddressEditForm::FORM_NAME, $this->getData());
 
+        // A refused submission comes back submitted, and its fields can no longer be removed.
+        if ($form->isSubmitted()) {
+            return $form;
+        }
+
         // The box only a buyer of a company has: sharing is with the company they belong to.
         if (!$this->companyAccount->isMember()) {
             $form->remove('share_with_company');
@@ -90,6 +95,11 @@ class Account
     public function getInvoicedCompanyName(): ?string
     {
         return null === $this->addressId ? null : CompanyQuery::create()->findOneByBillingAddressId($this->addressId)?->getName();
+    }
+
+    public function isMemberOfACompany(): bool
+    {
+        return $this->companyAccount->isMember();
     }
 
     /**
