@@ -888,6 +888,7 @@ Year: Jahr
 "The quantity asked for must be a positive number.": "Die gewünschte Menge muss eine positive Zahl sein."
 "The price asked for must be a positive amount.": "Der gewünschte Preis muss ein positiver Betrag sein."
 "Some lines of this quote are no longer sold, so it cannot be accepted.": "Einige Positionen dieses Angebots werden nicht mehr verkauft, es kann daher nicht angenommen werden."
+"The stock does not cover some lines of this quote, so it cannot be accepted for the moment.": "Der Lagerbestand deckt einige Positionen dieses Angebots nicht ab, es kann daher derzeit nicht angenommen werden."
 "The currency of this quote is no longer available, so it cannot be accepted.": "Die Währung dieses Angebots ist nicht mehr verfügbar, es kann daher nicht angenommen werden."
 "An order was already placed for this quote.": "Für dieses Angebot wurde bereits eine Bestellung aufgegeben."
 "The quote was not found.": "Das Angebot wurde nicht gefunden."
