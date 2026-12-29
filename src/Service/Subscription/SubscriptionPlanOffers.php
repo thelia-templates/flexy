@@ -82,6 +82,7 @@ final readonly class SubscriptionPlanOffers
 
         $currency = $this->currency();
         $country = $this->taxEngine->getDeliveryCountry();
+        $state = $this->taxEngine->getDeliveryState();
         $locale = $this->langService->getLocale();
         $offers = [];
 
@@ -104,7 +105,7 @@ final readonly class SubscriptionPlanOffers
                 'commitmentCount' => null === $plan->getCommitmentCount() ? null : (int) $plan->getCommitmentCount(),
                 'pausable' => 1 === (int) $plan->getPausable(),
                 'priceUntaxed' => $untaxed,
-                'priceTaxed' => (float) $product->getTaxedPrice($country, $untaxed, null, $currency),
+                'priceTaxed' => (float) $product->getTaxedPrice($country, $untaxed, $state, $currency),
             ];
         }
 

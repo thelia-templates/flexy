@@ -103,7 +103,7 @@ final readonly class AccountSubscriptions
         $price = $this->priceDisplay->pick(
             $this->priceDisplay->forVisitor(),
             $unitPrice,
-            null === $product ? $unitPrice : (float) $product->getTaxedPrice($this->taxEngine->getDeliveryCountry(), $unitPrice, null, $currency),
+            null === $product ? $unitPrice : (float) $product->getTaxedPrice($this->taxEngine->getDeliveryCountry(), $unitPrice, $this->taxEngine->getDeliveryState(), $currency),
         );
 
         return [

@@ -20,11 +20,13 @@ use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
 use Thelia\Core\HttpFoundation\Session\Session;
+use Thelia\Core\Security\SecurityContext;
 use Thelia\Domain\Subscription\SubscriptionFactory;
 use Thelia\Domain\Taxation\TaxEngine\TaxType\FixAmountTaxType;
 use Thelia\Model\Country;
 use Thelia\Model\Currency;
 use Thelia\Model\Product;
+use Thelia\Model\State;
 use Thelia\Model\SubscriptionPlan;
 use Thelia\Model\SubscriptionPlanPrice;
 use Thelia\Model\TaxRuleCountry;
@@ -95,6 +97,31 @@ final class SubscriptionProductSheetTest extends IntegrationTestCase
         }
 
         self::assertSame([20.0, 26.0], [$offer['priceUntaxed'], $offer['priceTaxed']]);
+    }
+
+    public function testTheTaxedPriceOfAnInstallmentIsTheOneOfTheStateTheBuyerIsDeliveredTo(): void
+    {
+        $factory = $this->createFixtureFactory();
+        $country = Country::getDefaultCountry();
+        $state = (new State())->setCountryId($country->getId())->setIsocode('ZZ')->setVisible(1);
+        $state->setLocale('en_US')->setTitle('State with a reduced rate');
+        $state->save();
+        $taxRule = $factory->taxRule(['isDefault' => false]);
+
+        foreach ([[null, '20'], [$state->getId(), '10']] as [$stateId, $percent]) {
+            $tax = $factory->tax(['requirements' => ['percent' => $percent], 'title' => 'VAT '.$percent]);
+            (new TaxRuleCountry())->setTaxRuleId($taxRule->getId())->setCountryId($country->getId())->setStateId($stateId)->setTaxId($tax->getId())->setPosition(1)->save();
+        }
+
+        $buyer = $factory->customer($factory->customerTitle());
+        $factory->address($buyer, $country)->setStateId($state->getId())->setIsDefault(1)->save();
+        $product = $factory->product($factory->category(), $taxRule, $factory->currency(), ['baseQuantity' => 5, 'basePrice' => 10.0]);
+        $this->plan($product, '10.000000');
+        $this->getService(SecurityContext::class)->setCustomerUser($buyer);
+
+        $offer = self::getContainer()->get(SubscriptionPlanOffers::class)->forProduct((int) $product->getId())[0];
+
+        self::assertSame(11.0, $offer['priceTaxed']);
     }
 
     public function testAVisitorWhoIsNotSignedInSeesThePlansDisabledWithAnInvitationToSignIn(): void

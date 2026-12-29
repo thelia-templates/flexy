@@ -85,7 +85,7 @@ final readonly class SubscriptionLineView
             $price = $this->priceDisplay->pick(
                 $this->priceDisplay->forVisitor(),
                 $untaxed,
-                (float) $line->getProduct()->getTaxedPrice($this->taxEngine->getDeliveryCountry(), $untaxed, null, $currency),
+                (float) $line->getProduct()->getTaxedPrice($this->taxEngine->getDeliveryCountry(), $untaxed, $this->taxEngine->getDeliveryState(), $currency),
             );
         } catch (SubscriptionPlanPriceMissingException) {
         }
