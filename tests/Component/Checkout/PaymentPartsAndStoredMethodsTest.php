@@ -41,6 +41,7 @@ use Thelia\Model\OrderPaymentPartQuery;
 use Thelia\Model\OrderQuery;
 use Thelia\Module\BalanceChargingPaymentModuleInterface;
 use Thelia\Module\BaseModule;
+use Thelia\Module\InstantPaymentModuleInterface;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\WebIntegrationTestCase;
 use Thelia\Tests\Support\Flexy\CustomerSessionInjector;
@@ -573,6 +574,7 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
 
     public function testTheTunnelIsUnchangedForABuyerWithNoSavedMethodAndNoPart(): void
     {
+        $this->deactivateTheModulesThatAre(InstantPaymentModuleInterface::class);
         $cart = $this->readyCart($this->moduleNamed('Cheque'));
 
         $crawler = $this->requestThePaymentStep();
@@ -745,6 +747,14 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
      */
     private function deactivateTheModulesThatChargeTheBalance(): void
     {
+        $this->deactivateTheModulesThatAre(BalanceChargingPaymentModuleInterface::class);
+    }
+
+    /**
+     * @param class-string $interface
+     */
+    private function deactivateTheModulesThatAre(string $interface): void
+    {
         $connection = $this->getPropelConnection();
         $parts = $this->getService(\FlexyBundle\Service\InstantPaymentParts::class);
 
@@ -760,7 +770,7 @@ final class PaymentPartsAndStoredMethodsTest extends WebIntegrationTestCase
                 continue;
             }
 
-            if ($instance instanceof BalanceChargingPaymentModuleInterface) {
+            if ($instance instanceof $interface) {
                 $row->setActivate(BaseModule::IS_NOT_ACTIVATED)->save($connection);
                 $this->deactivatedModuleIds[] = (int) $row->getId();
             }
