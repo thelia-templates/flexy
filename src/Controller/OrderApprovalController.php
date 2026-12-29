@@ -25,6 +25,7 @@ use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Company\CompanyPermission;
+use Thelia\Domain\OrderApproval\DTO\OrderApprovalLineView;
 use Thelia\Domain\OrderApproval\DTO\OrderApprovalListFilter;
 use Thelia\Domain\OrderApproval\DTO\OrderApprovalView;
 use Thelia\Domain\OrderApproval\Exception\OrderApprovalAlreadyDecidedException;
@@ -120,19 +121,15 @@ class OrderApprovalController extends FlexyController
      * very same link: the signature names the request, the core checks it belongs to the buyer.
      */
     #[Route('/checkout/approval/resume', name: 'checkout.approval.resume', methods: ['GET'])]
-    public function resume(Request $request, OrderApprovalResumer $resumer, QuoteCartSwitcher $switcher, Session $session): Response
+    public function resume(Request $request, OrderApprovalResumer $resumer, OrderApprovalLinks $links, QuoteCartSwitcher $switcher, Session $session): Response
     {
         $customer = $this->signedInCustomer();
 
         try {
             $cart = $resumer->resume($request->getUri(), $customer);
-        } catch (OrderApprovalLinesUnavailableException $unavailable) {
+        } catch (OrderApprovalLinesUnavailableException) {
             // The request exists and is the buyer's: its page says which lines can no longer be ordered.
-            $this->addFlash('error', $this->translator->trans('Some products of this order can no longer be ordered: %lines%', [
-                '%lines%' => implode(', ', array_map(static fn ($line): string => $line->title, $unavailable->lines)),
-            ]));
-
-            return $this->generateRedirect($this->generateUrl('account_approvals'));
+            return $this->generateRedirect($this->generateUrl('account.approval.show', ['approvalRequestId' => $links->requestIdOfResumeUrl($request->getUri())]));
         } catch (OrderApprovalInProgressException) {
             $this->addFlash('error', $this->translator->trans('This link is being followed at this very moment. Please try again in a few seconds.'));
 
@@ -270,13 +267,17 @@ class OrderApprovalController extends FlexyController
         $view = $this->viewOf($reader, $approvalRequestId, $customer);
         $request = $reader->find($approvalRequestId) ?? throw new NotFoundHttpException();
         $isRequester = $view->requesterId === (int) $customer->getId();
+        // The buyer who asked, once accepted: the same link the e-mail carries, for who lost it.
+        $isToBePaid = $isRequester && OrderApprovalStatus::Accepted === $view->status && null === $view->orderId;
+        // A product deleted since cannot be put back in a cart: the link would only lead here again.
+        $goneLines = $isToBePaid ? array_values(array_filter($view->lines, static fn (OrderApprovalLineView $line): bool => null === $line->productId || null === $line->productSaleElementsId)) : [];
 
         return $this->render('account-approval', [
             'approval' => $view,
             'mayDecide' => $view->isDecidable() && $access->mayDecide($customer, $request),
             'isRequester' => $isRequester,
-            // The buyer who asked, once accepted: the same link the e-mail carries, for who lost it.
-            'resumeUrl' => $isRequester && OrderApprovalStatus::Accepted === $view->status && null === $view->orderId ? $links->resumeUrl($request) : null,
+            'resumeUrl' => $isToBePaid && [] === $goneLines ? $links->resumeUrl($request) : null,
+            'goneLines' => $goneLines,
             'notice' => $this->noticeOf($this->getRequest()),
         ] + $extra, $status);
     }

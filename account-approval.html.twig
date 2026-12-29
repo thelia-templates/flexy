@@ -47,6 +47,14 @@
                 </div>
             {% endif %}
 
+            {% if goneLines|default([])|length %}
+                <div class="SnackBar bg-error-lightest border-error SnackBar--error" data-testid="approval-lines-gone">
+                    <div class="SnackBar-content">
+                        <div class="SnackBar-message">{{ 'Some products of this order can no longer be ordered: %lines%'|trans({'%lines%': goneLines|map(line => line.title)|join(', ')}) }}</div>
+                    </div>
+                </div>
+            {% endif %}
+
             <header class="flex flex-col gap-2">
                 <h2 class="h4">{{ 'Request'|trans }} #{{ approval.id }}</h2>
                 <p class="paragraph-2" data-testid="approval-status">
