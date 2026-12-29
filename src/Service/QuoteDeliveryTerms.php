@@ -54,19 +54,18 @@ final readonly class QuoteDeliveryTerms
             return null;
         }
 
-        $named = $quote->getDeliveryModuleId();
+        return $this->activeCarrier($quote->getDeliveryModuleId()) ?? $this->activeCarrier($cart->getDeliveryModuleId());
+    }
 
-        if (null !== $named) {
-            $module = ModuleQuery::create()->findPk($named);
+    /**
+     * A carrier the shop switched off after the quote was sent holds the buyer to nothing: the core then lets
+     * them choose another one ({@see QuoteCartDeliveryGuard}).
+     */
+    private function activeCarrier(?int $moduleId): ?int
+    {
+        $module = null === $moduleId ? null : ModuleQuery::create()->findPk($moduleId);
 
-            if ($module instanceof Module && BaseModule::DELIVERY_MODULE_TYPE === (int) $module->getType()) {
-                return (int) $named;
-            }
-        }
-
-        $held = $cart->getDeliveryModuleId();
-
-        return null === $held ? null : (int) $held;
+        return $module instanceof Module && BaseModule::DELIVERY_MODULE_TYPE === (int) $module->getType() && 0 !== (int) $module->getActivate() ? $moduleId : null;
     }
 
     /**
