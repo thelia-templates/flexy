@@ -125,15 +125,14 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
         self::assertSame('Needed for monday', $this->fresh($request)->getBuyerComment());
     }
 
-    public function testTheApprovalsEntryOfTheMenuIsOnlyForWhoMayDecide(): void
+    public function testTheApprovalsEntryOfTheMenuIsForWhoMayDecideAndForWhoAsked(): void
     {
         [$buyer, $approver] = $this->buyerAndApprover();
         $link = 'a[href="/account/approvals"]';
 
         $this->signInAs($buyer);
-        self::assertCount(0, $this->get('/account')->filter($link), 'A buyer who cannot decide has no entry.');
-        $this->get('/account/approvals');
-        self::assertSame(403, $this->statusCode(), 'And the list refuses them, not only the menu.');
+        self::assertCount(0, $this->get('/account')->filter($link), 'A buyer who cannot decide and asked for nothing has no entry.');
+        self::assertCount(1, $this->get('/account/approvals')->filter('[data-testid="approval-list-empty"]'));
 
         $this->signInAs($approver);
         self::assertGreaterThan(0, $this->get('/account')->filter($link)->count());
@@ -142,6 +141,31 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
 
         $this->signInAs($this->customer());
         self::assertCount(0, $this->get('/account')->filter($link), 'Nor a customer of no company.');
+        $this->get('/account/approvals');
+        self::assertSame(404, $this->statusCode());
+    }
+
+    public function testTheBuyerFindsTheirOwnRequestsInTheAccountAndNotTheOnesOfTheirColleagues(): void
+    {
+        [$buyer, $approver, $company] = $this->buyerAndApprover();
+        $colleague = $this->buyer($company);
+        $this->companies->changeLimits($colleague, '200', null, null);
+        $theirs = $this->submitOverTheLimit($colleague);
+        $accepted = $this->submitOverTheLimit($buyer);
+        $this->getService(OrderApprovalDecider::class)->accept((int) $accepted->getId(), OrderApprovalActor::customer($approver));
+        $pending = $this->submitOverTheLimit($buyer);
+
+        $this->signInAs($buyer);
+        self::assertGreaterThan(0, $this->get('/account')->filter('a[href="/account/approvals"]')->count());
+        $page = $this->get('/account/approvals');
+
+        self::assertSame(200, $this->statusCode());
+        self::assertEqualsCanonicalizing(
+            ['/account/approvals/'.$accepted->getId(), '/account/approvals/'.$pending->getId()],
+            $page->filter('[data-testid="approval-list-item"] a')->each(static fn ($link): string => (string) $link->attr('href')),
+            'Whatever became of them.',
+        );
+        self::assertStringNotContainsString('/account/approvals/'.$theirs->getId(), $page->html());
     }
 
     public function testTheListHoldsTheRequestsOfTheCompanyOfTheApproverAndNoOtherOne(): void

@@ -20,7 +20,7 @@
 {% block body %}
     <twig:Layouts:Subheader:Account
         title="{{ 'Order approval'|trans }}"
-        selected="{{ mayDecide or not isRequester ? 'approvals' : 'orders' }}"
+        selected="approvals"
         :breadcrumb="[
             {title: 'My account'|trans, url: path('account_index')},
             {title: 'Approvals'|trans, url: path('account_approvals')},
