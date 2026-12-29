@@ -65,6 +65,10 @@ class AccountCompanyController extends FlexyController
 
     private const REGISTER_FORM_NAME = 'flexybundle_form_customer_register_form';
 
+    private const TYPED_INVITATION = 'company_invitation_typed';
+
+    private const TYPED_BUYER = 'company_buyer_typed';
+
     #[Route('', name: '', methods: ['GET'])]
     public function index(CompanyAccount $companyAccount): Response
     {
@@ -134,6 +138,8 @@ class AccountCompanyController extends FlexyController
             'currentCustomerId' => $companyAccount->customer()?->getId(),
             'ownLimits' => $this->ownLimits($companyAccount),
             'currencySymbol' => (string) Currency::getDefaultCurrency()->getSymbol(),
+            'typed' => $this->getSession()->getFlashBag()->get(self::TYPED_INVITATION),
+            'typedBuyer' => $this->getSession()->getFlashBag()->get(self::TYPED_BUYER),
         ]);
     }
 
@@ -155,11 +161,20 @@ class AccountCompanyController extends FlexyController
                 $caller,
                 $buyerId,
                 $this->optionalTextOf($request, 'role'),
-                $this->optionalTextOf($request, 'order_limit'),
-                $this->optionalTextOf($request, 'period_limit'),
+                $this->amountOf($request, 'order_limit'),
+                $this->amountOf($request, 'period_limit'),
                 $this->optionalTextOf($request, 'period'),
             ));
         } catch (HttpExceptionInterface $exception) {
+            // The row comes back with what was typed, as the invitation does.
+            $typed = ['id' => $buyerId];
+
+            foreach (['role', 'order_limit', 'period_limit', 'period'] as $field) {
+                $typed[$field] = $this->textOf($request, $field);
+            }
+
+            $this->getSession()->getFlashBag()->set(self::TYPED_BUYER, $typed);
+
             return $this->back('account_company_buyers', $this->errorOf($exception, ['409' => 'last_administrator', '403' => 'beyond_your_rights']));
         }
 
@@ -205,7 +220,7 @@ class AccountCompanyController extends FlexyController
         $roleCode = $this->textOf($request, 'role');
 
         if (null === $issuer || null === $company || false === filter_var($email, \FILTER_VALIDATE_EMAIL) || '' === $roleCode) {
-            return $this->back('account_company_buyers', 'invalid_invitation');
+            return $this->refusedInvitation($request, 'invalid_invitation');
         }
 
         $limits = $this->invitedLimits($request, $companyAccount);
@@ -219,7 +234,7 @@ class AccountCompanyController extends FlexyController
                 ...$limits,
             ));
         } catch (HttpExceptionInterface $exception) {
-            return $this->back('account_company_buyers', $this->errorOf($exception, ['429' => 'too_many_invitations', '409' => 'already_a_buyer', '403' => 'beyond_your_rights']));
+            return $this->refusedInvitation($request, $this->errorOf($exception, ['429' => 'too_many_invitations', '409' => 'already_a_buyer', '403' => 'beyond_your_rights']));
         }
 
         try {
@@ -228,10 +243,24 @@ class AccountCompanyController extends FlexyController
             // The class only: what a mailer says may quote the address.
             $this->logger->error(\sprintf('Error during company invitation sending: %s.', $throwable::class));
 
-            return $this->back('account_company_buyers', 'invitation_not_sent');
+            return $this->refusedInvitation($request, 'invitation_not_sent');
         }
 
         return $this->back('account_company_buyers', 'invitation_sent', true);
+    }
+
+    // What was typed comes back with the refusal, for the buyer to correct instead of typing it again.
+    private function refusedInvitation(Request $request, string $notice): RedirectResponse
+    {
+        $typed = [];
+
+        foreach (['email', 'role', 'order_limit', 'period_limit', 'period'] as $field) {
+            $typed[$field] = $this->textOf($request, $field);
+        }
+
+        $this->getSession()->getFlashBag()->set(self::TYPED_INVITATION, $typed);
+
+        return $this->back('account_company_buyers', $notice);
     }
 
     /**
@@ -437,7 +466,7 @@ class AccountCompanyController extends FlexyController
     private function invitedLimits(Request $request, CompanyAccount $companyAccount): array
     {
         $own = $this->ownLimits($companyAccount);
-        $periodLimit = $this->optionalTextOf($request, 'period_limit');
+        $periodLimit = $this->amountOf($request, 'period_limit');
         $period = $this->optionalTextOf($request, 'period');
 
         if (null === $periodLimit) {
@@ -447,7 +476,15 @@ class AccountCompanyController extends FlexyController
             $period ??= $own['period'];
         }
 
-        return [$this->optionalTextOf($request, 'order_limit') ?? $own['orderLimit'], $periodLimit, $period];
+        return [$this->amountOf($request, 'order_limit') ?? $own['orderLimit'], $periodLimit, $period];
+    }
+
+    // An amount as buyers write it: "1 250,50" is read "1250.50", as the back-office does.
+    private function amountOf(Request $request, string $field): ?string
+    {
+        $value = $this->optionalTextOf($request, $field);
+
+        return null === $value ? null : str_replace([' ', "\u{00A0}", "\u{202F}", ','], ['', '', '', '.'], $value);
     }
 
     private function plainAmount(?string $amount): ?string

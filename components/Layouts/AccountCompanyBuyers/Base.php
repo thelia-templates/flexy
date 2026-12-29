@@ -41,6 +41,9 @@ class Base
 
     public ?int $currentCustomerId = null;
 
+    /** @var array<string, int|string> what was typed on the row whose change was just refused, with its id */
+    public array $typed = [];
+
     public function __construct(private readonly FormatService $format)
     {
     }
