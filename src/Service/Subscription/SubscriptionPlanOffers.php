@@ -104,7 +104,7 @@ final readonly class SubscriptionPlanOffers
                 'commitmentCount' => null === $plan->getCommitmentCount() ? null : (int) $plan->getCommitmentCount(),
                 'pausable' => 1 === (int) $plan->getPausable(),
                 'priceUntaxed' => $untaxed,
-                'priceTaxed' => (float) $product->getTaxedPrice($country, $untaxed),
+                'priceTaxed' => (float) $product->getTaxedPrice($country, $untaxed, null, $currency),
             ];
         }
 

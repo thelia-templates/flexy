@@ -15,14 +15,19 @@ declare(strict_types=1);
 namespace FlexyBundle\Tests\Component;
 
 use FlexyBundle\Service\Subscription\SubscriptionLineView;
+use FlexyBundle\Service\Subscription\SubscriptionPlanOffers;
 use Symfony\Component\Clock\Clock;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\DomCrawler\Crawler;
+use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Subscription\SubscriptionFactory;
+use Thelia\Domain\Taxation\TaxEngine\TaxType\FixAmountTaxType;
+use Thelia\Model\Country;
 use Thelia\Model\Currency;
 use Thelia\Model\Product;
 use Thelia\Model\SubscriptionPlan;
 use Thelia\Model\SubscriptionPlanPrice;
+use Thelia\Model\TaxRuleCountry;
 use Thelia\Test\FixtureFactory;
 use Thelia\Domain\Pricing\PriceVisibility\PriceDisplayMode;
 use Thelia\Test\IntegrationTestCase;
@@ -68,6 +73,28 @@ final class SubscriptionProductSheetTest extends IntegrationTestCase
         self::assertStringContainsString('Commitment of 3 installments', $text);
         self::assertMatchesRegularExpression('/€\s?1[0-9]\.[0-9]{2}/', $text, 'The price of one installment, in the currency of the visitor.');
         self::assertStringContainsString('One-time purchase', $crawler->filter('[data-testid="subscription-plans"]')->text());
+    }
+
+    public function testAFixedAmountOfTaxOfAnInstallmentFollowsTheCurrencyOfTheVisitor(): void
+    {
+        $factory = $this->createFixtureFactory();
+        $taxRule = $factory->taxRule(['isDefault' => false]);
+        $tax = $factory->tax(['type' => FixAmountTaxType::class, 'requirements' => ['amount' => '3'], 'title' => 'Eco-participation']);
+        (new TaxRuleCountry())->setTaxRuleId($taxRule->getId())->setCountryId(Country::getDefaultCountry()->getId())->setTaxId($tax->getId())->setPosition(1)->save();
+        $currency = $factory->currency(['code' => 'ZZD', 'symbol' => 'Z', 'rate' => 2.0]);
+        $product = $factory->product($factory->category(), $taxRule, $currency, ['baseQuantity' => 5, 'basePrice' => 10.0]);
+        $this->plan($product, '10.000000');
+        $session = $this->getService('request_stack')->getMainRequest()?->getSession();
+        self::assertInstanceOf(Session::class, $session);
+        $session->setCurrency($currency);
+
+        try {
+            $offer = self::getContainer()->get(SubscriptionPlanOffers::class)->forProduct((int) $product->getId())[0];
+        } finally {
+            $session->setCurrency(Currency::getDefaultCurrency());
+        }
+
+        self::assertSame([20.0, 26.0], [$offer['priceUntaxed'], $offer['priceTaxed']]);
     }
 
     public function testAVisitorWhoIsNotSignedInSeesThePlansDisabledWithAnInvitationToSignIn(): void

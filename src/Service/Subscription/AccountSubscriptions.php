@@ -99,10 +99,11 @@ final readonly class AccountSubscriptions
         $saleElements = $subscription->getProductSaleElements();
         $product = $saleElements?->getProduct();
         $unitPrice = (float) $subscription->getUnitPrice();
+        $currency = CurrencyQuery::create()->findPk($subscription->getCurrencyId());
         $price = $this->priceDisplay->pick(
             $this->priceDisplay->forVisitor(),
             $unitPrice,
-            null === $product ? $unitPrice : (float) $product->getTaxedPrice($this->taxEngine->getDeliveryCountry(), $unitPrice),
+            null === $product ? $unitPrice : (float) $product->getTaxedPrice($this->taxEngine->getDeliveryCountry(), $unitPrice, null, $currency),
         );
 
         return [
@@ -120,7 +121,7 @@ final readonly class AccountSubscriptions
             'installmentsBilled' => (int) $subscription->getInstallmentsBilled(),
             'pausable' => 1 === (int) $subscription->getPausable(),
             'price' => $price,
-            'currencyCode' => (string) (CurrencyQuery::create()->findPk($subscription->getCurrencyId())?->getCode() ?? ''),
+            'currencyCode' => (string) ($currency?->getCode() ?? ''),
             'nextBillingAt' => $subscription->getNextBillingAt('Y-m-d'),
             'currentPeriodEnd' => $subscription->getCurrentPeriodEnd('Y-m-d'),
             'cancelAt' => $subscription->getCancelAt('Y-m-d'),
