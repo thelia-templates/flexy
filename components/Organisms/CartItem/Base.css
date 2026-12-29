@@ -162,6 +162,10 @@
   }
 }
 
+.CartItem-quantityUnit {
+  padding-inline-end: 0.25rem;
+}
+
 .CartItem-actions {
   display: flex;
   width: 100%;
