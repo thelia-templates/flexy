@@ -15,18 +15,29 @@ declare(strict_types=1);
 namespace FlexyBundle\Tests\Integration;
 
 use FlexyBundle\DTO\CartItemDto;
+use FlexyBundle\Service\CartNextPriceTier;
 use Symfony\UX\TwigComponent\ComponentRendererInterface;
+use Thelia\Core\Security\SecurityContext;
+use Thelia\Domain\Cart\DTO\PricedCartLine;
+use Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface;
+use Thelia\Domain\Catalog\Product\ProductTaxedPriceResolver;
+use Thelia\Domain\Pricing\PriceVisibility\PriceTierPublisher;
+use Thelia\Domain\Taxation\TaxEngine\TaxType\FixAmountTaxType;
 use Thelia\Model\Cart as CartModel;
 use Thelia\Model\CartItem as CartItemModel;
 use Thelia\Model\CartQuery;
+use Thelia\Model\Country;
 use Thelia\Model\Currency;
 use Thelia\Model\CurrencyQuery;
+use Thelia\Model\Customer;
 use Thelia\Model\CustomerGroupQuery;
 use Thelia\Model\PriceList;
 use Thelia\Model\PriceListAssignment;
 use Thelia\Model\PriceListItem;
 use Thelia\Model\Product;
 use Thelia\Model\ProductSaleElements;
+use Thelia\Model\TaxRule;
+use Thelia\Model\TaxRuleCountry;
 use Thelia\Test\IntegrationTestCase;
 use Thelia\Test\Trait\RecordsSqlQueries;
 
@@ -183,7 +194,7 @@ final class CartNextPriceTierTest extends IntegrationTestCase
         self::assertSame(0, $this->cartItems()[0]->nextTierMissing);
     }
 
-    public function testTheTiersOfAFiveProductCartAreReadOncePerProduct(): void
+    public function testTheTiersOfAFiveProductCartAreReadTogether(): void
     {
         for ($index = 0; $index < 5; ++$index) {
             $this->line($this->productWithTiers(), 3);
@@ -195,10 +206,10 @@ final class CartNextPriceTierTest extends IntegrationTestCase
         });
         $tierReads = array_filter($statements, static fn (string $statement): bool => str_contains($statement, 'FROM `price_list_item`'));
 
-        self::assertCount(5, $tierReads);
+        self::assertCount(1, $tierReads);
     }
 
-    public function testTwoLinesAreReadWithOneCallPerProduct(): void
+    public function testEachProductAnnouncesItsOwnNextTier(): void
     {
         $first = $this->productWithTiers();
         $second = $this->productWithTiers();
@@ -208,6 +219,50 @@ final class CartNextPriceTierTest extends IntegrationTestCase
         $items = $this->cartItems();
 
         self::assertSame([2, 3], [$items[0]->nextTierMissing, $items[1]->nextTierMissing]);
+    }
+
+    public function testALineCarryingWhatAModuleAddsAnnouncesNothing(): void
+    {
+        $plain = $this->line($this->productWithTiers(), 3);
+        $engraved = $this->line($this->productWithTiers(), 3, ['price' => '105.000000', 'promoPrice' => '105.000000']);
+        $provider = new class((int) $engraved->getId()) implements CartLineSupplementProviderInterface {
+            public function __construct(private readonly int $lineId)
+            {
+            }
+
+            public function supplementsOf(array $lines, Currency $currency, ?Customer $customer): array
+            {
+                return array_map(
+                    static fn (PricedCartLine $line): float => 5.0,
+                    array_filter($lines, fn (PricedCartLine $line): bool => (int) $line->line->getId() === $this->lineId),
+                );
+            }
+        };
+        $container = static::getContainer();
+
+        $announced = (new CartNextPriceTier(
+            $container->get(PriceTierPublisher::class),
+            $container->get(SecurityContext::class),
+            $container->get('request_stack'),
+            $container->get(ProductTaxedPriceResolver::class),
+            [$provider],
+        ))->forLines([$plain, $engraved]);
+
+        self::assertSame([(int) $plain->getId()], array_keys($announced));
+        self::assertSame(108.0, $announced[(int) $plain->getId()]['taxedPrice']);
+    }
+
+    public function testAFixedAmountOfTaxIsAnnouncedInTheCurrencyOfTheCart(): void
+    {
+        $factory = $this->createFixtureFactory();
+        $this->currency = $factory->currency(['code' => 'ZZD', 'symbol' => 'Z', 'rate' => 2.0, 'byDefault' => 0]);
+        static::getContainer()->get('request_stack')->getMainRequest()->getSession()->setCurrency($this->currency);
+        $taxRule = $factory->taxRule(['isDefault' => false]);
+        $tax = $factory->tax(['type' => FixAmountTaxType::class, 'requirements' => ['amount' => '3'], 'title' => 'Eco-participation']);
+        (new TaxRuleCountry())->setTaxRuleId($taxRule->getId())->setCountryId(Country::getDefaultCountry()->getId())->setTaxId($tax->getId())->setPosition(1)->save($this->getPropelConnection());
+        $this->line($this->productWithTiers(taxRule: $taxRule), 3);
+
+        self::assertSame(96.0, $this->cartItems()[0]->nextTierTaxedPrice, '90 and 3 of the default currency at the rate of 2.');
     }
 
     public function testAQuotedLineAnnouncesNothing(): void
@@ -259,10 +314,10 @@ final class CartNextPriceTierTest extends IntegrationTestCase
     /**
      * @param array<int, string> $tiers price by minimum quantity
      */
-    private function productWithTiers(array $tiers = [5 => '90.000000', 10 => '85.000000']): Product
+    private function productWithTiers(array $tiers = [5 => '90.000000', 10 => '85.000000'], ?TaxRule $taxRule = null): Product
     {
         $factory = $this->createFixtureFactory();
-        $product = $factory->product($factory->category(), $factory->taxRule(), $this->currency, ['basePrice' => 100.0, 'baseQuantity' => 100]);
+        $product = $factory->product($factory->category(), $taxRule ?? $factory->taxRule(), $this->currency, ['basePrice' => 100.0, 'baseQuantity' => 100]);
         $pse = $product->getProductSaleElementss()->getFirst();
         \assert($pse instanceof ProductSaleElements);
 
