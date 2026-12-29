@@ -17,6 +17,7 @@ namespace FlexyBundle\Components\Forms\Address;
 use FlexyBundle\Event\CheckoutEvents;
 use FlexyBundle\Form\AddressEditForm;
 use FlexyBundle\Service\GuestCheckoutGate;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormInterface;
 use Symfony\UX\LiveComponent\Attribute\AsLiveComponent;
 use Symfony\UX\LiveComponent\Attribute\LiveAction;
@@ -25,9 +26,11 @@ use Symfony\UX\LiveComponent\ComponentToolsTrait;
 use Symfony\UX\LiveComponent\ComponentWithFormTrait;
 use Symfony\UX\LiveComponent\DefaultActionTrait;
 use Thelia\Core\Form\FormServiceInterface;
+use Thelia\Core\Translation\Translator;
 use Thelia\Domain\Addressing\Exception\AddressNotFoundException;
 use Thelia\Domain\Addressing\Service\AddressAccess;
 use Thelia\Domain\Addressing\Service\AddressService;
+use Thelia\Domain\Company\Exception\CompanyBillingAddressProtectedException;
 use Thelia\Domain\Customer\CustomerFacade;
 use Thelia\Domain\Customer\Exception\CustomerException;
 
@@ -140,6 +143,13 @@ class Base
             $this->addressService->updateOrCreateAddress($this->addressId, $this->getForm());
         } catch (AddressNotFoundException|CustomerException) {
             // The address was not the customer's: fail closed rather than 500 the component.
+            return;
+        } catch (CompanyBillingAddressProtectedException $refusal) {
+            $form = $this->getForm();
+            ($form->has('company') ? $form->get('company') : $form)->addError(new FormError(Translator::getInstance()->trans($refusal->getMessage())));
+            // The view was built by the submission, before this error.
+            $this->formView = null;
+
             return;
         }
 

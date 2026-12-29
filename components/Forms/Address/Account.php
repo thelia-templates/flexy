@@ -27,6 +27,7 @@ use Thelia\Domain\Addressing\Service\AddressAccess;
 use Thelia\Domain\Addressing\Service\AddressService;
 use Thelia\Domain\Customer\CustomerFacade;
 use Thelia\Model\AddressQuery;
+use Thelia\Model\CompanyQuery;
 
 /**
  * Account variant of the address form. Unlike the checkout sibling it posts to a
@@ -80,6 +81,15 @@ class Account
         }
 
         return $form;
+    }
+
+    /**
+     * The name and the identifiers of the address a company is invoiced at are the company's: the
+     * core keeps them as the company holds them, so the form shows them and does not take them.
+     */
+    public function getInvoicedCompanyName(): ?string
+    {
+        return null === $this->addressId ? null : CompanyQuery::create()->findOneByBillingAddressId($this->addressId)?->getName();
     }
 
     /**

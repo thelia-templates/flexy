@@ -24,12 +24,16 @@
         {{ form_row(form.lastname) }}
     </div>
 
-    {{ form_row(form.company) }}
+    {% set invoicedCompany = this.invoicedCompanyName %}
+    {% set companyIdentity = invoicedCompany is not null
+        ? {disabled: true, help: 'Your company is invoiced at this address: this is changed on the page of the company.'|trans}
+        : {} %}
+    {{ form_row(form.company, invoicedCompany is null ? {} : companyIdentity|merge({value: invoicedCompany})) }}
     {% if form.siret is defined %}
-        {{ form_row(form.siret, {attr: {dir: 'ltr'}}) }}
+        {{ form_row(form.siret, companyIdentity|merge({attr: {dir: 'ltr'}})) }}
     {% endif %}
     {% if form.vat_number is defined %}
-        {{ form_row(form.vat_number, {attr: {dir: 'ltr'}}) }}
+        {{ form_row(form.vat_number, companyIdentity|merge({attr: {dir: 'ltr'}})) }}
     {% endif %}
     {{ form_row(form.address1) }}
     {{ form_row(form.address2) }}
