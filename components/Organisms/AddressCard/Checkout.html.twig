@@ -35,7 +35,7 @@
             {{ 'Modify'|trans }}
         </button>
 
-        {% if (not this.address.isDefault or not this.ownedByCustomer) and not this.billsCompany %}
+        {% if not this.address.isDefault and not this.billsCompany %}
             <button
                 type="button"
                 {% if disabled %}disabled{% endif %}

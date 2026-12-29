@@ -82,7 +82,7 @@
                     {{ 'Modify'|trans }}
                 </a>
 
-                {% if (not address.isDefault or not this.ownedByCustomer) and not this.billsCompany %}
+                {% if not address.isDefault and not this.billsCompany %}
                     <button
                         type="button"
                         {% if disabled %}disabled{% endif %}
