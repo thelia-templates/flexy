@@ -16,6 +16,7 @@ namespace FlexyBundle\Controller;
 
 use FlexyBundle\Service\CheckoutStepRouteResolver;
 use FlexyBundle\Service\CollectionPaginator;
+use FlexyBundle\Service\CompanyAccount;
 use FlexyBundle\Service\QuoteApproval;
 use Propel\Runtime\ActiveQuery\Criteria;
 use Psr\Clock\ClockInterface;
@@ -56,6 +57,7 @@ use Thelia\Model\Cart;
 use Thelia\Model\CartItemQuery;
 use Thelia\Model\ConfigQuery;
 use Thelia\Model\Customer;
+use Thelia\Model\OrderQuery;
 use Thelia\Model\Quote;
 use Thelia\Model\QuoteQuery;
 
@@ -167,17 +169,25 @@ class AccountQuoteController extends FlexyController
     }
 
     #[Route('/quote/{quoteId}', name: 'quote', requirements: ['quoteId' => '\d+'], methods: ['GET'])]
-    public function quote(DataAccessService $dataAccessService, QuoteAccess $access, int $quoteId): Response
+    public function quote(DataAccessService $dataAccessService, QuoteAccess $access, CompanyAccount $companyAccount, int $quoteId): Response
     {
         $this->readableQuote($access, $quoteId);
 
         // The template reads the quote through the API: if that comes back empty it would render
         // an empty shell in 200. Memoized, so this costs nothing extra.
-        if (!\is_array($dataAccessService->resources('/api/front/account/quotes/'.$quoteId))) {
+        $quote = $dataAccessService->resources('/api/front/account/quotes/'.$quoteId);
+
+        if (!\is_array($quote)) {
             throw new NotFoundHttpException();
         }
 
-        return $this->render('account-quote', ['quoteId' => $quoteId]);
+        // A colleague may have ordered the quote: its order is only linked for who may read it.
+        $order = isset($quote['orderId']) ? OrderQuery::create()->findPk((int) $quote['orderId']) : null;
+
+        return $this->render('account-quote', [
+            'quoteId' => $quoteId,
+            'mayReadOrder' => null !== $order && $companyAccount->canAccessOrder($order),
+        ]);
     }
 
     /**
