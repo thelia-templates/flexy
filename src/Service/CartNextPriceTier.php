@@ -14,9 +14,13 @@ declare(strict_types=1);
 
 namespace FlexyBundle\Service;
 
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Core\Security\SecurityContext;
+use Thelia\Domain\Cart\DTO\PricedCartLine;
+use Thelia\Domain\Cart\Service\CartLineSupplementProviderInterface;
+use Thelia\Domain\Catalog\Product\ProductTaxedPriceResolver;
 use Thelia\Domain\Pricing\PriceVisibility\PriceTierPublisher;
 use Thelia\Model\CartItem;
 use Thelia\Model\Currency;
@@ -27,17 +31,23 @@ use Thelia\Model\Customer;
  * how many more units make the unit price drop below what the line pays now, and to what.
  *
  * The tiers are the ones the core publishes for the buyer (PriceTierPublisher, the `priceTiers` of the front
- * API): nothing is priced here. They are read once per product of the cart, never once per line.
+ * API): nothing is priced here. They are read once for all the lines of the cart.
  *
  * The units missing are counted as the cart prices the tier: on the units of the combination its lines hold
  * together (CartLinePricer), gifts, packs, subscriptions and quoted lines left out.
  */
 final readonly class CartNextPriceTier
 {
+    /**
+     * @param iterable<CartLineSupplementProviderInterface> $supplementProviders
+     */
     public function __construct(
         private PriceTierPublisher $tierPublisher,
         private SecurityContext $securityContext,
         private RequestStack $requestStack,
+        private ProductTaxedPriceResolver $taxedPriceResolver,
+        #[AutowireIterator(CartLineSupplementProviderInterface::TAG)]
+        private iterable $supplementProviders = [],
     ) {
     }
 
@@ -49,7 +59,7 @@ final readonly class CartNextPriceTier
     public function forLines(iterable $lines): array
     {
         $candidates = [];
-        $saleElementsByProduct = [];
+        $saleElementsIds = [];
         $unitsBySaleElement = [];
 
         foreach ($lines as $line) {
@@ -63,7 +73,7 @@ final readonly class CartNextPriceTier
             }
 
             $candidates[] = $line;
-            $saleElementsByProduct[(int) $line->getProductId()][(int) $line->getProductSaleElementsId()] = (int) $line->getProductSaleElementsId();
+            $saleElementsIds[(int) $line->getProductSaleElementsId()] = (int) $line->getProductSaleElementsId();
         }
 
         if ([] === $candidates) {
@@ -72,15 +82,10 @@ final readonly class CartNextPriceTier
 
         $currency = $this->currency();
         $customer = $this->customer();
-        $tiers = [];
-
-        foreach ($saleElementsByProduct as $productId => $saleElementsIds) {
-            foreach ($this->tierPublisher->forProduct($productId, array_values($saleElementsIds), $currency, $customer) as $saleElementsId => $published) {
-                $tiers[$saleElementsId] = $published;
-            }
-        }
-
+        // Without a product, the publisher reads the sale elements of the whole cart at once and leaves the taxes out.
+        $tiers = $this->tierPublisher->forProduct(null, array_values($saleElementsIds), $currency, $customer);
         $next = [];
+        $announcing = [];
 
         foreach ($candidates as $line) {
             $quantity = floor($unitsBySaleElement[(int) $line->getProductSaleElementsId()] ?? (float) $line->getQuantity());
@@ -97,14 +102,52 @@ final readonly class CartNextPriceTier
                     'missing' => (int) ($tier['minQuantity'] - $quantity),
                     'quantity' => (int) $tier['minQuantity'],
                     'price' => $tier['price'],
-                    'taxedPrice' => $tier['taxedPrice'],
+                    'taxedPrice' => null,
                 ];
+                $announcing[(int) $line->getId()] = $line;
 
                 break;
             }
         }
 
+        $announcing = array_diff_key($announcing, $this->supplemented($announcing, $currency, $customer));
+        $this->taxedPriceResolver->preload(array_map(static fn (CartItem $line): int => (int) $line->getProductId(), $announcing));
+        $next = array_intersect_key($next, $announcing);
+
+        foreach ($announcing as $lineId => $line) {
+            $next[$lineId]['taxedPrice'] = $this->taxedPriceResolver->taxedPrice((int) $line->getProductId(), $next[$lineId]['price'], $currency);
+        }
+
         return $next;
+    }
+
+    /**
+     * The lines a module adds an amount to. The tiers do not hold it and what it comes to at the next one is not
+     * known, so such a line announces no price rather than a wrong one.
+     *
+     * @param array<int, CartItem> $lines by line id
+     *
+     * @return array<int, true> by line id
+     */
+    private function supplemented(array $lines, Currency $currency, ?Customer $customer): array
+    {
+        if ([] === $lines) {
+            return [];
+        }
+
+        $priced = array_map(
+            static fn (CartItem $line): PricedCartLine => new PricedCartLine($line, (float) $line->getPrice(), (float) $line->getPromoPrice(), (bool) $line->getPromo()),
+            $lines,
+        );
+        $supplements = [];
+
+        foreach ($this->supplementProviders as $provider) {
+            foreach ($provider->supplementsOf($priced, $currency, $customer) as $lineId => $supplement) {
+                $supplements[$lineId] = ($supplements[$lineId] ?? 0.0) + $supplement;
+            }
+        }
+
+        return array_map(static fn (): bool => true, array_filter($supplements, static fn (float $supplement): bool => 0.0 !== $supplement));
     }
 
     /**
