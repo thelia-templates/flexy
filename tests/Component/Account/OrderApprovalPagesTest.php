@@ -323,6 +323,8 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
         self::assertSame(200, $this->statusCode(), 'The payment step of the tunnel, no screen in between.');
         self::assertStringContainsString('Payment', $page->filter('title')->text(), 'The payment step.');
         self::assertSame(1, \Thelia\Model\CartQuery::create()->filterByOrderApprovalRequestId($request->getId())->count());
+        self::assertCount(1, $page->filter('.Summary'));
+        self::assertCount(0, $page->filter('.PromoCode'), 'A code has no place on an order that was approved with its discount.');
     }
 
     public function testThePaymentStepShowsTheOrderInTheCurrencyItWasApprovedIn(): void

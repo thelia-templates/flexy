@@ -32,6 +32,7 @@ use Thelia\Action\Coupon;
 use Thelia\Api\Service\DataAccess\AttributeAccessService;
 use Thelia\Domain\Cart\CartFacade;
 use Thelia\Domain\Localization\Service\LangService;
+use Thelia\Domain\OrderApproval\Service\OrderApprovalPlacement;
 
 #[AsLiveComponent]
 class Checkout
@@ -66,6 +67,7 @@ class Checkout
         // as the core does, the sum of the quantities.
         private readonly ?CartItemCount $itemCount = null,
         private readonly ?QuoteDeliveryTerms $quoteTerms = null,
+        private readonly ?OrderApprovalPlacement $orderApprovalPlacement = null,
     ) {
     }
 
@@ -75,6 +77,15 @@ class Checkout
     public function isQuoteCart(): bool
     {
         return $this->quoteTerms?->isQuoteCart($this->cartFacade->getOrCreateFromSession()) ?? false;
+    }
+
+    /**
+     * The cart rebuilt from an accepted approval request holds the discount the approver saw: another code would send
+     * the order back to the approver, so the coupon form is not offered on it.
+     */
+    public function isApprovedCart(): bool
+    {
+        return $this->orderApprovalPlacement?->isStillApproved($this->cartFacade->getOrCreateFromSession()) ?? false;
     }
 
     /**

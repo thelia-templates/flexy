@@ -894,6 +894,7 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "You may not use this address on a quote.": "You may not use this address on a quote."
 "The day the goods are needed by cannot be in the past.": "The day the goods are needed by cannot be in the past."
 "A promo code cannot be used on a quote.": "A promo code cannot be used on a quote."
+"A promo code cannot be used on an approved order.": "A promo code cannot be used on an approved order."
 "The lines of a quote cannot be changed: ask the shop for another quote.": "The lines of a quote cannot be changed: ask the shop for another quote."
 "Your counter-proposal has been sent. The shop will answer with a new quote.": "Your counter-proposal has been sent. The shop will answer with a new quote."
 "You have declined this quote.": "You have declined this quote."
