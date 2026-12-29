@@ -22,6 +22,7 @@ use Thelia\Domain\OrderApproval\DTO\OrderApprovalView;
 use Thelia\Domain\OrderApproval\OrderApprovalActor;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalDecider;
 use Thelia\Domain\OrderApproval\Service\OrderApprovalLinks;
+use Thelia\Domain\SaleUnit\SaleUnitActivityChecker;
 use Thelia\Model\Company;
 use Thelia\Model\CurrencyQuery;
 use Thelia\Model\Customer;
@@ -325,6 +326,27 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
         self::assertSame(1, \Thelia\Model\CartQuery::create()->filterByOrderApprovalRequestId($request->getId())->count());
         self::assertCount(1, $page->filter('.Summary'));
         self::assertCount(0, $page->filter('.PromoCode'), 'A code has no place on an order that was approved with its discount.');
+    }
+
+    public function testTheLinkOfTheEmailPutsTheBuyerBackOnTheSaleUnitThatHasNoDomain(): void
+    {
+        [$buyer, $approver] = $this->buyerAndApprover();
+        $request = $this->submitOverTheLimit($buyer);
+        $unit = $this->factory->saleUnit(['url' => null]);
+        $this->getService(SaleUnitActivityChecker::class)->reset();
+        $request->setSaleUnitId($unit->getId())->save($this->getPropelConnection());
+        $this->getService(OrderApprovalDecider::class)->accept((int) $request->getId(), OrderApprovalActor::customer($approver));
+
+        $this->signInAsWithoutACart($buyer);
+        $this->client->request('GET', $this->resumeUrl($request));
+        $this->client->followRedirect();
+
+        self::assertSame(200, $this->statusCode());
+        self::assertSame(
+            (int) $unit->getId(),
+            (int) \Thelia\Model\CartQuery::create()->filterByOrderApprovalRequestId($request->getId())->findOne()?->getSaleUnitId(),
+            'The cart stays on the unit whose stock the order was approved on.',
+        );
     }
 
     public function testThePaymentStepShowsTheOrderInTheCurrencyItWasApprovedIn(): void
