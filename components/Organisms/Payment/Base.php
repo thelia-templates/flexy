@@ -38,6 +38,8 @@ use Thelia\Domain\Checkout\Service\ConsentAcceptanceStore;
 use Thelia\Domain\Checkout\Service\ConsentProvider;
 use Thelia\Domain\Localization\Service\LangService;
 use Thelia\Domain\Payment\Exception\CustomerPaymentMethodException;
+use Thelia\Domain\Sales\Impersonation\ImpersonationPaymentMode;
+use Thelia\Domain\Sales\Impersonation\ImpersonationService;
 
 #[AsLiveComponent]
 class Base
@@ -113,6 +115,8 @@ class Base
         private readonly CheckoutStockHold $stockHold,
         // Optional: a core without subscriptions has no such service, and a unit test builds this component by hand.
         private readonly ?SubscriptionLineView $subscriptionLineView = null,
+        // Optional: the service exists only in a core that carries the impersonation, and the CI of the theme installs the published one.
+        private readonly ?ImpersonationService $impersonation = null,
     ) {
     }
 
@@ -209,6 +213,17 @@ class Base
         }
 
         return $providers;
+    }
+
+    /**
+     * Whether nothing is offered because an administrator acts on behalf of the customer: the core
+     * then withholds the payment modules, and the step says so rather than show an empty list.
+     */
+    public function getPaymentForbiddenByImpersonation(): bool
+    {
+        return null !== $this->impersonation?->current()
+            && ImpersonationPaymentMode::Allowed !== $this->impersonation->paymentMode()
+            && [] === $this->getProviders();
     }
 
     /**

@@ -114,6 +114,16 @@
                 data-testid="checkout-on-account-refusal"
             />
         {% endif %}
+        {% if this.paymentForbiddenByImpersonation %}
+            <twig:Molecules:SnackBar:Base
+                variant="warning"
+                withIcon
+                role="alert"
+                class="my-5"
+                text="{{ 'Payment is not allowed while you act on behalf of a customer. The customer places their order from their own account.'|trans|escape('html') }}"
+                data-testid="checkout-impersonation-payment-refusal"
+            />
+        {% endif %}
         <div role="radiogroup" aria-labelledby="payment-method-title" {{ stimulus_controller('radio-group') }}>
             <ul class="flex flex-col gap-3.5 my-5">
                 {% for module in this.providers %}

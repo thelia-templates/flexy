@@ -40,6 +40,8 @@ use Thelia\Domain\Checkout\Service\CheckoutPaymentOffer;
 use Thelia\Domain\Checkout\Service\CheckoutProgressionService;
 use Thelia\Domain\Checkout\Service\ConsentGuard;
 use Thelia\Domain\Checkout\Service\Step\CheckoutStepProviderInterface;
+use Thelia\Domain\Sales\Impersonation\ImpersonationPaymentMode;
+use Thelia\Domain\Sales\Impersonation\ImpersonationService;
 use Thelia\Model\Cart;
 use Thelia\Model\CheckoutStep;
 use Thelia\Model\ModuleQuery;
@@ -103,6 +105,8 @@ class Base
         private readonly ContainerInterface $container,
         #[AutowireIterator('thelia.checkout.step_provider')]
         private readonly iterable $stepProviders = [],
+        // Optional: the service exists only in a core that carries the impersonation, and the CI of the theme installs the published one.
+        private readonly ?ImpersonationService $impersonation = null,
     ) {
     }
 
@@ -282,10 +286,14 @@ class Base
      *
      * @throws PropelException
      */
-    private function paymentReason(Cart $cart): string
+    private function paymentReason(Cart $cart): ?string
     {
         if (null === $cart->getPaymentModuleId()) {
-            return 'payment_method';
+            // With paying forbidden there is no method to choose: the step itself says why.
+            $payingIsForbidden = null !== $this->impersonation?->current()
+                && ImpersonationPaymentMode::Forbidden === $this->impersonation->paymentMode();
+
+            return $payingIsForbidden ? null : 'payment_method';
         }
 
         try {

@@ -928,6 +928,7 @@ Year: Jahr
 "You are using the shop on behalf of %customer%. What you do here is logged in your name.": "Sie nutzen den Shop im Namen von %customer%. Was Sie hier tun, wird unter Ihrem Namen protokolliert."
 "Back to the back office": "Zurück zum Backoffice"
 "While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.": "Solange Sie im Namen des Kunden handeln, können seine Kontaktdaten, sein Passwort und seine persönlichen Daten weder geändert noch heruntergeladen werden."
+"Payment is not allowed while you act on behalf of a customer. The customer places their order from their own account.": "Während Sie im Namen eines Kunden handeln, ist keine Zahlung möglich. Der Kunde bestellt selbst über sein eigenes Konto."
 "This payment link has expired or does not match your account. Your unpaid orders are in your account.": "Dieser Zahlungslink ist abgelaufen oder gehört nicht zu Ihrem Konto. Ihre unbezahlten Bestellungen finden Sie in Ihrem Konto."
 "This order has already been paid: there is nothing left to pay.": "Diese Bestellung wurde bereits bezahlt: Es ist nichts mehr zu zahlen."
 "This order was cancelled: it can no longer be paid.": "Diese Bestellung wurde storniert: Sie kann nicht mehr bezahlt werden."
