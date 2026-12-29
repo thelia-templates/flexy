@@ -58,6 +58,7 @@ use Thelia\Domain\Checkout\Exception\OrderApprovalRequestedException;
 use Thelia\Domain\Checkout\Exception\QuoteDeliveryImposedException;
 use Thelia\Domain\Checkout\Exception\QuoteRequiredException;
 use Thelia\Domain\Checkout\Service\CheckoutProgressionService;
+use Thelia\Domain\Checkout\Service\UnpaidOrderCoupons;
 use Thelia\Domain\Credit\Checkout\Exception\CreditOrderRefusedException;
 use Thelia\Domain\Customer\Service\AuthenticationReturnUrl;
 use Thelia\Domain\Localization\Service\LangService;
@@ -216,6 +217,7 @@ class CheckoutController extends FlexyController
         CheckoutTrail $trail,
         QuoteCartGuard $quoteCartGuard,
         GuestDeliveryAddress $guestDeliveryAddress,
+        ?UnpaidOrderCoupons $unpaidOrderCoupons = null,
     ): Response {
         $this->checkCheckoutAccess($guestCheckoutGate);
 
@@ -224,6 +226,10 @@ class CheckoutController extends FlexyController
         if (null !== $refusal = $this->sendBackIfTheShopSellsOnQuotesOnly($cart, $quoteCartGuard)) {
             return $refusal;
         }
+
+        // An order placed and left unpaid took its codes out of the session: this step shows the total it charges.
+        // (Null on a core that does not give them back.)
+        $unpaidOrderCoupons?->giveBackTo($cart);
 
         if ($routes->isOnePage()) {
             return $this->redirectToTheFirstIncompleteStep($cart, $progression, $routes);

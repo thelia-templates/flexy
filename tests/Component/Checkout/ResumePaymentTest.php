@@ -17,6 +17,7 @@ namespace FlexyBundle\Tests\Component\Checkout;
 use FlexyBundle\Tests\Support\HoldsStock;
 use FlexyBundle\Tests\Support\NonBalanceChargingTestPaymentModule;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Propel\Runtime\ActiveQuery\Criteria;
 use Propel\Runtime\Propel;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -25,6 +26,11 @@ use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\UriSigner;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Thelia\Condition\ConditionCollection;
+use Thelia\Condition\ConditionFactory;
+use Thelia\Condition\Implementation\MatchForEveryone;
+use Thelia\Core\Event\Coupon\CouponConsumeEvent;
+use Thelia\Core\Event\TheliaEvents;
 use Thelia\Core\HttpFoundation\Session\Session;
 use Thelia\Domain\Checkout\DTO\OrderPaymentRequest;
 use Thelia\Domain\Checkout\Enum\GuestCheckoutMode;
@@ -124,6 +130,42 @@ final class ResumePaymentTest extends IntegrationTestCase
 
         // The session that followed the link did not place the first order: the confirmation knows it all the same.
         self::assertStringContainsString((string) $standing[0]->getRef(), (string) $this->request('/checkout/confirm')->getContent());
+    }
+
+    /**
+     * The code left the session with the order: the step shows, then charges, the total of the reminder.
+     */
+    public function testTheLinkKeepsTheDiscountOfTheCodeTheOrderWasPlacedWith(): void
+    {
+        $factory = $this->createFixtureFactory();
+        $conditions = new ConditionCollection();
+        $conditions[] = $this->getService(MatchForEveryone::class);
+        $coupon = $factory->coupon([
+            'effects' => ['amount' => 1.0],
+            'conditions' => $this->getService(ConditionFactory::class)->serializeConditionCollection($conditions),
+        ]);
+        [$order] = $this->unpaidOrder($buyer = $this->customer(), couponCode: (string) $coupon->getCode());
+        self::assertSame(1.0, (float) $order->getDiscount());
+        $this->signIn($buyer);
+
+        $this->follow($this->linkOf($order));
+        self::assertSame(200, $this->request('/checkout/payment')->getStatusCode());
+        self::assertSame(1.0, (float) $this->reloadedCart($order)->getDiscount(), 'The step shows the total of the order.');
+
+        $this->acceptTheMandatoryConsents();
+        self::assertRedirectsTo('/checkout/confirm', $this->request('/checkout/pay'));
+
+        $paid = OrderQuery::create()->filterByCartId($order->getCartId())->orderById(Criteria::DESC)->findOne();
+        self::assertSame(1.0, (float) $paid?->getDiscount());
+        self::assertSame($order->getTotalAmount(), $paid->getTotalAmount());
+    }
+
+    private function reloadedCart(Order $order): Cart
+    {
+        $cart = $this->cartOf($order);
+        $cart->reload();
+
+        return $cart;
     }
 
     public function testAForgedAnAlteredAndAnExpiredLinkAreRefused(): void
@@ -320,7 +362,7 @@ final class ResumePaymentTest extends IntegrationTestCase
      *
      * @return array{0: Order, 1: Product}
      */
-    private function unpaidOrder(Customer $buyer, int $stock = 10, ?string $paymentModule = null, ?Order $deliveredLike = null): array
+    private function unpaidOrder(Customer $buyer, int $stock = 10, ?string $paymentModule = null, ?Order $deliveredLike = null, ?string $couponCode = null): array
     {
         $product = $this->product($stock);
         [$cart] = $this->cartWith($product, $buyer);
@@ -344,6 +386,10 @@ final class ResumePaymentTest extends IntegrationTestCase
 
         if (null !== $paymentModule) {
             $cart->setPaymentModuleId($this->register($paymentModule)->getId())->save();
+        }
+
+        if (null !== $couponCode) {
+            $this->getService(EventDispatcherInterface::class)->dispatch(new CouponConsumeEvent($couponCode), TheliaEvents::COUPON_CONSUME);
         }
 
         $order = $this->place($cart);
