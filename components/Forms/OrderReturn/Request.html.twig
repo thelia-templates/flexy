@@ -20,6 +20,10 @@
         {% for line in this.lines %}
             {% set orderProductId = line.orderProduct.id %}
             {% set maxQuantity = this.returnableQuantity(orderProductId) %}
+            {# The bounds follow the decimals the line was sold with: the field stays valid on an unticked line, whose
+               invalid value would block the whole form. #}
+            {% set decimals = line.orderProduct.quantityDecimals|default(0) %}
+            {% set step = decimals > 0 ? 1 / (10 ** decimals) : 1 %}
             <div class="flex flex-col gap-3 border border-grey-lighter rounded-lg p-4">
                 <twig:Fields:Checkbox:Base
                     label="{{ 'Return %product%'|trans({'%product%': line.orderProduct.title|default('')}) }}"
@@ -44,12 +48,12 @@
                     label="{{ 'Quantity to return (up to %quantity%)'|trans({'%quantity%': maxQuantity}) }}"
                     name="lines[{{ orderProductId }}][quantity]"
                     id="return-quantity-{{ orderProductId }}"
-                    value="1"
+                    value="{{ min(1, maxQuantity) }}"
                     class="max-w-64"
-                    input:min="1"
+                    input:min="{{ min(step, maxQuantity) }}"
                     input:max="{{ maxQuantity }}"
-                    input:step="1"
-                    input:inputmode="numeric"
+                    input:step="{{ step }}"
+                    input:inputmode="{{ decimals > 0 ? 'decimal' : 'numeric' }}"
                 />
             </div>
         {% endfor %}
