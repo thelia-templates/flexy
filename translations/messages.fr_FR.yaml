@@ -924,6 +924,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "The quantity asked for must be a positive number.": "La quantité demandée doit être un nombre positif."
 "The price asked for must be a positive amount.": "Le prix demandé doit être un montant positif."
 "Some lines of this quote are no longer sold, so it cannot be accepted.": "Certaines lignes de ce devis ne sont plus vendues : il ne peut pas être accepté."
+"The stock does not cover some lines of this quote, so it cannot be accepted for the moment.": "Le stock ne couvre pas certaines lignes de ce devis : il ne peut pas être accepté pour le moment."
 "The currency of this quote is no longer available, so it cannot be accepted.": "La devise de ce devis n'est plus disponible : il ne peut pas être accepté."
 "An order was already placed for this quote.": "Une commande a déjà été passée pour ce devis."
 "The quote was not found.": "Le devis est introuvable."

@@ -924,6 +924,7 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "The quantity asked for must be a positive number.": "The quantity asked for must be a positive number."
 "The price asked for must be a positive amount.": "The price asked for must be a positive amount."
 "Some lines of this quote are no longer sold, so it cannot be accepted.": "Some lines of this quote are no longer sold, so it cannot be accepted."
+"The stock does not cover some lines of this quote, so it cannot be accepted for the moment.": "The stock does not cover some lines of this quote, so it cannot be accepted for the moment."
 "The currency of this quote is no longer available, so it cannot be accepted.": "The currency of this quote is no longer available, so it cannot be accepted."
 "An order was already placed for this quote.": "An order was already placed for this quote."
 "The quote was not found.": "The quote was not found."
