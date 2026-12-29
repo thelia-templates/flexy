@@ -30,6 +30,13 @@
             </form>
         {% endif %}
 
+        {% if reply.approvalRequestId %}
+            <p class="paragraph-3" data-testid="quote-approval">
+                {{ (reply.approvalAccepted ? 'Request accepted' : 'Your order is waiting for approval')|trans }}
+                · <a class="underline" href="{{ path('account.approval.show', {approvalRequestId: reply.approvalRequestId}) }}">{{ 'Request'|trans }} #{{ reply.approvalRequestId }}</a>
+            </p>
+        {% endif %}
+
         {% if reply.canResumePayment %}
             <form method="post" action="{{ path('account_quote_accept', {quoteId: quote.id}) }}" class="flex flex-col gap-3" data-turbo="false" data-testid="quote-resume-form">
                 <input type="hidden" name="_token" value="{{ csrf_token('quote_action') }}">
