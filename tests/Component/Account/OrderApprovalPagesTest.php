@@ -27,6 +27,8 @@ use Thelia\Model\CurrencyQuery;
 use Thelia\Model\Customer;
 use Thelia\Model\OrderApprovalRequest;
 use Thelia\Model\OrderApprovalRequestQuery;
+use Thelia\Model\Map\OrderApprovalRequestItemTableMap;
+use Thelia\Model\Map\OrderApprovalRequestTableMap;
 use Thelia\Model\Map\ProductTableMap;
 use Thelia\Model\OrderQuery;
 use Thelia\Model\ProductQuery;
@@ -314,6 +316,26 @@ final class OrderApprovalPagesTest extends CompanyAccountTestCase
 
         self::assertStringContainsString('$', $summary);
         self::assertStringNotContainsString('€', $summary);
+    }
+
+    public function testTheLinkOfAnOrderWhoseProductWasDeletedLeadsToTheRequestThatSaysSo(): void
+    {
+        [$buyer, $approver] = $this->buyerAndApprover();
+        $request = $this->submitOverTheLimit($buyer);
+        $line = $request->getOrderApprovalRequestItems()->getFirst();
+        $this->getService(OrderApprovalDecider::class)->accept((int) $request->getId(), OrderApprovalActor::customer($approver));
+        ProductQuery::create()->findPk($line->getProductId())->delete($this->getPropelConnection());
+        OrderApprovalRequestItemTableMap::clearInstancePool();
+        OrderApprovalRequestTableMap::clearInstancePool();
+
+        $this->signInAsWithoutACart($buyer);
+        $this->client->request('GET', $this->resumeUrl($request));
+
+        self::assertResponseRedirects('/account/approvals/'.$request->getId());
+        $page = $this->client->followRedirect();
+        self::assertSame(200, $this->statusCode());
+        self::assertStringContainsString((string) $line->getTitle(), $page->filter('[data-testid="approval-lines-gone"]')->text());
+        self::assertCount(0, $page->filter('[data-testid="approval-resume"]'), 'A payment that cannot be made is not offered.');
     }
 
     public function testAnAlteredOrForeignOrUnusableLinkIsRefusedAlike(): void
