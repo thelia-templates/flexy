@@ -161,6 +161,7 @@ Secure payment: Secure payment
 Credit card, Paypal: Credit card, Paypal
 Satisfied or refunded: Satisfied or refunded
 Exchange or refund offered within 30 days: Exchange or refund offered within 30 days
+'Return possible for %count% day|Return possible for %count% days': 'Return possible for %count% day|Return possible for %count% days'
 My orders: My orders
 My profile: My profile
 You have no orders yet: You have no orders yet
@@ -1014,6 +1015,7 @@ Not enough stock for the smallest quantity this product is sold in: Not enough s
 "Back to the back office": "Back to the back office"
 "While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.": "While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded."
 "Payment is not allowed while you act on behalf of a customer. The customer places their order from their own account.": "Payment is not allowed while you act on behalf of a customer. The customer places their order from their own account."
+"This is done from the back office while you act on behalf of a customer.": "This is done from the back office while you act on behalf of a customer."
 "Your cart was updated for the sale unit you switched to.": "Your cart was updated for the sale unit you switched to."
 "These products are not sold there and were removed from your cart:": "These products are not sold there and were removed from your cart:"
 "These quantities were reduced to what is available there:": "These quantities were reduced to what is available there:"
