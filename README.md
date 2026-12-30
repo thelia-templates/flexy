@@ -15,11 +15,13 @@ Assets are served through Symfony **AssetMapper** — there is no Node build ste
 composer require thelia/flexy
 ```
 
-`thelia/installer` places the template under `templates/frontOffice/flexy`. Activate it from the back office, or set it in `.env`:
+`thelia/installer` places the template under `templates/frontOffice/flexy`. Activate it from the command line:
 
-```dotenv
-ACTIVE_FRONT_TEMPLATE=flexy
+```bash
+php Thelia template:set frontOffice flexy
 ```
+
+The command writes `ACTIVE_FRONT_TEMPLATE=flexy` in `.env.local`, as the installation of Thelia does. While this variable is set, the back office shows the active template and cannot change it.
 
 ## Layout
 
@@ -43,11 +45,12 @@ what it overrides, and Flexy answers for the rest:
 | It ships | What happens |
 |---|---|
 | A root page (`product.html.twig`) | Replaces Flexy's. To extend one instead of copying it, `{% extends '@theme_flexy/base.html.twig' %}`: every template of the chain is registered under `@theme_<name>`. `base.html.twig` exposes the `favicons` and `fonts` blocks for the two things a shop always replaces |
-| A component directory (`components/Molecules/Button/`) | Replaces Flexy's, anonymous components included; the other components of Flexy stay available |
+| A component directory (`components/Molecules/Button/`) | Its Twig template replaces Flexy's, anonymous components included. The PHP class of the component and its `Base.css` still come from Flexy; to change the styles, import your own file in `assets/styles/app.css`. The other components of Flexy stay available |
 | `assets/styles/app.css` | Becomes the Tailwind entry point. Import Flexy's (`@import "../../../flexy/assets/styles/app.css"`), which carries its `@source` list, then add your own sources and a `@theme` block: a token declared there replaces Flexy's |
 | `assets/icons/*.svg` | Added to Flexy's icons; a file of the same name replaces it everywhere `ux_icon()` asks for that name |
 | `translations/messages.<locale>.yaml` | Loaded after Flexy's: a key it repeats replaces Flexy's |
-| An `importmap.php`, Stimulus controllers | Its own; without them, Flexy's serve |
+| An `importmap.php` | Replaces Flexy's, with its `assets/vendor/` directory; without one, Flexy's serves |
+| Stimulus controllers | Registered next to Flexy's, which stay available |
 
 `/toolkit` lists the stories of the whole chain, the child's first, and previews them at the
 breakpoints of the nearest `variables.css`. Their statuses come from `components/Toolkit/story-statuses.php`
