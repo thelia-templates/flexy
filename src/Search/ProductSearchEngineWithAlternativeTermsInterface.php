@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace FlexyBundle\Search;
 
 /**
- * An engine that also looks for the equivalent terms of the search dictionary of the core
- * (synonyms). Without it, the engine receives the term alone and the synonyms do nothing.
+ * An engine that looks for the term and its equivalents in the search dictionary of the core
+ * (synonyms) in one query, and so ranks them together. Without it, productIds() is called once
+ * for each of them.
  */
 interface ProductSearchEngineWithAlternativeTermsInterface extends ProductSearchEngineInterface
 {

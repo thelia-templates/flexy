@@ -163,10 +163,30 @@ final readonly class ProductSearch
         }
 
         if ($this->engine !== null) {
-            return array_map('intval', $this->engine->productIds($terms[0], $locale, self::ENGINE_LIMIT));
+            return $this->matchesOfEachTerm($terms, $locale);
         }
 
         return $this->coreEngineMatches($term, $locale);
+    }
+
+    /**
+     * An engine that takes one term at a time is asked for each: the matches of the term typed come
+     * first, then those of its synonyms. Visibility, pagination and sort apply to that one list.
+     *
+     * @param non-empty-list<string> $terms
+     *
+     * @return list<int>
+     */
+    private function matchesOfEachTerm(array $terms, string $locale): array
+    {
+        \assert($this->engine !== null);
+        $matches = [];
+
+        foreach ($terms as $term) {
+            array_push($matches, ...array_map('intval', $this->engine->productIds($term, $locale, self::ENGINE_LIMIT)));
+        }
+
+        return \array_slice(array_values(array_unique($matches)), 0, self::ENGINE_LIMIT);
     }
 
     /**
