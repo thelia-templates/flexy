@@ -200,6 +200,30 @@ final class ProductSearchTest extends TestCase
         self::assertSame([12], $this->ids($result));
     }
 
+    public function testAnEngineWithoutAlternativeTermsIsAskedForEachSynonym(): void
+    {
+        if (!interface_exists(SearchTermExpanderInterface::class)) {
+            self::markTestSkipped('The installed core has no search dictionary.');
+        }
+
+        $expander = $this->createStub(SearchTermExpanderInterface::class);
+        $expander->method('expand')->willReturn(['sofa', 'settee']);
+        $coreSearch = new SearchService(new SearchEngineRegistry([]), new SearchDocumentProviders([]), [], [], new NullLogger(), [$expander]);
+        $engine = new class implements ProductSearchEngineInterface {
+            public function productIds(string $term, string $locale, int $limit): array
+            {
+                return ['couch' => [27], 'sofa' => [12, 27], 'settee' => [4]][$term];
+            }
+        };
+        $search = $this->productSearch(catalog: [4, 12, 27], coreSearch: $coreSearch, engine: $engine);
+
+        // The matches of the term typed come first, each product once, and the pages cut that one list.
+        self::assertSame([27, 12], $this->ids($search->search('couch', 1, 2)));
+        $second = $search->search('couch', 2, 2);
+        self::assertSame([4], $this->ids($second));
+        self::assertSame(3, $second['total']);
+    }
+
     public function testWithAnEngineAndNoSortTheRelevanceOrderIsKept(): void
     {
         $result = $this->productSearch(catalog: [4, 12, 27], engineIds: [12, 4, 27])->search('chaise');
