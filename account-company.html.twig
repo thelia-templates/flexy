@@ -25,7 +25,11 @@
                 <twig:Molecules:SnackBar:Base variant="error" :withIcon="true" text="{{ 'The registration number or the VAT number is not valid: the change was not saved'|trans }}" class="w-full mb-6" />
             {% endif %}
 
-            {% if account.canEditCompany %}
+            {% if account.canEditCompany and acting_on_behalf() %}
+                <twig:Molecules:BackOfficeOnlyNotice:Base class="mb-6" />
+            {% endif %}
+
+            {% if account.canEditCompany and not acting_on_behalf() %}
                 <form method="post" action="{{ path('account_company_update') }}" class="flex flex-col gap-6" data-testid="company-form">
                     <input type="hidden" name="_token" value="{{ csrf_token('company_action') }}">
                     <twig:Fields:Input:Base label="{{ 'Company name'|trans }}" name="name" id="company-name" value="{{ typed.name|default(company.name) }}" :required="true" />

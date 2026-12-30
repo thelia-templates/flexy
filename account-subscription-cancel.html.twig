@@ -25,11 +25,15 @@
             {% if subscription.commitmentCount and cancelOn|date('Y-m-d') != subscription.currentPeriodEnd %}
                 <p class="paragraph-4 text-grey">{{ 'This date takes your commitment into account: the installments it covers are still charged.'|trans }}</p>
             {% endif %}
-            <form method="post" action="{{ path('account_subscription_cancel_do', {id: subscription.id}) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <input type="hidden" name="_token" value="{{ csrf_token('subscription_action') }}">
-                <twig:Molecules:Button:Base href="{{ path('account_subscription_show', {id: subscription.id}) }}" text="{{ 'Keep my subscription'|trans }}" color="secondary" :fill="true" />
-                <twig:Molecules:Button:Base type="submit" text="{{ 'Yes, cancel'|trans }}" :fill="true" />
-            </form>
+            {% if acting_on_behalf() %}
+                <twig:Molecules:BackOfficeOnlyNotice:Base />
+            {% else %}
+                <form method="post" action="{{ path('account_subscription_cancel_do', {id: subscription.id}) }}" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('subscription_action') }}">
+                    <twig:Molecules:Button:Base href="{{ path('account_subscription_show', {id: subscription.id}) }}" text="{{ 'Keep my subscription'|trans }}" color="secondary" :fill="true" />
+                    <twig:Molecules:Button:Base type="submit" text="{{ 'Yes, cancel'|trans }}" :fill="true" />
+                </form>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

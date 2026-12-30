@@ -14,7 +14,9 @@
             <h1 class="h2 text-black mb-4">{{ 'Join %company%'|trans({'%company%': companyName}) }}</h1>
             <p class="paragraph-2 text-black mb-8">{{ 'You have been invited to join this company with the address %email%.'|trans({'%email%': email}) }}</p>
 
-            {% if state == 'accept' %}
+            {% if acting_on_behalf() %}
+                <twig:Molecules:BackOfficeOnlyNotice:Base />
+            {% elseif state == 'accept' %}
                 <form method="post" action="{{ path('account_company_invitation_accept', {token: token}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('company_action') }}">
                     <twig:Molecules:Button:Base text="{{ 'Accept the invitation'|trans }}" type="submit" />

@@ -90,11 +90,14 @@
                     </div>
                 </dl>
 
-                {% if subscription.status in ['payment_failed', 'suspended'] %}
+                {% if subscription.status in ['payment_failed', 'suspended'] and not acting_on_behalf() %}
                     <twig:Molecules:SnackBar:Base variant="warning" :withIcon="true" class="mt-5" text="{{ 'The last installment could not be charged. Choose another payment method below to try again.'|trans }}" />
                 {% endif %}
 
-                {% if subscription.canPause or subscription.canResume or subscription.canCancel %}
+                {% set manageable = subscription.canPause or subscription.canResume or subscription.canCancel %}
+                {% if acting_on_behalf() and (manageable or subscription.canChangePaymentMethod) %}
+                    <twig:Molecules:BackOfficeOnlyNotice:Base />
+                {% elseif manageable %}
                     <div class="flex flex-wrap gap-4 mt-6">
                         {% if subscription.canPause %}
                             <form method="post" action="{{ path('account_subscription_pause', {id: subscription.id}) }}">
@@ -115,7 +118,7 @@
                 {% endif %}
             </section>
 
-            {% if subscription.canChangePaymentMethod %}
+            {% if subscription.canChangePaymentMethod and not acting_on_behalf() %}
                 <section aria-labelledby="subscription-method-title" data-testid="subscription-method">
                     <h2 id="subscription-method-title" class="h5">{{ 'Change the payment method'|trans }}</h2>
                     {% if methods|length %}
