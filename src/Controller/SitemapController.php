@@ -38,7 +38,10 @@ class SitemapController extends FlexyController
      */
     private function buildResponse(SitemapGenerator $sitemapGenerator, string $section): Response
     {
-        $flush = (bool) $this->getRequest()->query->get('flush', false);
+        // Rebuilding reads the whole catalogue, so `?flush=1` is for a signed-in administrator.
+        // Anyone else gets the cached sitemap, as without the parameter.
+        $flush = (bool) $this->getRequest()->query->get('flush', false)
+            && $this->getSecurityContext()->hasAdminUser();
 
         $cacheItem = $sitemapGenerator->generate($this->getParser(), $section, $flush);
 
