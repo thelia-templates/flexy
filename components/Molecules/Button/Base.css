@@ -5,9 +5,11 @@
   --button-focus-outline: var(--color-medium);
   --button-focus-background: auto;
 
-  --button-font-size: var(--text-sm);
-  --button-font-size--large: var(--text-base);
-  --button-font-size--small: var(--text-xs);
+  /* The button steps of the type scale (variables.css), which `button-l/m/s` read too: a size
+     changed there, or on :root at runtime, reaches every button. */
+  --button-font-size: var(--font-size-button-m);
+  --button-font-size--large: var(--font-size-button-l);
+  --button-font-size--small: var(--font-size-button-s);
 
   --button-font-weight: var(--font-weight-medium);
   --button-font-weight--large: var(--font-weight-medium);
