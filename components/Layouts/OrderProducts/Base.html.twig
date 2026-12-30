@@ -5,7 +5,7 @@
    let the visitor in — the account route would answer nothing to them. #}
 {# @prop downloadRouteParams array Whatever that route needs besides the line id #}
 {# @prop currencyCode string The currency the order was placed in #}
-{% props orderProducts = [], order = null, downloadRoute = 'account_order_download', downloadRouteParams = {}, currencyCode = 'EUR' %}
+{% props orderProducts = [], order = null, downloadRoute = 'account_order_download', downloadRouteParams = {}, currencyCode = '' %}
 {% for line in this.lines %}
 	{{ theme_hook('account-order.item.top', {order: order, orderProduct: line.orderProduct}) }}
 	<twig:Organisms:ProductCard:Order
