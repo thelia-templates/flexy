@@ -2,6 +2,7 @@
 {# @param approval OrderApprovalView, forApprover bool shows what the catalog says of each line now #}
 {% set currency = approval.currencyCode %}
 <div data-testid="approval-recap" class="flex flex-col gap-6">
+    {% set quantities = line_quantities(approval.lines) %}
     <ul class="flex flex-col gap-4 list-none p-0 m-0">
         {% for line in approval.lines %}
             <li class="flex flex-col gap-1 pb-4 border-b border-lighter" data-testid="approval-line" data-availability="{{ line.availability }}">
@@ -10,7 +11,7 @@
                     <span dir="ltr" class="paragraph-2">{{ line.frozenTaxedTotal|format_currency(currency, locale: lang_code) }}</span>
                 </div>
                 <div class="paragraph-3">
-                    {{ 'Quantity'|trans }}{{ 'label_colon'|trans }} {{ line.quantity|round(2) }} &times; <span dir="ltr">{{ line.frozenTaxedUnitPrice|format_currency(currency, locale: lang_code) }}</span>
+                    {{ 'Quantity'|trans }}{{ 'label_colon'|trans }} <bdi>{{ quantities[line.id] }}</bdi> &times; <span dir="ltr">{{ line.frozenTaxedUnitPrice|format_currency(currency, locale: lang_code) }}</span>
                 </div>
                 {% if forApprover %}
                     {% if line.hasPriceGap %}

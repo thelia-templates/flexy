@@ -64,7 +64,7 @@ class CartItemDto
      * What the bundle holds for one bundle, for the line to list under itself. Scalars only: the DTO
      * travels in a LiveProp.
      *
-     * @var array<int, array<string, string>>
+     * @var array<int, array<string, int|string|null>>
      */
     public array $bundleComponents = [];
     /**
@@ -126,7 +126,8 @@ class CartItemDto
         $cartItem->title = $data['title'] ?? '';
         $cartItem->desc = $data['desc'] ?? '';
         // Not a column the theme can count on: a core that predates the bundles publishes none.
-        $cartItem->bundleComponents = BundleLines::fromCartComponents($data['bundleComponents'] ?? []);
+        $components = $data['bundleComponents'] ?? [];
+        $cartItem->bundleComponents = BundleLines::fromCartComponents($components, BundleLines::measuresOf($components));
         $cartItem->bundleOrderable = (bool) ($data['bundleOrderable'] ?? true);
         $cartItem->bundleRefusal = (string) ($data['bundleRefusal'] ?? '');
         $cartItem->quantityRule = \is_array($data['quantityRule'] ?? null) ? $data['quantityRule'] : [];

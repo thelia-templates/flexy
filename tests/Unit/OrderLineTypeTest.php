@@ -90,6 +90,16 @@ final class OrderLineTypeTest extends TestCase
         self::assertSame(['Mountain bike', 'Helmet', 'Cable'], array_column($lines, 'title'));
     }
 
+    public function testAComponentOfAnOrderSoldByMeasureKeepsItsDecimalsAndUnit(): void
+    {
+        $lines = BundleLines::fromOrderComponents(
+            ['quantity' => 2],
+            [['title' => 'Cable', 'quantity' => 3, 'quantityDecimals' => 2, 'unitCode' => 'm']],
+        );
+
+        self::assertSame([['title' => 'Cable', 'quantity' => '1.5', 'decimals' => 2, 'unitCode' => 'm']], $lines);
+    }
+
     public function testTheComponentsOfACartLineKeepOnlyWhatThePagePrints(): void
     {
         $lines = BundleLines::fromCartComponents([

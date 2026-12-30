@@ -632,6 +632,8 @@ class Base
                 // A component that is not required may be left out, so its field starts at zero.
                 'minQuantity' => $row['required'] ? $lowest : '0',
                 'maxQuantity' => $highest,
+                'decimals' => $row['decimals'] ?? 0,
+                'unitCode' => $row['unitCode'] ?? null,
             ];
         }
 

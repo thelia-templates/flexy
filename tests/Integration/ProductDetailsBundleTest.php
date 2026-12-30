@@ -15,6 +15,7 @@ declare(strict_types=1);
 namespace FlexyBundle\Tests\Integration;
 
 use FlexyBundle\Components\Layouts\ProductDetails\Base as ProductDetails;
+use FlexyBundle\Service\BundleLines;
 use FlexyBundle\Service\BundleProductReader;
 use FlexyBundle\Service\BundleSelectionService;
 use FlexyBundle\Service\ProductImageResolver;
@@ -38,6 +39,7 @@ use Thelia\Domain\Media\AltTextResolver;
 use Thelia\Model\CartItemQuery;
 use Thelia\Model\CartQuery;
 use Thelia\Model\ConfigQuery;
+use Thelia\Model\ProductSaleElementsQuery;
 use Thelia\Test\FixtureFactory;
 use Thelia\Test\IntegrationTestCase;
 
@@ -145,6 +147,25 @@ final class ProductDetailsBundleTest extends IntegrationTestCase
         });
 
         self::assertSame($viewOnly, $withTheRefusalCheck, 'The refusal check and the view share one composition.');
+    }
+
+    public function testAComponentSoldByMeasureReachesTheSheetAndTheCartLineWithItsUnit(): void
+    {
+        $example = $this->example();
+        $factory = $this->factory();
+        $cable = $this->saleElementsIdOf($factory->product($factory->category(), $factory->taxRule(), $factory->currency(), ['title' => 'Cable', 'basePrice' => 10.0, 'baseQuantity' => 5]));
+        ProductSaleElementsQuery::create()->findPk($cable)?->setQuantityDecimals(2)->setUnitCode('m')->save();
+        $this->getService(BundleCompositionService::class)->addItem((int) $example['bundle']->getId(), $cable, '1.5', null, null, true);
+
+        $view = $this->component($example)->getBundle();
+        $onTheSheet = array_column($view['components'], null, 'title')['Cable'];
+        self::assertSame(['1.5', 2, 'm'], [$onTheSheet['quantity'], $onTheSheet['decimals'], $onTheSheet['unitCode']]);
+
+        $components = [['title' => 'Cable', 'productSaleElementsId' => $cable, 'quantity' => '1.5']];
+        self::assertSame(
+            [['title' => 'Cable', 'quantity' => '1.5', 'decimals' => 2, 'unitCode' => 'm']],
+            BundleLines::fromCartComponents($components, BundleLines::measuresOf($components)),
+        );
     }
 
     public function testABundleOfMoreThanOnePageOfComponentsIsReadWhole(): void
