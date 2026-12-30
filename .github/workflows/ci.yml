@@ -38,13 +38,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 8.3 is the supported floor, 8.4 the other version the core is tested
-        # on. Keeping both is what catches a dependency that resolves to a
-        # different release depending on the interpreter (see #152).
-        php: [ '8.3', '8.4' ]
+        # 8.3 is the supported floor, 8.4 and 8.5 the other versions the core is
+        # tested on. Playing several is what catches a dependency that resolves to
+        # a different release depending on the interpreter (see #152).
+        #
         # The component showcase is only a suggestion of the theme: the build and the tests run
-        # both with the package and without it.
-        showcase: [ 'with', 'without' ]
+        # both with the package and without it, on the floor. One variant is enough on each of
+        # the other versions, which keeps the workflow at four theme jobs.
+        include:
+          - { php: '8.3', showcase: 'with' }
+          - { php: '8.3', showcase: 'without' }
+          - { php: '8.4', showcase: 'with' }
+          - { php: '8.5', showcase: 'without' }
     steps:
       - name: Checkout the theme
         uses: actions/checkout@v4
@@ -177,7 +182,7 @@ jobs:
   theme-result:
     # The branch rulesets require "Theme in a Thelia checkout (PHP 8.3|8.4)". The showcase axis of
     # the theme matrix changes the job names, so this job reports the required names, green only
-    # when every variant of the theme job passed.
+    # when every variant of the theme job passed, 8.5 included.
     name: Theme in a Thelia checkout (PHP ${{ matrix.php }})
     needs: theme
     if: always()
