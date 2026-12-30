@@ -45,7 +45,7 @@
                    submit: a browser that ignores `max` is refused all the same. #}
                 <twig:Fields:Input:Base
                     type="number"
-                    label="{{ 'Quantity to return (up to %quantity%)'|trans({'%quantity%': maxQuantity}) }}"
+                    label="{{ 'Quantity to return (up to %quantity%)'|trans({'%quantity%': maxQuantity|format_quantity(decimals, line.orderProduct.unitCode|default(null))}) }}"
                     name="lines[{{ orderProductId }}][quantity]"
                     id="return-quantity-{{ orderProductId }}"
                     value="{{ min(1, maxQuantity) }}"

@@ -73,6 +73,19 @@ final class BundleRenderTest extends KernelTestCase
         self::assertDoesNotMatchRegularExpression('/\schecked(?:[\s=>])/', $items[2]);
     }
 
+    public function testAComponentSoldByMeasureIsCountedWithItsUnit(): void
+    {
+        $measured = ['quantity' => '1.5', 'decimals' => 2, 'unitCode' => 'm'];
+
+        $sheet = $this->render('Organisms:BundleComposition:Base', ['components' => [
+            ['itemId' => 1, 'title' => 'Cable', 'imageId' => null, 'required' => true, 'control' => 'none', 'included' => true, 'minQuantity' => '1.5', 'maxQuantity' => '1.5'] + $measured,
+        ]]);
+        $line = $this->render('Molecules:BundleIncluded:Base', ['components' => [['title' => 'Cable'] + $measured]]);
+
+        self::assertStringContainsString('1.50 m', $sheet);
+        self::assertStringContainsString('1.50 m &times;', $line);
+    }
+
     public function testATickedSwitchIsChecked(): void
     {
         $html = $this->render('Organisms:BundleComposition:Base', ['components' => [

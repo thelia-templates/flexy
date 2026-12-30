@@ -16,6 +16,7 @@ namespace FlexyBundle\Service;
 
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Thelia\Domain\Checkout\DTO\CheckoutViolation;
+use Thelia\Model\ProductSaleElementsQuery;
 
 /**
  * The words a page uses to say what a bundle holds: a title and a quantity per component, nothing
@@ -85,11 +86,12 @@ final class BundleLines
      * `attr('cart', 'cart_items')`: only what the page prints is kept, so that the list is cheap to
      * serialize into a LiveComponent.
      *
-     * @param mixed $components the value found under the key, anything when the core predates the feature
+     * @param mixed                                                   $components the value found under the key, anything when the core predates the feature
+     * @param array<int, array{decimals: int, unitCode: string|null}> $measures   see measuresOf()
      *
-     * @return list<array{title: string, quantity: string}>
+     * @return list<array{title: string, quantity: string, decimals?: int, unitCode?: string|null}>
      */
-    public static function fromCartComponents(mixed $components): array
+    public static function fromCartComponents(mixed $components, array $measures = []): array
     {
         if (!\is_array($components)) {
             return [];
@@ -108,10 +110,36 @@ final class BundleLines
                 continue;
             }
 
-            $lines[] = ['title' => $title, 'quantity' => self::formatQuantity($component['quantity'] ?? 1)];
+            $lines[] = ['title' => $title, 'quantity' => self::formatQuantity($component['quantity'] ?? 1)]
+                + ($measures[(int) ($component['productSaleElementsId'] ?? 0)] ?? []);
         }
 
         return $lines;
+    }
+
+    /**
+     * The decimals and the unit of the components sold by measure, which a cart does not publish:
+     * one query for the line.
+     *
+     * @return array<int, array{decimals: int, unitCode: string|null}> by sale element id
+     */
+    public static function measuresOf(mixed $components): array
+    {
+        $ids = \is_array($components) ? array_filter(array_column($components, 'productSaleElementsId')) : [];
+
+        if ([] === $ids) {
+            return [];
+        }
+
+        $measures = [];
+
+        foreach (ProductSaleElementsQuery::create()->filterById($ids)->find() as $saleElement) {
+            if ($saleElement->getQuantityDecimals() > 0) {
+                $measures[(int) $saleElement->getId()] = ['decimals' => (int) $saleElement->getQuantityDecimals(), 'unitCode' => $saleElement->getUnitCode()];
+            }
+        }
+
+        return $measures;
     }
 
     /**
@@ -122,7 +150,7 @@ final class BundleLines
      * @param array<string, mixed>       $bundleLine
      * @param list<array<string, mixed>> $componentLines
      *
-     * @return list<array{title: string, quantity: string}>
+     * @return list<array{title: string, quantity: string, decimals?: int, unitCode?: string|null}>
      */
     public static function fromOrderComponents(array $bundleLine, array $componentLines): array
     {
@@ -134,7 +162,9 @@ final class BundleLines
             $lines[] = [
                 'title' => (string) ($component['title'] ?? ''),
                 'quantity' => self::formatQuantity((float) ($component['quantity'] ?? 0) / $divisor),
-            ];
+            ] + ((int) ($component['quantityDecimals'] ?? 0) > 0
+                ? ['decimals' => (int) $component['quantityDecimals'], 'unitCode' => $component['unitCode'] ?? null]
+                : []);
         }
 
         return $lines;

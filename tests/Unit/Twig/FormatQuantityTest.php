@@ -31,6 +31,6 @@ final class FormatQuantityTest extends TestCase
         $extension = new QuantityExtension(new ReferenceUnitPrices(), self::createStub(LangService::class));
 
         self::assertSame([], $extension->getFilters());
-        self::assertSame(['reference_unit_price'], array_map(static fn ($function): string => $function->getName(), $extension->getFunctions()));
+        self::assertSame(['reference_unit_price', 'component_quantity', 'line_quantities'], array_map(static fn ($function): string => $function->getName(), $extension->getFunctions()));
     }
 }

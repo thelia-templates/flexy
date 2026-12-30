@@ -40,7 +40,7 @@ final readonly class BundleProductReader
     }
 
     /**
-     * @return list<array{itemId: int, productId: int, title: string, required: bool, quantity: string, min: string|null, max: string|null}>
+     * @return list<array{itemId: int, productId: int, title: string, required: bool, quantity: string, min: string|null, max: string|null, decimals?: int, unitCode?: string|null}>
      */
     public function read(int $bundleProductId): array
     {
@@ -59,10 +59,15 @@ final readonly class BundleProductReader
         // One query for the whole list: the product behind each sale element and the reference to fall back on.
         $productIdBySaleElement = [];
         $referenceBySaleElement = [];
+        $measureBySaleElement = [];
 
         foreach (ProductSaleElementsQuery::create()->filterById($saleElementIds)->find() as $saleElement) {
             $productIdBySaleElement[(int) $saleElement->getId()] = (int) $saleElement->getProductId();
             $referenceBySaleElement[(int) $saleElement->getId()] = (string) $saleElement->getRef();
+
+            if ($saleElement->getQuantityDecimals() > 0) {
+                $measureBySaleElement[(int) $saleElement->getId()] = ['decimals' => (int) $saleElement->getQuantityDecimals(), 'unitCode' => $saleElement->getUnitCode()];
+            }
         }
 
         $titles = $this->titlesOf(array_values(array_unique($productIdBySaleElement)));
@@ -86,7 +91,7 @@ final readonly class BundleProductReader
                 'quantity' => $quantity,
                 'min' => isset($item['minQuantity']) ? BundleLines::formatQuantity($item['minQuantity']) : null,
                 'max' => isset($item['maxQuantity']) ? BundleLines::formatQuantity($item['maxQuantity']) : null,
-            ];
+            ] + ($measureBySaleElement[$saleElementId] ?? []);
         }
 
         return $rows;
