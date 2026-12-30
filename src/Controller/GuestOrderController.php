@@ -130,6 +130,11 @@ class GuestOrderController extends FlexyController
             throw new NotFoundHttpException();
         }
 
+        // The file belongs to one buyer, whatever cache headers the module gave its answer
+        // (a BinaryFileResponse is public unless told otherwise).
+        $response->setPrivate();
+        $response->headers->addCacheControlDirective('no-store');
+
         return $response;
     }
 
