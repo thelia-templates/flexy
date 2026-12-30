@@ -113,17 +113,5 @@
                 <twig:Molecules:SnackBar:Base variant="warning" withIcon class="mt-3" text="{{ 'This product cannot be delivered to your address.'|trans }}" data-testid="destination-refused" />
             {% endif %}
         {% endif %}
-
-        {# Nothing ships while the variant is out of stock. #}
-        {% set sellable = currentPse.availableQuantity|default(null) %}
-        {% if not this.isStockManaged() or sellable is null or sellable > 0 %}
-            <twig:Molecules:Reinsurance:Base
-                class="mt-7.5"
-                :items="[
-                    {icon: 'reinsurance-delivery', strongText: 'Free delivery'|trans, text: 'On eligible orders'|trans},
-                    {icon: 'reinsurance-shipping', strongText: 'Shipping'|trans, text: 'within 24 hours'|trans},
-                ]"
-            />
-        {% endif %}
     </section>
 </div>

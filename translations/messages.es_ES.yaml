@@ -161,6 +161,7 @@ delivery_estimation_day: Entrega prevista el %date%
 'This order has not been paid yet and cannot be returned.': 'Este pedido aún no se ha pagado y no se puede devolver.'
 'Another request is being processed on this order, please try again.': 'Se está procesando otra solicitud sobre este pedido, inténtelo de nuevo.'
 'Returns': 'Devoluciones'
+'Return possible for %count% day|Return possible for %count% days': 'Devolución posible durante %count% día|Devolución posible durante %count% días'
 'Return %ref%': 'Devolución %ref%'
 'Request a return': 'Solicitar una devolución'
 'Return request': 'Solicitud de devolución'
@@ -1030,6 +1031,7 @@ price_tier_announcement: "Su precio: %price%"
 "Back to the back office": "Volver al back office"
 "While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.": "Mientras actúa en nombre del cliente, sus datos de contacto, su contraseña y sus datos personales no se pueden modificar ni descargar."
 "Payment is not allowed while you act on behalf of a customer. The customer places their order from their own account.": "No se puede pagar mientras actúa en nombre de un cliente. El cliente realiza su pedido desde su propia cuenta."
+"This is done from the back office while you act on behalf of a customer.": "Mientras actúa en nombre de un cliente, esto se hace desde el back-office."
 "Your cart was updated for the sale unit you switched to.": "Su carrito se ha actualizado para la unidad de venta a la que ha cambiado."
 "These products are not sold there and were removed from your cart:": "Estos productos no se venden allí y se han retirado de su carrito:"
 "These quantities were reduced to what is available there:": "Estas cantidades se han reducido a lo que hay disponible allí:"

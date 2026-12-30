@@ -162,6 +162,7 @@ Secure payment: Paiement sécurisé
 Credit card, Paypal: Carte bancaire, Paypal
 Satisfied or refunded: Satisfait ou remboursé
 Exchange or refund offered within 30 days: Échange ou remboursement offert sous 30 jours
+'Return possible for %count% day|Return possible for %count% days': 'Retour possible pendant %count% jour|Retour possible pendant %count% jours'
 My orders: Mes commandes
 My profile: Mon profil
 You have no orders yet: Vous n'avez pas encore de commande
@@ -1014,6 +1015,7 @@ Not enough stock for the smallest quantity this product is sold in: Le stock ne 
 "Back to the back office": "Revenir au back-office"
 "While you act on behalf of the customer, their contact information, password and personal data can be neither changed nor downloaded.": "Pendant que vous agissez au nom du client, ses coordonnées, son mot de passe et ses données personnelles ne peuvent être ni modifiés ni téléchargés."
 "Payment is not allowed while you act on behalf of a customer. The customer places their order from their own account.": "Le paiement n'est pas permis pendant que vous agissez au nom d'un client. Le client passe sa commande depuis son propre compte."
+"This is done from the back office while you act on behalf of a customer.": "Cela se fait depuis le back-office tant que vous agissez au nom d'un client."
 "Your cart was updated for the sale unit you switched to.": "Votre panier a été mis à jour pour l'unité de vente que vous avez choisie."
 "These products are not sold there and were removed from your cart:": "Ces produits n'y sont pas vendus et ont été retirés de votre panier :"
 "These quantities were reduced to what is available there:": "Ces quantités ont été ramenées à ce qui y est disponible :"

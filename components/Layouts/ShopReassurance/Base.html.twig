@@ -1,0 +1,25 @@
+{# @prop virtual bool A downloaded product: nothing is said of its delivery nor of its return #}
+
+{# The conditions of sale are the content the terms consent points at; a shop that still names them
+   through the deprecated setting keeps its link. #}
+{% set terms = content_slot_first('consent.terms_and_conditions') %}
+{% set termsUrl = terms and terms.url ? terms.url : null %}
+{% if not termsUrl and attr('config', 'terms_conditions_content_id') %}
+    {% set termsUrl = (resources('/api/front/contents', {id: attr('config', 'terms_conditions_content_id'), visible: true})|first).publicUrl|default(null) %}
+{% endif %}
+{% set link = {link: termsUrl, linkLabel: 'See conditions'|trans} %}
+
+{% set items = [] %}
+{% if this.deliveryMethods is not empty %}
+    {% set items = items|merge([link|merge({icon: 'reinsurance-delivery', strongText: 'Delivery'|trans, text: this.deliveryMethods|join(', ')})]) %}
+{% endif %}
+{% if this.paymentMethods is not empty %}
+    {% set items = items|merge([link|merge({icon: 'reinsurance-payment', strongText: 'Payment'|trans, text: this.paymentMethods|join(', ')})]) %}
+{% endif %}
+{% if this.returnWindowDays is not null %}
+    {% set items = items|merge([link|merge({icon: 'reinsurance-satisfied', strongText: 'Returns'|trans, text: 'Return possible for %count% day|Return possible for %count% days'|trans({'%count%': this.returnWindowDays})})]) %}
+{% endif %}
+
+{% if items is not empty %}
+    <twig:Layouts:ReinsuranceModule:Base :items="items" {{ ...attributes }} />
+{% endif %}

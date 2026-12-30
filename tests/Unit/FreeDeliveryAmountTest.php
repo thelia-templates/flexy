@@ -45,4 +45,16 @@ final class FreeDeliveryAmountTest extends TestCase
 
         self::assertDoesNotMatchRegularExpression('/\d\s*€|€\s*\d/u', $source);
     }
+
+    /**
+     * Delivery, payment and return are told by Layouts:ShopReassurance, from what the shop has set up.
+     */
+    public function testTheProductPageWritesNoPromiseOfItsOwn(): void
+    {
+        foreach (['product.html.twig', 'components/Layouts/ProductDetails/Base.html.twig'] as $template) {
+            $source = (string) file_get_contents(\dirname(__DIR__, 2).'/'.$template);
+
+            self::assertDoesNotMatchRegularExpression('/within (24 hours|30 days)|Paypal|On eligible orders/', $source, $template);
+        }
+    }
 }

@@ -121,29 +121,7 @@
 
         {{ theme_hook('product.bottom', {product: product}) }}
 
-        <twig:Layouts:ReinsuranceModule:Base :items="[
-            {
-                icon: 'reinsurance-delivery',
-                strongText: 'Free delivery'|trans,
-                text: 'On eligible orders'|trans,
-                linkLabel: 'See conditions'|trans,
-                link: '#',
-            },
-            {
-                icon: 'reinsurance-payment',
-                strongText: 'Secure payment'|trans,
-                text: 'Credit card, Paypal'|trans,
-                linkLabel: 'See conditions'|trans,
-                link: '#',
-            },
-            {
-                icon: 'reinsurance-satisfied',
-                strongText: 'Satisfied or refunded'|trans,
-                text: 'Exchange or refund offered within 30 days'|trans,
-                linkLabel: 'See conditions'|trans,
-                link: '#',
-            },
-        ]" />
+        <twig:Layouts:ShopReassurance:Base :virtual="product.virtual|default(false)" />
     </div>
 
     <twig:Organisms:AddToCartToast:Base />
