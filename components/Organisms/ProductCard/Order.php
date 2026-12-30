@@ -22,7 +22,10 @@ use FlexyBundle\Service\PriceDisplay;
 use FlexyBundle\Service\ProductImageResolver;
 use FlexyBundle\Service\TaxDisplay;
 use Symfony\UX\TwigComponent\Attribute\AsTwigComponent;
+use Symfony\UX\TwigComponent\Attribute\PostMount;
 use Thelia\Api\Service\DataAccess\DataAccessService;
+use Thelia\Model\Currency;
+use Thelia\Model\OrderProductQuery;
 
 #[AsTwigComponent]
 class Order extends AbstractProductCard
@@ -38,8 +41,8 @@ class Order extends AbstractProductCard
      */
     public TaxDisplay $display = TaxDisplay::Taxed;
 
-    /** The currency the order was placed in; the pages that do not say keep euros. */
-    public string $currencyCode = 'EUR';
+    /** The currency the order was placed in; a page that does not say has it read off the order. */
+    public string $currencyCode = '';
 
     public function __construct(
         DataAccessService $dataAccessService,
@@ -78,6 +81,18 @@ class Order extends AbstractProductCard
         $this->pse = $pse ?? $this->dataAccessService->resources(
             '/api/front/product_sale_elements/' . $saleElementId
         );
+    }
+
+    #[PostMount]
+    public function readCurrencyOfTheOrder(): void
+    {
+        if ('' !== $this->currencyCode) {
+            return;
+        }
+
+        $order = OrderProductQuery::create()->findPk((int) ($this->line['id'] ?? 0))?->getOrder();
+        // A card drawn for no stored order, as in a story, has the currency of the shop.
+        $this->currencyCode = $order?->getCurrency()?->getCode() ?: (string) Currency::getDefaultCurrency()->getCode();
     }
 
     /**
