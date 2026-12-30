@@ -85,9 +85,12 @@ class Base
     #[LiveProp(updateFromParent: true)]
     public string $href;
 
-    /** The wording of the button, a key of the theme catalogue: it says where the click leads. */
+    /**
+     * The wording of the button, a key of the theme catalogue: it says where the click leads. Not called
+     * "label": a child theme that copied the template of 1.5 declares a prop of that name, which Twig refuses.
+     */
     #[LiveProp(updateFromParent: true)]
-    public string $label = 'Order';
+    public string $wording = 'Order';
 
     /** @var array{valid: bool, reason: ?string}|null */
     private ?array $verdict = null;

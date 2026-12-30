@@ -1,4 +1,4 @@
-{% set buttonProps = {text: this.label|trans, disabled: not this.isValid, class: 'w-full'} %}
+{% set buttonProps = {text: this.wording|trans, disabled: not this.isValid, class: 'w-full'} %}
 {# A null href would crash ComponentAttributes: only pass it when clickable. #}
 {% if this.isValid %}
     {# Turbo 8 prefetches a link on hover: the GET of the next step then runs before any click, and a step that

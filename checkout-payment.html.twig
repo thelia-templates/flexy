@@ -38,6 +38,6 @@
     <twig:Organisms:NextButton:Base
         :step="current"
         href="{{ next_step_url }}"
-        label="{{ next_label.label(steps|default([]), current) }}"
+        wording="{{ next_label.label(steps|default([]), current) }}"
     />
 {% endblock %}
