@@ -107,22 +107,26 @@
             </section>
 
             {% if mayDecide %}
-                <section class="grid grid-cols-1 gap-8 md:grid-cols-2" data-testid="approval-decision">
-                    <form method="post" action="{{ path('account_approval_accept', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-accept-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
-                        <twig:Fields:TextArea:Base label="{{ 'Comment for the buyer'|trans }}" name="comment" id="approval-accept-comment" :optional="true" :rows="3" />
-                        <div>
-                            <twig:Molecules:Button:Base text="{{ 'Accept the order'|trans }}" type="submit" />
-                        </div>
-                    </form>
-                    <form method="post" action="{{ path('account_approval_reject', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-reject-form">
-                        <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
-                        <twig:Fields:TextArea:Base label="{{ 'Reason of the refusal'|trans }}" name="reason" id="approval-reject-reason" value="{{ typedReason|default('') }}" :required="true" :rows="3" :error="error|default(null) == 'reason_required'" />
-                        <div>
-                            <twig:Molecules:Button:Base text="{{ 'Reject the order'|trans }}" color="secondary" type="submit" />
-                        </div>
-                    </form>
-                </section>
+                {% if acting_on_behalf() %}
+                    <twig:Molecules:BackOfficeOnlyNotice:Base />
+                {% else %}
+                    <section class="grid grid-cols-1 gap-8 md:grid-cols-2" data-testid="approval-decision">
+                        <form method="post" action="{{ path('account_approval_accept', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-accept-form">
+                            <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
+                            <twig:Fields:TextArea:Base label="{{ 'Comment for the buyer'|trans }}" name="comment" id="approval-accept-comment" :optional="true" :rows="3" />
+                            <div>
+                                <twig:Molecules:Button:Base text="{{ 'Accept the order'|trans }}" type="submit" />
+                            </div>
+                        </form>
+                        <form method="post" action="{{ path('account_approval_reject', {approvalRequestId: approval.id}) }}" class="flex flex-col gap-4" data-testid="approval-reject-form">
+                            <input type="hidden" name="_token" value="{{ csrf_token('order_approval_action') }}">
+                            <twig:Fields:TextArea:Base label="{{ 'Reason of the refusal'|trans }}" name="reason" id="approval-reject-reason" value="{{ typedReason|default('') }}" :required="true" :rows="3" :error="error|default(null) == 'reason_required'" />
+                            <div>
+                                <twig:Molecules:Button:Base text="{{ 'Reject the order'|trans }}" color="secondary" type="submit" />
+                            </div>
+                        </form>
+                    </section>
+                {% endif %}
             {% endif %}
 
             {% if resumeUrl %}

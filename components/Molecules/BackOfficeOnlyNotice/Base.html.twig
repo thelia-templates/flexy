@@ -1,0 +1,8 @@
+{# Said in place of a form the core refuses while an administrator acts on behalf of the customer. #}
+<twig:Molecules:SnackBar:Base
+    variant="informative"
+    :withIcon="true"
+    text="{{ 'This is done from the back office while you act on behalf of a customer.'|trans }}"
+    data-testid="back-office-only"
+    {{ ...attributes }}
+/>

@@ -7,7 +7,7 @@
     {% if this.buyers|length %}
         <ul class="flex flex-col gap-6" data-testid="company-buyers">
             {% for buyer in this.buyers %}
-                {% set editable = this.isEditable(buyer) %}
+                {% set editable = not acting_on_behalf() and this.isEditable(buyer) %}
                 <li class="flex flex-col gap-4 rounded-lg bg-lighter px-6 py-5" data-testid="company-buyer">
                     <div class="flex flex-col gap-1">
                         <span class="h5"><bdi>{{ buyer.firstname }} {{ buyer.lastname }}</bdi>{% if buyer.customerId == this.currentCustomerId %} ({{ 'you'|trans }}){% endif %}</span>
@@ -81,8 +81,10 @@
                     {% else %}
                         <p class="paragraph-3">
                             {{ 'Role'|trans }}{{ 'label_colon'|trans }} <span data-testid="company-buyer-role">{{ this.roleTitles[buyer.roleCode]|default(buyer.roleCode) }}</span>
-                            <br>
-                            {{ 'This buyer holds rights beyond yours: only a buyer with the same rights can change them.'|trans }}
+                            {% if not this.isEditable(buyer) %}
+                                <br>
+                                {{ 'This buyer holds rights beyond yours: only a buyer with the same rights can change them.'|trans }}
+                            {% endif %}
                         </p>
                     {% endif %}
                 </li>
