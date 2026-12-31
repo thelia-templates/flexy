@@ -37,7 +37,7 @@ readonly class ProductSaleElementsService
             $title = $combination->getAttribute()->setLocale($locale)->getTitle();
             $av = $combination->getAttributeAv()->setLocale($locale)->getTitle();
 
-            $attributesAv[$title] = $av;
+            $attributesAv[$title ?? ''] = $av;
         }
         return $attributesAv;
     }
