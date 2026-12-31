@@ -20,9 +20,9 @@
         "symfony/twig-bundle": "^6.4 || ^7.4",
         "symfony/http-client": "^6.4 || ^7.4",
         "thelia/twig-engine-module": "^1.1",
-        "thelia/thelia-library-module": "^2.0.5",
-        "thelia/thelia-blocks-module": "^3.0",
-        "thelia/page-module": "^2.0",
+        "thelia/thelia-library-module": "^2.8.2",
+        "thelia/thelia-blocks-module": "^3.3.6",
+        "thelia/page-module": "^2.2.7",
         "thelia/seone-module": "^1.1",
         "thelia/installer": "~1.1",
         "symfony/ux-icons": "^2.21",
@@ -33,7 +33,7 @@
         "tales-from-a-dev/twig-tailwind-extra": "^1.0.0",
         "twig/extra-bundle": "^3.24.0",
         "twig/html-extra": "^3.24.0",
-        "twig/intl-extra": "^3.24",
+        "twig/intl-extra": "^3.26",
         "twig/string-extra": "^3.24"
     },
     "require-dev": {
