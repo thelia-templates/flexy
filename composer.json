@@ -59,7 +59,7 @@
     "extra": {
         "installer-name": "flexy",
         "branch-alias": {
-            "dev-main": "1.6.x-dev"
+            "dev-main": "1.7.x-dev"
         }
     }
 }
