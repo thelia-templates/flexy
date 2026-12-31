@@ -55,7 +55,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: thelia/thelia
-          ref: main
+          # The 1.5 line serves the shops on Thelia 3.4; main is Thelia 3.5, which Flexy 1.6 and later need.
+          ref: '3.4'
           path: thelia
 
       - name: Start MySQL
