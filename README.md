@@ -4,7 +4,7 @@ Front-office template for [Thelia 3](https://thelia.net), built on Twig, Symfony
 
 ## Requirements
 
-- Thelia **3.0.0** or later
+- Thelia **3.5.0** or later
 - PHP **8.3+**
 
 Assets are served through Symfony **AssetMapper** — there is no Node build step, no bundler and no `dist/` directory. Tailwind is compiled by `symfonycasts/tailwind-bundle`, which downloads a standalone binary on first use.
